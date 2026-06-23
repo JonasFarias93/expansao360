@@ -47,7 +47,7 @@ urlpatterns = [
     # Detalhe / Execução — status != ABERTO
     path(
         "chamados/<int:chamado_id>/",
-        chamados_views.ChamadoExecucaoView.as_view(),
+        execucao_views.ChamadoExecucaoView.as_view(),
         name="chamado_detalhe",  # mantido por compatibilidade
     ),
     path("api/lojas/lookup/", loja_lookup_por_codigo, name="api_loja_lookup"),

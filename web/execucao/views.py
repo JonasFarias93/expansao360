@@ -8,14 +8,17 @@ from django.db.models import Case, Count, IntegerField, Q, Value, When
 from django.http import HttpResponseBadRequest, QueryDict
 from django.shortcuts import get_object_or_404, redirect
 from django.utils import timezone
+from django.utils.decorators import method_decorator
+from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
 
 from cadastro.models import Projeto
-from chamados.models import StatusConfiguracao
+from chamados.forms import ChamadoDadosFiscaisForm
 from iam.decorators import user_has_capability
 from iam.execucao_capabilities import (
     CAP_EXECUCAO_CHAMADO_EDITAR,
+    CAP_EXECUCAO_CHAMADO_FINALIZAR,
     CAP_EXECUCAO_SESSAO_TOMAR,
 )
 from iam.mixins import CapabilityRequiredMixin
@@ -23,14 +26,16 @@ from iam.mixins import CapabilityRequiredMixin
 from execucao.services.execution_session import (
     NoActiveSessionToTakeError,
     take_session,
+    usuario_tem_sessao_ativa_no_chamado,
 )
 from execucao.services.open_session import SessionBlockedError, open_session
 
 from .models import (
     Chamado,
+    EvidenciaChamado,
     ExecutionSession,
+    StatusConfiguracao,
 )
-
 
 @login_required
 @require_POST
@@ -93,7 +98,6 @@ def chamado_take_session(request, chamado_id: int):
 
 # ================
 # sessao:fila_operacional
-# (movida de chamados/views.py — checklist item 3.1)
 # ================
 class ChamadoFilaView(CapabilityRequiredMixin, TemplateView):
     template_name = "execucao/fila_operacional.html"
@@ -254,4 +258,102 @@ class ChamadoFilaView(CapabilityRequiredMixin, TemplateView):
 
         ctx["execucao_active_sessions_by_chamado"] = active_sessions_by_chamado
         ctx["can_take_session"] = user_has_capability(self.request.user, CAP_EXECUCAO_SESSAO_TOMAR)
+        return ctx
+
+
+
+        
+# ================
+# sessao:chamado_execucao (detalhe)
+# ================
+@method_decorator(ensure_csrf_cookie, name="dispatch")
+class ChamadoExecucaoView(CapabilityRequiredMixin, TemplateView):
+    template_name = "execucao/chamado_execucao.html"
+    required_capability = "execucao.chamado.visualizar"
+
+    def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
+        chamado_id = kwargs["chamado_id"]
+        chamado = get_object_or_404(Chamado, pk=chamado_id)
+        if chamado.status == Chamado.Status.EM_ABERTURA:
+            return redirect("execucao:chamado_setup", chamado_id=chamado.id)
+        return super().get(request, *args, **kwargs)
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        chamado_id = kwargs["chamado_id"]
+        chamado = get_object_or_404(
+            Chamado.objects.select_related("loja", "projeto", "subprojeto", "kit"),
+            pk=chamado_id,
+        )
+
+        sessao_ativa = usuario_tem_sessao_ativa_no_chamado(user=self.request.user, chamado=chamado)
+
+        can_edit_dados_fiscais = user_has_capability(self.request.user, CAP_EXECUCAO_CHAMADO_EDITAR) and sessao_ativa
+
+        is_envio = chamado.tipo == Chamado.Tipo.ENVIO
+        is_retorno = chamado.tipo == Chamado.Tipo.RETORNO
+        gate_contabil_ok = bool((chamado.contabilidade_numero or "").strip())
+        gate_nf_ok = bool((chamado.nf_saida_numero or "").strip())
+        gate_coleta_ok = chamado.coleta_confirmada_em is not None
+
+        can_confirmar_coleta = user_has_capability(self.request.user, CAP_EXECUCAO_CHAMADO_EDITAR) and sessao_ativa
+        can_finalizar = user_has_capability(self.request.user, CAP_EXECUCAO_CHAMADO_FINALIZAR) and sessao_ativa
+        can_execute_actions = bool(can_confirmar_coleta or can_finalizar)
+
+        pode_confirmar_coleta = (
+            can_confirmar_coleta
+            and is_envio
+            and chamado.status != Chamado.Status.FINALIZADO
+            and not gate_coleta_ok
+            and gate_nf_ok
+        )
+        pode_finalizar = False
+
+        has_session = bool(sessao_ativa)
+        can_edit = bool(sessao_ativa and chamado.status != Chamado.Status.FINALIZADO)
+        can_finalize = bool(pode_finalizar)
+
+        can_cancelar = (
+            user_has_capability(self.request.user, "execucao.chamado.cancelar")
+            and chamado.status not in {Chamado.Status.FINALIZADO, Chamado.Status.CANCELADO}
+        )
+
+        chamado.gerar_itens_de_instalacao()
+        itens_qs = chamado.itens.select_related("equipamento").all().order_by("id")
+
+        config_total = itens_qs.filter(deve_configurar=True).count()
+        config_done = (
+            itens_qs.filter(deve_configurar=True, status_configuracao=StatusConfiguracao.CONFIGURADO)
+            .exclude(ip__isnull=True).exclude(ip="").count()
+        )
+        config_pct = int((config_done * 100) / config_total) if config_total else 0
+
+        evidencias = EvidenciaChamado.objects.filter(chamado=chamado).order_by("-criado_em", "-id")
+        evidencia_tipos = list(EvidenciaChamado.Tipo.choices)
+
+        ctx.update({
+            "chamado": chamado,
+            "itens": list(itens_qs),
+            "evidencias": evidencias,
+            "evidencia_tipos": evidencia_tipos,
+            "config_total": config_total,
+            "config_done": config_done,
+            "config_pct": config_pct,
+            "pode_liberar_nf": chamado.pode_liberar_nf(),
+            "is_envio": is_envio,
+            "is_retorno": is_retorno,
+            "gate_contabil_ok": gate_contabil_ok,
+            "gate_nf_ok": gate_nf_ok,
+            "gate_coleta_ok": gate_coleta_ok,
+            "is_setup": False,
+            "can_edit_dados_fiscais": can_edit_dados_fiscais,
+            "dados_fiscais_form": ChamadoDadosFiscaisForm(instance=chamado),
+            "can_execute_actions": can_execute_actions,
+            "pode_confirmar_coleta": pode_confirmar_coleta,
+            "pode_finalizar": pode_finalizar,
+            "has_session": has_session,
+            "can_edit": can_edit,
+            "can_finalize": can_finalize,
+            "can_cancelar": can_cancelar,
+        })
         return ctx
