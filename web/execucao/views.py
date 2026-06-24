@@ -12,6 +12,13 @@ from django.utils.decorators import method_decorator
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.decorators.http import require_POST
 from django.views.generic import TemplateView
+from django.db import transaction
+from django.http import HttpResponseBadRequest, JsonResponse, QueryDict
+...
+from django.views import View
+from django.views.generic import TemplateView
+
+from chamados.services.chamado_status import recalcular_status
 
 from cadastro.models import Projeto
 from chamados.forms import ChamadoDadosFiscaisForm
@@ -25,6 +32,7 @@ from iam.mixins import CapabilityRequiredMixin
 
 from execucao.services.execution_session import (
     NoActiveSessionToTakeError,
+    end_session_save,
     take_session,
     usuario_tem_sessao_ativa_no_chamado,
 )
@@ -357,3 +365,54 @@ class ChamadoExecucaoView(CapabilityRequiredMixin, TemplateView):
             "can_cancelar": can_cancelar,
         })
         return ctx
+
+        # ================
+# sessao:chamado_salvar_execucao
+# ================
+class ChamadoSalvarExecucaoView(CapabilityRequiredMixin, View):
+    required_capability = "execucao.chamado_editar"
+
+    @transaction.atomic
+    def post(self, request, chamado_id: int, *args, **kwargs):
+        chamado = get_object_or_404(Chamado, pk=chamado_id)
+
+        if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
+            raise PermissionDenied
+
+        itens = list(chamado.itens.all())
+        for item in itens:
+            changed_fields: list[str] = []
+            if f"ativo_{item.id}" in request.POST:
+                item.ativo = (request.POST.get(f"ativo_{item.id}") or "").strip()
+                changed_fields.append("ativo")
+            if f"serie_{item.id}" in request.POST:
+                item.numero_serie = (request.POST.get(f"serie_{item.id}") or "").strip()
+                changed_fields.append("numero_serie")
+            if f"confirmado_{item.id}" in request.POST:
+                item.confirmado = True
+                changed_fields.append("confirmado")
+            if changed_fields:
+                item.save(update_fields=changed_fields)
+
+        form = ChamadoDadosFiscaisForm(request.POST, instance=chamado)
+        if form.is_valid():
+            form.save()
+        else:
+            messages.error(request, "Dados fiscais inválidos. Verifique os campos.")
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+
+        novo_status = recalcular_status(chamado)
+        if novo_status != chamado.status:
+            chamado.status = novo_status
+            chamado.save(update_fields=["status"])
+
+        end_session_save(chamado=chamado, actor=request.user)
+
+        hora = timezone.localtime().strftime("%H:%M")
+        msg = f"Salvo por {request.user} às {hora}"
+        messages.success(request, msg)
+
+        if request.headers.get("x-requested-with") == "XMLHttpRequest":
+            return JsonResponse({"ok": True, "saved_at": hora, "message": msg})
+
+        return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
