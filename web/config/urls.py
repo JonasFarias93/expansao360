@@ -19,13 +19,11 @@ urlpatterns = [
     path("admin/", admin.site.urls),
     path("", root_redirect),
     # Operation
-    path("execucao/", include("chamados.urls")),
-    path("execucao/", include(("chamados.urls", "execucao"), namespace="execucao")),
+    path("execucao/", include(("execucao.urls", "execucao"), namespace="execucao")),
     # Registry (cadastro)
     path("cadastro/", include(("cadastro.urls", "cadastro"), namespace="cadastro")),
     # IAM
     path("iam/", include(("iam.urls", "iam"), namespace="iam")),
-    path("redes/", include(("redes.urls", "redes"), namespace="redes")),
     # Historico
     path("historico/", include(("historico.urls", "historico"), namespace="historico")),
     #Users
