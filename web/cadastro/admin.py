@@ -27,9 +27,9 @@ class CategoriaAdmin(admin.ModelAdmin):
 
 @admin.register(TipoEquipamento)
 class TipoEquipamentoAdmin(admin.ModelAdmin):
-    list_display = ("categoria", "nome", "codigo", "disponivel")
+    list_display = ("categoria", "nome", "codigo", "chave_item_rede", "disponivel")
     list_filter = ("categoria", "disponivel")
-    search_fields = ("nome", "codigo", "categoria__nome")
+    search_fields = ("nome", "codigo", "categoria__nome", "chave_item_rede")
 
 
 @admin.register(Equipamento)

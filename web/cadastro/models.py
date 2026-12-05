@@ -2,6 +2,7 @@
 import re
 
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 
 from cadastro.services.codes import generate_code
@@ -164,6 +165,19 @@ class TipoEquipamento(models.Model):
     codigo = models.CharField(max_length=50, blank=True)
     nome = models.CharField(max_length=80)
     disponivel = models.BooleanField(default=True)
+    # ADR-070: item de rede deste tipo (texto; cadastro não importa redes). Vazio = sem regra.
+    chave_item_rede = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        validators=[
+            RegexValidator(
+                r"^[A-Za-z0-9_-]*$",
+                "Use letras sem acento, dígitos, _ ou - (ex.: ITEM).",
+            )
+        ],
+        help_text="Chave do item nas regras de rede (ex.: a sigla do hostname). Vazio = sem regra.",
+    )
 
     class Meta:
         verbose_name = "Tipo de Equipamento"
@@ -179,9 +193,11 @@ class TipoEquipamento(models.Model):
         # normalização simples, sem bater no banco
         self.codigo = (self.codigo or "").strip().upper()
         self.nome = (self.nome or "").strip()
+        self.chave_item_rede = (self.chave_item_rede or "").strip().upper()
 
     def save(self, *args, **kwargs):  # type: ignore[override]
         self.nome = (self.nome or "").strip()
+        self.chave_item_rede = (self.chave_item_rede or "").strip().upper()
 
         # gera código se vazio
         if not (self.codigo or "").strip():

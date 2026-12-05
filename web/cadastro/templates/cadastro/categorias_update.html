@@ -98,10 +98,17 @@
                   {% endif %}
 
                   <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                    <div class="md:col-span-8">
+                    <div class="md:col-span-5">
                       {% include "components/_field.html" with label=f.nome.label content=f.nome hint=f.nome.help_text only %}
                       {% if f.nome.errors %}
                         <div class="mt-1 text-sm text-red-700">{{ f.nome.errors }}</div>
+                      {% endif %}
+                    </div>
+
+                    <div class="md:col-span-3">
+                      {% include "components/_field.html" with label=f.chave_item_rede.label content=f.chave_item_rede hint=f.chave_item_rede.help_text only %}
+                      {% if f.chave_item_rede.errors %}
+                        <div class="mt-1 text-sm text-red-700">{{ f.chave_item_rede.errors }}</div>
                       {% endif %}
                     </div>
 
@@ -146,10 +153,17 @@
             <template id="tipo-empty-form-template">
               <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 tipo-row">
                 <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                  <div class="md:col-span-8">
+                  <div class="md:col-span-5">
                     {{ formset.empty_form.nome.label_tag }}
                     <div class="mt-1">
                       {{ formset.empty_form.nome }}
+                    </div>
+                  </div>
+
+                  <div class="md:col-span-3">
+                    {{ formset.empty_form.chave_item_rede.label_tag }}
+                    <div class="mt-1">
+                      {{ formset.empty_form.chave_item_rede }}
                     </div>
                   </div>
 

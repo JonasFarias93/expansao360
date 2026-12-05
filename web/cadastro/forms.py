@@ -310,10 +310,11 @@ class TipoEquipamentoForm(forms.ModelForm):
 
     class Meta:
         model = TipoEquipamento
-        fields = ["nome", "disponivel"]
+        fields = ["nome", "disponivel", "chave_item_rede"]
         labels = {
             "nome": "Nome",
             "disponivel": "Disponível",
+            "chave_item_rede": "Item de rede (chave)",
         }
 
     def __init__(self, *args, **kwargs):
@@ -325,7 +326,7 @@ TipoEquipamentoFormSet = inlineformset_factory(
     parent_model=Categoria,
     model=TipoEquipamento,
     form=TipoEquipamentoForm,
-    fields=["nome", "disponivel"],
+    fields=["nome", "chave_item_rede", "disponivel"],
     extra=0,
     can_delete=True,
 )
