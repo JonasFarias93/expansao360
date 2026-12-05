@@ -35,28 +35,28 @@ def _ip(contexto, regra, ip, numero_logico=None):
 
 
 def test_quando_offset_fixo_e_ip_igual_entao_valido_com_esperado() -> None:
-    campo = _ip(LOJA_LEGADO, regra_offset_fixo(), "10.20.30.11")
+    campo = _ip(LOJA_LEGADO, regra_offset_fixo(), "10.20.30.17")
 
     assert campo.status == StatusCampo.VALIDO
-    assert campo.informado == "10.20.30.11"
-    assert campo.esperado == "10.20.30.11"
+    assert campo.informado == "10.20.30.17"
+    assert campo.esperado == "10.20.30.17"
 
 
 def test_quando_offset_fixo_e_ip_diferente_entao_divergente_com_esperado() -> None:
-    campo = _ip(LOJA_LEGADO, regra_offset_fixo(), "10.20.30.15")
+    campo = _ip(LOJA_LEGADO, regra_offset_fixo(), "10.20.30.35")
 
     assert campo.status == StatusCampo.DIVERGENTE
-    assert campo.esperado == "10.20.30.11"
+    assert campo.esperado == "10.20.30.17"
     assert campo.motivo == "IP_DIVERGENTE"
 
 
 def test_quando_final_tem_digito_repetido_entao_aviso_com_esperado() -> None:
-    campo = _ip(LOJA_LEGADO, regra_offset_fixo(), "10.20.30.111")
+    campo = _ip(LOJA_LEGADO, regra_offset_fixo(), "10.20.30.177")
 
     assert campo.status == StatusCampo.AVISO
     assert campo.motivo == "TYPO_WARNING"
-    assert campo.esperado == "10.20.30.11"
-    assert campo.sugestao == "Você quis dizer 10.20.30.11?"
+    assert campo.esperado == "10.20.30.17"
+    assert campo.sugestao == "Você quis dizer 10.20.30.17?"
 
 
 def test_quando_final_tem_digito_omitido_entao_divergente_e_nao_aviso() -> None:
@@ -70,15 +70,15 @@ def test_quando_final_tem_digito_omitido_entao_divergente_e_nao_aviso() -> None:
 # ---------------------------------- FAIXA ----------------------------------
 
 
-@pytest.mark.parametrize("informado", ["10.20.30.134", "10.20.30.140", "10.20.30.150"])
+@pytest.mark.parametrize("informado", ["10.20.30.40", "10.20.30.47", "10.20.30.55"])
 def test_quando_faixa_e_ip_dentro_entao_valido(informado) -> None:
     campo = _ip(LOJA_SEGMENTADA, regra_faixa(), informado)
 
     assert campo.status == StatusCampo.VALIDO
-    assert campo.esperado == "10.20.30.134–150"
+    assert campo.esperado == "10.20.30.40–55"
 
 
-@pytest.mark.parametrize("informado", ["10.20.30.133", "10.20.30.151", "10.20.30.11"])
+@pytest.mark.parametrize("informado", ["10.20.30.39", "10.20.30.56", "10.20.30.17"])
 def test_quando_faixa_e_ip_fora_entao_divergente(informado) -> None:
     campo = _ip(LOJA_SEGMENTADA, regra_faixa(), informado)
 
@@ -88,7 +88,7 @@ def test_quando_faixa_e_ip_fora_entao_divergente(informado) -> None:
 
 def test_quando_ip_reservado_entao_divergente_mesmo_dentro_da_faixa() -> None:
     campo = _ip(
-        LOJA_SEGMENTADA, regra_faixa(reservados=frozenset({140})), "10.20.30.140"
+        LOJA_SEGMENTADA, regra_faixa(reservados=frozenset({47})), "10.20.30.47"
     )
 
     assert campo.status == StatusCampo.DIVERGENTE
@@ -135,11 +135,11 @@ def test_quando_sequencial_ultrapassa_a_faixa_entao_regra_inexistente() -> None:
 
 
 def test_quando_ip_fora_da_rede_da_loja_entao_divergente_prefix_mismatch() -> None:
-    campo = _ip(LOJA_LEGADO, regra_offset_fixo(), "10.20.31.11")
+    campo = _ip(LOJA_LEGADO, regra_offset_fixo(), "10.20.31.17")
 
     assert campo.status == StatusCampo.DIVERGENTE
     assert campo.motivo == "PREFIX_MISMATCH"
-    assert campo.esperado == "10.20.30.11"
+    assert campo.esperado == "10.20.30.17"
 
 
 @pytest.mark.parametrize("informado", ["10.20.30", "abc", "10.20.30.256", ""])

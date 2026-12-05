@@ -61,14 +61,14 @@ class TestImportarLojasService(TestCase):
             {
                 "Filial": "6",
                 "Hist.": "6",
-                "Nome Filial": "PAULISTA",
-                "Endereço": "AV PAULISTA, 807",
-                "Bairro": "BELA VISTA",
+                "Nome Filial": "LOJA TESTE",
+                "Endereço": "RUA EXEMPLO, 100",
+                "Bairro": "CENTRO",
                 "Cidade": "SAO PAULO",
                 "UF": "sp",
                 "Logomarca": "raia",
-                "Telefone": "(11) 31710248",
-                "IP Banco 12": "10.140.6.12",
+                "Telefone": "(11) 0000-0000",
+                "IP Banco 12": "10.0.6.1",
             }
         ]
 
@@ -95,7 +95,7 @@ class TestImportLojasCommand(TestCase):
     def test_quando_executa_command_import_lojas_entao_exibe_resumo(self) -> None:
         csv_content = (
             "Filial;Hist.;Nome Filial;Endereço;Bairro;Cidade;UF;Logomarca;Telefone;IP Banco 12\n"
-            "6;6;PAULISTA;AV PAULISTA, 807;BELA VISTA;SAO PAULO;SP;RAIA;(11) 31710248;10.140.6.12\n"
+            "6;6;LOJA TESTE;RUA EXEMPLO, 100;CENTRO;SAO PAULO;SP;RAIA;(11) 0000-0000;10.0.6.1\n"
         )
 
         with tempfile.TemporaryDirectory() as td:

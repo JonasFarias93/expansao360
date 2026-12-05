@@ -15,24 +15,24 @@ from redes.services.validacao_rede import (
 from ._regras_fixture import LOJA_SEGMENTADA, regra_faixa
 
 
-def _validar(mascara="/25", gateway="10.20.30.129", regra=None):
+def _validar(mascara="/26", gateway="10.20.30.62", regra=None):
     return validar_configuracao_rede(
         LOJA_SEGMENTADA,
         regra or regra_faixa(),
-        ConfiguracaoInformada(ip="10.20.30.140", mascara=mascara, gateway=gateway),
+        ConfiguracaoInformada(ip="10.20.30.47", mascara=mascara, gateway=gateway),
     )
 
 
 # --------------------------------- MÁSCARA ---------------------------------
 
 
-@pytest.mark.parametrize("informado", ["/25", "25", "255.255.255.128", " /25 "])
+@pytest.mark.parametrize("informado", ["/26", "26", "255.255.255.192", " /26 "])
 def test_quando_mascara_igual_em_qualquer_notacao_entao_valida(informado) -> None:
     campo = _validar(mascara=informado).campo(Campo.MASCARA)
 
     assert campo.status == StatusCampo.VALIDO
     assert campo.informado == informado
-    assert campo.esperado == "/25"
+    assert campo.esperado == "/26"
 
 
 def test_quando_mascara_diferente_entao_divergente() -> None:
@@ -40,7 +40,7 @@ def test_quando_mascara_diferente_entao_divergente() -> None:
 
     assert campo.status == StatusCampo.DIVERGENTE
     assert campo.motivo == "MASCARA_DIVERGENTE"
-    assert campo.esperado == "/25"
+    assert campo.esperado == "/26"
 
 
 @pytest.mark.parametrize("informado", ["/33", "255.0.255.0", "abc"])
@@ -62,22 +62,22 @@ def test_quando_regra_sem_mascara_entao_regra_inexistente() -> None:
 
 
 def test_quando_gateway_igual_entao_valido() -> None:
-    campo = _validar(gateway="10.20.30.129").campo(Campo.GATEWAY)
+    campo = _validar(gateway="10.20.30.62").campo(Campo.GATEWAY)
 
     assert campo.status == StatusCampo.VALIDO
-    assert campo.esperado == "10.20.30.129"
+    assert campo.esperado == "10.20.30.62"
 
 
 def test_quando_gateway_diferente_entao_divergente() -> None:
-    campo = _validar(gateway="10.20.30.222").campo(Campo.GATEWAY)
+    campo = _validar(gateway="10.20.30.200").campo(Campo.GATEWAY)
 
     assert campo.status == StatusCampo.DIVERGENTE
     assert campo.motivo == "GATEWAY_DIVERGENTE"
-    assert campo.esperado == "10.20.30.129"
+    assert campo.esperado == "10.20.30.62"
 
 
 def test_quando_gateway_fora_da_rede_da_loja_entao_divergente() -> None:
-    campo = _validar(gateway="10.20.31.129").campo(Campo.GATEWAY)
+    campo = _validar(gateway="10.20.31.62").campo(Campo.GATEWAY)
 
     assert campo.status == StatusCampo.DIVERGENTE
     assert campo.motivo == "PREFIX_MISMATCH"
@@ -100,7 +100,7 @@ def test_quando_regra_sem_gateway_entao_regra_inexistente() -> None:
 
 
 def test_quando_um_campo_invalido_entao_os_demais_continuam_avaliados() -> None:
-    resultado = _validar(mascara="abc", gateway="10.20.30.129")
+    resultado = _validar(mascara="abc", gateway="10.20.30.62")
 
     assert resultado.campo(Campo.MASCARA).status == StatusCampo.DIVERGENTE
     assert resultado.campo(Campo.GATEWAY).status == StatusCampo.VALIDO

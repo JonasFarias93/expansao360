@@ -8,21 +8,21 @@ class TestLojaCamposValidacao(TestCase):
     def test_quando_cria_loja_entao_normaliza_uf_e_campos(self) -> None:
         loja = Loja.objects.create(
             codigo="6",
-            nome="PAULISTA",
+            nome="LOJA TESTE",
             hist="6",
-            endereco="AVENIDA PAULISTA, 807",
+            endereco="RUA EXEMPLO, 100",
             bairro="BELA VISTA",
             cidade="SAO PAULO",
             uf="sp",
             logomarca="RAIA",
-            telefone="(11) 31710248          ",
-            ip_banco_12="10.140.6.12",
+            telefone="(11) 0000-0000          ",
+            ip_banco_12="10.0.6.1",
         )
 
         loja.refresh_from_db()
         self.assertEqual(loja.uf, "SP")
-        self.assertEqual(loja.ip_banco_12, "10.140.6.12")
-        self.assertEqual(loja.telefone.strip(), "(11) 31710248")
+        self.assertEqual(loja.ip_banco_12, "10.0.6.1")
+        self.assertEqual(loja.telefone.strip(), "(11) 0000-0000")
 
     def test_quando_uf_invalida_entao_full_clean_lanca_validation_error(self) -> None:
         loja = Loja(

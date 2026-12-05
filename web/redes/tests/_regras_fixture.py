@@ -17,9 +17,9 @@ from redes.services.validacao_rede import (
 
 ORIGEM = OrigemRegra(planilha="fixture-regras.xlsx", aba="C", linha_id="END-001")
 
-LOJA_LEGADO = ContextoLoja(perfil="LEGACY_FLAT", rede_base="10.20.30.12")
-LOJA_SEGMENTADA = ContextoLoja(perfil="SEGMENTADO", rede_base="10.20.30.12")
-LOJA_SEM_PERFIL = ContextoLoja(perfil=None, rede_base="10.20.30.12")
+LOJA_LEGADO = ContextoLoja(perfil="LEGACY_FLAT", rede_base="10.20.30.0")
+LOJA_SEGMENTADA = ContextoLoja(perfil="SEGMENTADO", rede_base="10.20.30.0")
+LOJA_SEM_PERFIL = ContextoLoja(perfil=None, rede_base="10.20.30.0")
 
 
 def regra_offset_fixo(**override) -> RegraEndereco:
@@ -28,7 +28,7 @@ def regra_offset_fixo(**override) -> RegraEndereco:
         "item": "ItemFixo",
         "perfil": "LEGACY_FLAT",
         "politica": PoliticaIp.OFFSET_FIXO,
-        "final": 11,
+        "final": 17,
         "prefixo_mascara": 24,
         "gateway_final": 1,
         "origem": ORIGEM,
@@ -43,10 +43,10 @@ def regra_faixa(**override) -> RegraEndereco:
         "item": "ItemFaixa",
         "perfil": "SEGMENTADO",
         "politica": PoliticaIp.FAIXA,
-        "faixa_inicio": 134,
-        "faixa_fim": 150,
-        "prefixo_mascara": 25,
-        "gateway_final": 129,
+        "faixa_inicio": 40,
+        "faixa_fim": 55,
+        "prefixo_mascara": 26,
+        "gateway_final": 62,
         "origem": OrigemRegra(
             planilha="fixture-regras.xlsx", aba="C", linha_id="END-002"
         ),
