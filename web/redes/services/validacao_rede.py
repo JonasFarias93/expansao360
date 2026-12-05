@@ -38,6 +38,7 @@ class Campo(str, Enum):
     IP = "IP"
     MASCARA = "MASCARA"
     GATEWAY = "GATEWAY"
+    HOSTNAME = "HOSTNAME"
 
 
 class PoliticaIp(str, Enum):
@@ -61,6 +62,10 @@ MOTIVO_NUMERO_LOGICO_AUSENTE = "NUMERO_LOGICO_AUSENTE"
 MOTIVO_FAIXA_ESGOTADA = "FAIXA_ESGOTADA"
 MOTIVO_MASCARA_DIVERGENTE = "MASCARA_DIVERGENTE"
 MOTIVO_GATEWAY_DIVERGENTE = "GATEWAY_DIVERGENTE"
+MOTIVO_HOSTNAME_DIVERGENTE = "HOSTNAME_DIVERGENTE"
+
+# Marcador do número lógico (2 dígitos) no modelo de hostname: "PDV{nn}" → "PDV03"
+MARCADOR_NUMERO_HOSTNAME = "{nn}"
 MOTIVO_SEM_REGRA = "SEM_REGRA"
 MOTIVO_SEM_REGRA_PARA_CAMPO = "SEM_REGRA_PARA_CAMPO"
 MOTIVO_PERFIL_LOJA_NAO_DEFINIDO = "PERFIL_LOJA_NAO_DEFINIDO"
@@ -100,6 +105,7 @@ class RegraEndereco:
     faixa_inicio: int | None = None  # FAIXA / SEQUENCIAL
     faixa_fim: int | None = None  # FAIXA / SEQUENCIAL
     numero_logico_inicial: int = 1  # SEQUENCIAL: instância que recebe faixa_inicio
+    hostname: str | None = None  # modelo: literal ("ITEM01") ou com "{nn}" ("PDV{nn}")
     prefixo_mascara: int | None = None  # ex.: 26 para /26
     gateway_final: int | None = None  # último octeto do gateway
     reservados: frozenset[int] = field(default_factory=frozenset)
@@ -125,6 +131,7 @@ class ConfiguracaoInformada:
     ip: str
     mascara: str
     gateway: str
+    hostname: str = ""
 
 
 # --------------------------------------------------------------------------
@@ -178,6 +185,7 @@ def validar_configuracao_rede(
         Campo.IP: informado.ip or "",
         Campo.MASCARA: informado.mascara or "",
         Campo.GATEWAY: informado.gateway or "",
+        Campo.HOSTNAME: informado.hostname or "",
     }
 
     perfil_loja = (contexto.perfil or "").strip().upper()
@@ -205,6 +213,7 @@ def validar_configuracao_rede(
             _validar_ip(valores[Campo.IP], regra, rede, numero_logico),
             _validar_mascara(valores[Campo.MASCARA], regra),
             _validar_gateway(valores[Campo.GATEWAY], regra, rede),
+            _validar_hostname(valores[Campo.HOSTNAME], regra, numero_logico),
         )
     )
 
@@ -359,6 +368,35 @@ def _validar_gateway(
         return resultado(StatusCampo.DIVERGENTE, MOTIVO_PREFIX_MISMATCH, esperado)
     if str(ip) != esperado:
         return resultado(StatusCampo.DIVERGENTE, MOTIVO_GATEWAY_DIVERGENTE, esperado)
+    return resultado(StatusCampo.VALIDO, MOTIVO_OK, esperado)
+
+
+# ----------------------------- HOSTNAME -----------------------------
+
+
+def _validar_hostname(
+    informado: str, regra: RegraEndereco, numero_logico: int | None
+) -> ResultadoCampo:
+    def resultado(status, motivo, esperado=None):
+        return ResultadoCampo(
+            Campo.HOSTNAME, informado, esperado, status, regra.descricao(), motivo
+        )
+
+    if not regra.hostname:
+        return resultado(StatusCampo.REGRA_INEXISTENTE, MOTIVO_SEM_REGRA_PARA_CAMPO)
+
+    esperado = regra.hostname.strip().upper()
+    if MARCADOR_NUMERO_HOSTNAME.upper() in esperado:
+        if numero_logico is None or numero_logico < 1:
+            return resultado(StatusCampo.DIVERGENTE, MOTIVO_NUMERO_LOGICO_AUSENTE)
+        esperado = esperado.replace(
+            MARCADOR_NUMERO_HOSTNAME.upper(), f"{numero_logico:02d}"
+        )
+
+    if not informado.strip():
+        return resultado(StatusCampo.DIVERGENTE, MOTIVO_CAMPO_NAO_INFORMADO, esperado)
+    if informado.strip().upper() != esperado:
+        return resultado(StatusCampo.DIVERGENTE, MOTIVO_HOSTNAME_DIVERGENTE, esperado)
     return resultado(StatusCampo.VALIDO, MOTIVO_OK, esperado)
 
 

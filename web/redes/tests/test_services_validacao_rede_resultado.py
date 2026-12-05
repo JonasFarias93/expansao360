@@ -19,7 +19,7 @@ from ._regras_fixture import (
 )
 
 INFORMADO_OK = ConfiguracaoInformada(
-    ip="10.20.30.17", mascara="/24", gateway="10.20.30.1"
+    ip="10.20.30.17", mascara="/24", gateway="10.20.30.1", hostname="ITEM01"
 )
 
 
@@ -33,12 +33,13 @@ def test_quando_todos_os_campos_validos_entao_status_geral_valido() -> None:
         Campo.IP,
         Campo.MASCARA,
         Campo.GATEWAY,
+        Campo.HOSTNAME,
     ]
 
 
 def test_quando_ha_divergente_e_aviso_entao_status_geral_divergente() -> None:
     informado = ConfiguracaoInformada(
-        ip="10.20.30.177", mascara="/26", gateway="10.20.30.1"
+        ip="10.20.30.177", mascara="/26", gateway="10.20.30.1", hostname="ITEM01"
     )
 
     resultado = validar_configuracao_rede(LOJA_LEGADO, regra_offset_fixo(), informado)
@@ -51,7 +52,7 @@ def test_quando_ha_regra_inexistente_e_aviso_entao_status_geral_regra_inexistent
     None
 ):
     informado = ConfiguracaoInformada(
-        ip="10.20.30.177", mascara="/24", gateway="10.20.30.1"
+        ip="10.20.30.177", mascara="/24", gateway="10.20.30.1", hostname="ITEM01"
     )
 
     resultado = validar_configuracao_rede(
@@ -63,7 +64,7 @@ def test_quando_ha_regra_inexistente_e_aviso_entao_status_geral_regra_inexistent
 
 def test_quando_so_aviso_entao_status_geral_aviso() -> None:
     informado = ConfiguracaoInformada(
-        ip="10.20.30.177", mascara="/24", gateway="10.20.30.1"
+        ip="10.20.30.177", mascara="/24", gateway="10.20.30.1", hostname="ITEM01"
     )
 
     resultado = validar_configuracao_rede(LOJA_LEGADO, regra_offset_fixo(), informado)

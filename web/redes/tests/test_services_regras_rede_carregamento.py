@@ -229,3 +229,35 @@ def test_quando_numero_logico_inicial_invalido_entao_erro(tmp_path) -> None:
     assert any(
         "END-005" in m and "numero_logico_inicial" in m for m in erro.value.problemas
     )
+
+
+# --------------------------------- hostname ---------------------------------
+
+
+def test_quando_carregar_entao_le_modelo_de_hostname() -> None:
+    regras = carregar_regras(EXEMPLO)
+
+    assert regras.regra("END-001").hostname == "SRV01"
+    assert regras.regra("END-002").hostname == "EST{nn}"
+    assert regras.regra("END-003").hostname is None
+
+
+@pytest.mark.parametrize("hostname", ["SRV 01", "SRV_01!", "{nn}{nn}"])
+def test_quando_hostname_com_formato_invalido_entao_erro(tmp_path, hostname) -> None:
+    dados = _base_valida()
+    dados["itens"][0]["hostname"] = hostname
+
+    with pytest.raises(RegrasRedeInvalidas) as erro:
+        carregar_regras(_escrever(tmp_path, dados))
+
+    assert any("END-001" in m and "hostname" in m for m in erro.value.problemas)
+
+
+def test_quando_item_fixo_usa_marcador_de_numero_entao_erro(tmp_path) -> None:
+    dados = _base_valida()
+    dados["itens"][0]["hostname"] = "SRV{nn}"  # END-001 é OFFSET_FIXO
+
+    with pytest.raises(RegrasRedeInvalidas) as erro:
+        carregar_regras(_escrever(tmp_path, dados))
+
+    assert any("END-001" in m and "{nn}" in m for m in erro.value.problemas)

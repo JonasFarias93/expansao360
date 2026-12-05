@@ -26,6 +26,7 @@ def regra_offset_fixo(**override) -> RegraEndereco:
     dados = {
         "grupo": "GRUPO_FIXTURE",
         "item": "ItemFixo",
+        "hostname": "ITEM01",
         "perfil": "LEGACY_FLAT",
         "politica": PoliticaIp.OFFSET_FIXO,
         "final": 17,
@@ -41,6 +42,7 @@ def regra_faixa(**override) -> RegraEndereco:
     dados = {
         "grupo": "GRUPO_FIXTURE",
         "item": "ItemFaixa",
+        "hostname": "FAIXA01",
         "perfil": "SEGMENTADO",
         "politica": PoliticaIp.FAIXA,
         "faixa_inicio": 40,
@@ -59,6 +61,7 @@ def regra_sequencial(**override) -> RegraEndereco:
     dados = {
         "grupo": "GRUPO_FIXTURE",
         "item": "ItemSequencial",
+        "hostname": "SEQ{nn}",
         "perfil": "LEGACY_FLAT",
         "politica": PoliticaIp.SEQUENCIAL,
         "faixa_inicio": 21,

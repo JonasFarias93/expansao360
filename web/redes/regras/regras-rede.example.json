@@ -45,7 +45,8 @@
       "item": "Servidor Exemplo",
       "politica": "OFFSET_FIXO",
       "final": 5,
-      "governanca": "Regra oficial"
+      "governanca": "Regra oficial",
+      "hostname": "SRV01"
     },
     {
       "id": "END-002",
@@ -57,7 +58,8 @@
       "reservados": [
         15
       ],
-      "governanca": "Regra oficial"
+      "governanca": "Regra oficial",
+      "hostname": "EST{nn}"
     },
     {
       "id": "END-003",
@@ -75,7 +77,8 @@
       "politica": "OFFSET_FIXO",
       "final": 90,
       "governanca": "Pendência",
-      "pendencia": "PEN-001"
+      "pendencia": "PEN-001",
+      "hostname": "PEND01"
     },
     {
       "id": "END-005",
@@ -85,7 +88,8 @@
       "numero_logico_inicial": 11,
       "faixa_inicio": 30,
       "faixa_fim": 39,
-      "governanca": "Regra oficial"
+      "governanca": "Regra oficial",
+      "hostname": "EST{nn}"
     }
   ]
 }

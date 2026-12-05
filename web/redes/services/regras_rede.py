@@ -11,11 +11,17 @@ Carregamento das regras de rede a partir do arquivo local (ADR-068, padrão `.en
 from __future__ import annotations
 
 import json
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any
 
-from redes.services.validacao_rede import OrigemRegra, PoliticaIp, RegraEndereco
+from redes.services.validacao_rede import (
+    MARCADOR_NUMERO_HOSTNAME,
+    OrigemRegra,
+    PoliticaIp,
+    RegraEndereco,
+)
 
 ABA_ENDERECAMENTO = "Endereçamento"
 PERFIS_VALIDOS = {"LEGACY_FLAT", "SEGMENTADO"}
@@ -23,6 +29,8 @@ GOVERNANCA_OFICIAL = "Regra oficial"
 GOVERNANCA_PENDENCIA = "Pendência"
 # Exceção e Reserva entram quando a planilha definir o escopo delas (ADR-067).
 GOVERNANCAS_SUPORTADAS = {GOVERNANCA_OFICIAL, GOVERNANCA_PENDENCIA}
+# Hostname: letras, dígitos e hífen, com no máximo um marcador "{nn}" (número lógico, 2 dígitos)
+_HOSTNAME_VALIDO = re.compile(r"^[A-Z0-9-]*(\{NN\})?[A-Z0-9-]*$")
 
 
 class RegrasRedeInvalidas(Exception):
@@ -281,6 +289,8 @@ def _carregar_itens(
             opcional=True,
         )
 
+        hostname = _hostname(registro, iid, politica, problemas)
+
         if grupo is None or nome is None or politica is None:
             continue
         regras[iid] = RegraEndereco(
@@ -293,6 +303,7 @@ def _carregar_itens(
             faixa_inicio=inicio,
             faixa_fim=fim,
             numero_logico_inicial=numero_inicial or 1,
+            hostname=hostname,
             prefixo_mascara=prefixo if prefixo is not None else grupo["prefixo"],
             gateway_final=gateway if gateway is not None else grupo["gateway_final"],
             reservados=frozenset(reservados),
@@ -358,6 +369,30 @@ def _registros(registros: Any, secao: str, problemas: list[str]):
             continue
         vistos.add(rid)
         yield registro, rid
+
+
+def _hostname(
+    registro: dict, rid: str, politica: PoliticaIp | None, problemas: list[str]
+) -> str | None:
+    valor = registro.get("hostname")
+    if valor is None or (isinstance(valor, str) and not valor.strip()):
+        return None
+    if not isinstance(valor, str) or not _HOSTNAME_VALIDO.match(valor.strip().upper()):
+        problemas.append(
+            f"{rid}: campo 'hostname' inválido ({valor}); use letras, dígitos, hífen "
+            f"e no máximo um {MARCADOR_NUMERO_HOSTNAME}"
+        )
+        return None
+    hostname = valor.strip()
+    if (
+        MARCADOR_NUMERO_HOSTNAME in hostname.lower()
+        and politica != PoliticaIp.SEQUENCIAL
+    ):
+        problemas.append(
+            f"{rid}: campo 'hostname' usa {MARCADOR_NUMERO_HOSTNAME}, permitido só em SEQUENCIAL"
+        )
+        return None
+    return hostname
 
 
 def _texto(registro: dict, campo: str, rid: str, problemas: list[str]) -> str | None:
