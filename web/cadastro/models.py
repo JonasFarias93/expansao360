@@ -30,6 +30,9 @@ class Categoria(models.Model):
     nome = models.CharField(max_length=80, unique=True)
     disponivel = models.BooleanField(default=True)
 
+    def __str__(self) -> str:
+        return self.nome
+
     def clean(self):
         super().clean()
         self.nome = (self.nome or "").strip()

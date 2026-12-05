@@ -20,6 +20,7 @@ O versionamento segue o padrão **SemVer**.
 #### 🐛 Correções
 * Setup avulso enviava o Chamado para a fila sem exigir IP de item configurável
 * Editar categoria: botão "+ Adicionar tipo" não fazia nada (a tela carregava o JS do Kit); novo `categorias_formset.js`
+* Selects de categoria mostravam "Categoria object (N)": `Categoria.__str__` (removido em 0fb9f9d) restaurado
 
 #### ⚠️ Atenção
 * Sem `REDES_REGRAS_ARQUIVO`, loja sem perfil de rede ou tipo sem chave, Chamado com item configurável não abre
