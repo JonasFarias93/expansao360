@@ -243,6 +243,42 @@
               </span>
 
               <span class="text-xs text-red-600 js-configurar-erro hidden" data-item-id="{{ item.id }}"></span>
+
+              {% if can_edit and not chamado.finalizado_em %}
+                {# ADR-077: Desfazer volta o item para pendente; o motivo vai para o log #}
+                <button
+                  type="button"
+                  class="ml-auto text-sm font-medium text-slate-600 hover:text-slate-900 {% if not item.configurado %}hidden{% endif %}"
+                  data-desfazer-btn="{{ item.id }}"
+                >
+                  Desfazer
+                </button>
+                <div class="hidden w-full" data-desfazer-form="{{ item.id }}">
+                  <label class="campo-label" for="desfazer-motivo-{{ item.id }}">Motivo para desfazer</label>
+                  <div class="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <input
+                      id="desfazer-motivo-{{ item.id }}"
+                      class="campo-input"
+                      maxlength="255"
+                      placeholder="Ex.: IP trocado em campo"
+                      autocomplete="off"
+                      data-desfazer-motivo="{{ item.id }}"
+                    />
+                    <div class="flex items-center gap-2">
+                      <button type="button" class="btn-acao" data-desfazer-cancelar="{{ item.id }}">Cancelar</button>
+                      <button
+                        type="button"
+                        class="btn btn-primary btn-salvar-ip text-xs px-3 py-1.5"
+                        data-desfazer-confirmar="{{ item.id }}"
+                        data-url="{% url 'execucao:item_desfazer_configuracao' item.id %}"
+                      >
+                        Confirmar
+                      </button>
+                    </div>
+                  </div>
+                  <p class="mt-1 text-xs text-red-600 hidden" data-desfazer-erro="{{ item.id }}"></p>
+                </div>
+              {% endif %}
             </footer>
           {% endif %}
         </article>

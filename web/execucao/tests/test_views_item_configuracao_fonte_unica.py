@@ -5,7 +5,6 @@ e "Desfazer" volta o item para pendente, com motivo, sessão ativa e a capabilit
 
 from __future__ import annotations
 
-import pytest
 from cadastro.models import Equipamento
 from chamados.models import (
     Chamado,
@@ -15,15 +14,9 @@ from chamados.models import (
 )
 from chamados.tests._base import WebAuthBaseTestCase, grant_cap
 from django.contrib.auth import get_user_model
-from django.urls import NoReverseMatch, reverse
+from django.urls import reverse
 
 from execucao.services.execution_session import create_active_session
-
-PENDENTE = pytest.mark.xfail(
-    strict=True,
-    raises=(AssertionError, NoReverseMatch, KeyError),
-    reason="ADR-077: status como fonte única e Desfazer ainda não implementados",
-)
 
 
 class ConfiguracaoTelaBase(WebAuthBaseTestCase):
@@ -64,7 +57,6 @@ class ConfiguracaoTelaBase(WebAuthBaseTestCase):
 
 
 class TestMarcarAtualizaProgresso(ConfiguracaoTelaBase):
-    @PENDENTE
     def test_quando_marca_entao_progresso_da_tela_conta_o_item(self) -> None:
         create_active_session(chamado=self.chamado, user=self.user)
         self.assertEqual(self._marcar().status_code, 200)
@@ -89,7 +81,6 @@ class TestMarcarAtualizaProgresso(ConfiguracaoTelaBase):
 
 
 class TestDesfazerNaTela(ConfiguracaoTelaBase):
-    @PENDENTE
     def test_quando_item_configurado_entao_tela_mostra_desfazer(self) -> None:
         create_active_session(chamado=self.chamado, user=self.user)
         self._marcar()
@@ -100,7 +91,6 @@ class TestDesfazerNaTela(ConfiguracaoTelaBase):
 
         self.assertContains(resp, f'data-desfazer-btn="{self.item.id}"')
 
-    @PENDENTE
     def test_quando_desfaz_com_motivo_entao_item_volta_a_pendente(self) -> None:
         create_active_session(chamado=self.chamado, user=self.user)
         self._marcar()
@@ -117,7 +107,6 @@ class TestDesfazerNaTela(ConfiguracaoTelaBase):
             "IP trocado em campo",
         )
 
-    @PENDENTE
     def test_quando_desfaz_sem_motivo_entao_400_e_nada_muda(self) -> None:
         create_active_session(chamado=self.chamado, user=self.user)
         self._marcar()
@@ -129,7 +118,6 @@ class TestDesfazerNaTela(ConfiguracaoTelaBase):
         self.item.refresh_from_db()
         self.assertTrue(self.item.configurado)
 
-    @PENDENTE
     def test_quando_sem_sessao_entao_403(self) -> None:
         create_active_session(chamado=self.chamado, user=self.user)
         self._marcar()
@@ -141,7 +129,6 @@ class TestDesfazerNaTela(ConfiguracaoTelaBase):
         self.item.refresh_from_db()
         self.assertTrue(self.item.configurado)
 
-    @PENDENTE
     def test_quando_sem_permissao_entao_403(self) -> None:
         create_active_session(chamado=self.chamado, user=self.user)
         self._marcar()

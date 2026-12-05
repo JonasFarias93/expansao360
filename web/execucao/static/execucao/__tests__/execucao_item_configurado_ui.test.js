@@ -21,6 +21,13 @@ describe("Marcar como configurado — visual do card", () => {
           </button>
           <span class="js-configurado-meta" data-item-id="7">Aguardando validação técnica</span>
           <span class="js-configurar-erro hidden" data-item-id="7"></span>
+          <button type="button" class="hidden" data-desfazer-btn="7">Desfazer</button>
+          <div class="hidden" data-desfazer-form="7">
+            <input data-desfazer-motivo="7" />
+            <button type="button" data-desfazer-cancelar="7">Cancelar</button>
+            <button type="button" data-desfazer-confirmar="7" data-url="/desfazer/7">Confirmar</button>
+            <p class="hidden" data-desfazer-erro="7"></p>
+          </div>
         </footer>
       </article>
     `;
@@ -57,6 +64,8 @@ describe("Marcar como configurado — visual do card", () => {
     const card = document.querySelector("[data-item-root]");
     expect(card.classList.contains("border-l-emerald-500")).toBe(true);
     expect(card.classList.contains("border-l-amber-400")).toBe(false);
+    // ADR-077: depois de marcar, o Desfazer aparece
+    expect(document.querySelector("[data-desfazer-btn]").classList.contains("hidden")).toBe(false);
   });
 
   test("quando o servidor recusa entao o card continua pendente", async () => {
@@ -73,5 +82,95 @@ describe("Marcar como configurado — visual do card", () => {
     const card = document.querySelector("[data-item-root]");
     expect(card.classList.contains("border-l-amber-400")).toBe(true);
     expect(document.querySelector(".js-configurar-erro").textContent).toContain("Sessão inativa");
+  });
+
+  test("desfazer: pede motivo no card, envia e volta o card para pendente", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, configurado_por: "jonas", configurado_em: "2026-12-05T16:24:00" }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, item_id: 7, status: "AGUARDANDO" }),
+      });
+    require("../js/execucao_item_configurado.js");
+
+    document.querySelector(".js-configurar-item").click();
+    await flush();
+
+    document.querySelector("[data-desfazer-btn]").click();
+    const form = document.querySelector("[data-desfazer-form]");
+    expect(form.classList.contains("hidden")).toBe(false);
+
+    document.querySelector("[data-desfazer-motivo]").value = "IP trocado";
+    document.querySelector("[data-desfazer-confirmar]").click();
+    await flush();
+
+    const [url, opts] = global.fetch.mock.calls[1];
+    expect(url).toBe("/desfazer/7");
+    expect(opts.body.get("motivo")).toBe("IP trocado");
+
+    const btn = document.querySelector(".js-configurar-item");
+    expect(btn.textContent.trim()).toBe("✓ Marcar como configurado");
+    expect(btn.disabled).toBe(false);
+    expect(btn.classList.contains("status-configurado")).toBe(false);
+    expect(document.querySelector(".js-configurado-meta").textContent).toBe(
+      "Aguardando validação técnica",
+    );
+    const card = document.querySelector("[data-item-root]");
+    expect(card.classList.contains("border-l-amber-400")).toBe(true);
+    expect(card.classList.contains("border-l-emerald-500")).toBe(false);
+    expect(form.classList.contains("hidden")).toBe(true);
+    expect(document.querySelector("[data-desfazer-btn]").classList.contains("hidden")).toBe(true);
+  });
+
+  test("desfazer sem motivo: nao envia e mostra o aviso no card", async () => {
+    global.fetch = jest.fn();
+    require("../js/execucao_item_configurado.js");
+    document.querySelector("[data-desfazer-btn]").classList.remove("hidden");
+
+    document.querySelector("[data-desfazer-btn]").click();
+    document.querySelector("[data-desfazer-confirmar]").click();
+    await flush();
+
+    expect(global.fetch).not.toHaveBeenCalled();
+    const erro = document.querySelector("[data-desfazer-erro]");
+    expect(erro.classList.contains("hidden")).toBe(false);
+    expect(erro.textContent).toContain("motivo");
+
+    const motivo = document.querySelector("[data-desfazer-motivo]");
+    motivo.value = "I";
+    motivo.dispatchEvent(new Event("input", { bubbles: true }));
+    expect(erro.classList.contains("hidden")).toBe(true);
+  });
+
+  test("desfazer recusado pelo servidor: mostra a mensagem e o card continua configurado", async () => {
+    global.fetch = jest
+      .fn()
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ ok: true, configurado_por: "jonas", configurado_em: "2026-12-05T16:24:00" }),
+      })
+      .mockResolvedValueOnce({
+        ok: false,
+        status: 400,
+        json: async () => ({ ok: false, erro: "Chamado finalizado. Não é possível desfazer." }),
+      });
+    require("../js/execucao_item_configurado.js");
+
+    document.querySelector(".js-configurar-item").click();
+    await flush();
+    document.querySelector("[data-desfazer-btn]").click();
+    document.querySelector("[data-desfazer-motivo]").value = "x";
+    document.querySelector("[data-desfazer-confirmar]").click();
+    await flush();
+
+    expect(document.querySelector("[data-desfazer-erro]").textContent).toContain("finalizado");
+    expect(document.querySelector("[data-item-root]").classList.contains("border-l-emerald-500")).toBe(true);
   });
 });

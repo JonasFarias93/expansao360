@@ -499,7 +499,8 @@ class InstalacaoItem(models.Model):
 
     @property
     def configurado(self) -> bool:
-        return self.configurado_em is not None
+        # ADR-077: o status é a fonte da verdade (configurado_em é a autoria)
+        return self.status_configuracao == StatusConfiguracao.CONFIGURADO
 
     ativo = models.CharField(max_length=80, blank=True, default="")
     numero_serie = models.CharField(max_length=120, blank=True, default="")

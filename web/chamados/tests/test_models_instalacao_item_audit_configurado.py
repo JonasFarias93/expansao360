@@ -2,9 +2,11 @@ from __future__ import annotations
 
 from cadastro.models import Equipamento, ItemKit, TipoEquipamento
 from django.contrib.auth import get_user_model
-from django.utils import timezone
 from execucao.models import Chamado
 from execucao.tests._base import ChamadoBaseTestCase
+
+from chamados.models import StatusConfiguracao
+from chamados.services.configuracao_item import marcar_configurado
 
 
 class TestInstalacaoItemAuditConfigurado(ChamadoBaseTestCase):
@@ -41,12 +43,11 @@ class TestInstalacaoItemAuditConfigurado(ChamadoBaseTestCase):
         chamado.gerar_itens_de_instalacao()
         item = chamado.itens.get()
 
-        now = timezone.now()
-        item.configurado_em = now
-        item.configurado_por = tec
-        item.save()
+        # ADR-077: marcar passa pelo serviço (status CONFIGURADO + autoria juntos)
+        marcar_configurado(item, tec)
 
         item.refresh_from_db()
         self.assertIsNotNone(item.configurado_em)
         self.assertEqual(item.configurado_por_id, tec.id)
+        self.assertEqual(item.status_configuracao, StatusConfiguracao.CONFIGURADO)
         self.assertTrue(item.configurado)

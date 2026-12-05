@@ -104,6 +104,11 @@ urlpatterns = [
         name="item_configurar",
     ),
     path(
+        "itens/<int:item_id>/desfazer-configuracao/",
+        chamados_views.ItemDesfazerConfiguracaoView.as_view(),
+        name="item_desfazer_configuracao",
+    ),
+    path(
         "chamados/<int:chamado_id>/cancelar/",
         chamados_views.ChamadoCancelarView.as_view(),
         name="chamado_cancelar",

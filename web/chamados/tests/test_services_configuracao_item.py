@@ -7,7 +7,6 @@ from __future__ import annotations
 
 import importlib
 
-import pytest
 from cadastro.models import Equipamento
 from django.apps import apps as django_apps
 from django.core.exceptions import ValidationError
@@ -20,10 +19,6 @@ from chamados.models import (
     StatusConfiguracao,
 )
 from chamados.tests._base import WebAuthBaseTestCase
-
-PENDENTE = pytest.mark.xfail(
-    strict=True, reason="ADR-077: serviço de configuração do item ainda não existe"
-)
 
 
 def _svc():
@@ -55,7 +50,6 @@ class ConfiguracaoBase(WebAuthBaseTestCase):
 
 
 class TestMarcarConfigurado(ConfiguracaoBase):
-    @PENDENTE
     def test_quando_marca_entao_status_autoria_e_log(self) -> None:
         _svc().marcar_configurado(self.item, self.user)
 
@@ -69,7 +63,6 @@ class TestMarcarConfigurado(ConfiguracaoBase):
             (StatusConfiguracao.AGUARDANDO, StatusConfiguracao.CONFIGURADO, self.user),
         )
 
-    @PENDENTE
     def test_quando_marca_de_novo_entao_nao_troca_autoria_nem_duplica_log(self) -> None:
         _svc().marcar_configurado(self.item, self.user)
         self.item.refresh_from_db()
@@ -81,7 +74,6 @@ class TestMarcarConfigurado(ConfiguracaoBase):
         self.assertEqual(self.item.configurado_em, primeiro)
         self.assertEqual(ItemConfiguracaoLog.objects.filter(item=self.item).count(), 1)
 
-    @PENDENTE
     def test_quando_marca_entao_propriedade_configurado_segue_o_status(self) -> None:
         self.assertFalse(self.item.configurado)
         _svc().marcar_configurado(self.item, self.user)
@@ -90,7 +82,6 @@ class TestMarcarConfigurado(ConfiguracaoBase):
 
 
 class TestDesfazerConfiguracao(ConfiguracaoBase):
-    @PENDENTE
     def test_quando_desfaz_com_motivo_entao_volta_a_aguardando_e_limpa_autoria(
         self,
     ) -> None:
@@ -113,7 +104,6 @@ class TestDesfazerConfiguracao(ConfiguracaoBase):
             ),
         )
 
-    @PENDENTE
     def test_quando_desfaz_sem_motivo_entao_recusa(self) -> None:
         _svc().marcar_configurado(self.item, self.user)
 
@@ -123,14 +113,12 @@ class TestDesfazerConfiguracao(ConfiguracaoBase):
         self.item.refresh_from_db()
         self.assertEqual(self.item.status_configuracao, StatusConfiguracao.CONFIGURADO)
 
-    @PENDENTE
     def test_quando_item_nao_configurado_entao_desfazer_recusa(self) -> None:
         with self.assertRaises(ValidationError):
             _svc().desfazer_configuracao(self.item, self.user, "motivo")
 
 
 class TestDefinirStatus(ConfiguracaoBase):
-    @PENDENTE
     def test_quando_define_configurado_pela_view_de_status_entao_grava_autoria(
         self,
     ) -> None:
@@ -140,7 +128,6 @@ class TestDefinirStatus(ConfiguracaoBase):
         self.assertEqual(self.item.configurado_por, self.user)
         self.assertIsNotNone(self.item.configurado_em)
 
-    @PENDENTE
     def test_quando_sai_de_configurado_entao_limpa_autoria(self) -> None:
         _svc().marcar_configurado(self.item, self.user)
 
@@ -153,7 +140,6 @@ class TestDefinirStatus(ConfiguracaoBase):
 
 
 class TestMigracaoSincronizaStatus(ConfiguracaoBase):
-    @PENDENTE
     def test_quando_tem_autoria_e_status_antigo_entao_passa_a_configurado(self) -> None:
         InstalacaoItem.objects.filter(pk=self.item.pk).update(
             configurado_em=timezone.now(), configurado_por=self.user

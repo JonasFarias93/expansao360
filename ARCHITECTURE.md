@@ -128,6 +128,8 @@ o snapshot de itens e as evidências.
 - Setup de rede: segmentação do Chamado, Nº do item e rede calculada pelo `redes/` (ADR-075)
 - Registro do MAC no item e verificação de conflito entre ativos (ADR-076,
   serviço único `chamados/services/mac_ativo.py`, usado pelos dois caminhos de gravação da execução)
+- Configuração do item: `status_configuracao` é a fonte da verdade; marcar, desfazer (com motivo) e log
+  passam por `chamados/services/configuracao_item.py` (ADR-077)
 - Validação de integridade (retorno só de envio finalizado, etc.)
 
 **Gates implementados aqui:**
