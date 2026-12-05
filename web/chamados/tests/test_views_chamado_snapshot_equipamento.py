@@ -12,9 +12,9 @@ from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import WebAuthBaseTestCase, grant_cap
 from django.urls import reverse
 
-pytestmark = pytest.mark.xfail(
+PENDENTE_CONSUMIDORES = pytest.mark.xfail(
     strict=True,
-    reason="ADR-064 pendente — Etapa 04 (A-S1/A-S4/A-S5) da edição de Equipamentos",
+    reason="ADR-064 pendente — Etapa 04 (A-S4/A-S5) da edição de Equipamentos",
 )
 
 
@@ -78,6 +78,7 @@ class SnapshotViewsBase(WebAuthBaseTestCase):
         self.eq.save()
 
 
+@PENDENTE_CONSUMIDORES
 class TestSetupUsaSnapshot(SnapshotViewsBase):
     """T-A5 / T-A6 — bloqueios do setup usam configuração e nome do snapshot."""
 
@@ -114,6 +115,7 @@ class TestSetupUsaSnapshot(SnapshotViewsBase):
         self.assertIn("Informe o IP do item 'Micro' (configuração marcada).", mensagens)
 
 
+@PENDENTE_CONSUMIDORES
 class TestTemplatesUsamSnapshot(SnapshotViewsBase):
     """T-A8 — telas de setup e execução exibem o nome do snapshot."""
 

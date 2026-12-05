@@ -404,6 +404,23 @@ class InstalacaoItem(models.Model):
     chamado = models.ForeignKey(Chamado, on_delete=models.CASCADE, related_name="itens")
     equipamento = models.ForeignKey(Equipamento, on_delete=models.PROTECT)
 
+    # Snapshot do Equipamento no momento da criação do item (ADR-064).
+    # Consumidores do Chamado leem estes campos, nunca o Equipamento atual via FK.
+    equipamento_nome = models.CharField(
+        max_length=120,
+        blank=True,
+        default="",
+        help_text="Nome do equipamento no momento da criação do item (snapshot).",
+    )
+    equipamento_configuravel = models.BooleanField(
+        default=False,
+        help_text="Equipamento.configuravel no momento da criação do item (snapshot).",
+    )
+    snapshot_aproximado = models.BooleanField(
+        default=False,
+        help_text="True quando o snapshot foi preenchido retroativamente (sem garantia de valor original).",
+    )
+
     tipo = models.CharField(max_length=80)
     quantidade = models.PositiveIntegerField()
 
@@ -469,8 +486,16 @@ class InstalacaoItem(models.Model):
         verbose_name = "Item de Instalação"
         verbose_name_plural = "Itens de Instalação"
 
+    def save(self, *args, **kwargs):  # type: ignore[override]
+        # ADR-064: captura o snapshot apenas na criação e somente se não foi informado
+        # (ex.: importação legada pode informar os valores de origem).
+        if self._state.adding and not self.equipamento_nome:
+            self.equipamento_nome = self.equipamento.nome
+            self.equipamento_configuravel = self.equipamento.configuravel
+        return super().save(*args, **kwargs)
+
     def __str__(self) -> str:
-        return f"{self.equipamento.nome} {self.tipo} ({self.quantidade})"
+        return f"{self.equipamento_nome} {self.tipo} ({self.quantidade})"
 
 
 class ItemConfiguracaoLog(models.Model):

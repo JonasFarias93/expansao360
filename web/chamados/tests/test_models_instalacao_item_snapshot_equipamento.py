@@ -12,9 +12,9 @@ from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import ChamadoBaseTestCase
 from django.core.exceptions import ValidationError
 
-pytestmark = pytest.mark.xfail(
+PENDENTE_CONSUMIDORES = pytest.mark.xfail(
     strict=True,
-    reason="ADR-064 pendente — Etapa 04 (A-S1/A-S4) da edição de Equipamentos",
+    reason="ADR-064 pendente — Etapa 04 (A-S4) da edição de Equipamentos",
 )
 
 
@@ -136,6 +136,7 @@ class TestSnapshotImuneAEdicaoDoCadastro(SnapshotEquipamentoBase):
         self.assertNotIn("MicroComputador", str(item))
 
 
+@PENDENTE_CONSUMIDORES
 class TestMensagensDeValidacaoUsamSnapshot(SnapshotEquipamentoBase):
     """T-A6 — mensagens de finalização citam o nome do snapshot."""
 

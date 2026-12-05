@@ -14,16 +14,9 @@ Contrato:
 """
 from __future__ import annotations
 
-import pytest
 from cadastro.models import Equipamento
 from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import ChamadoBaseTestCase
-
-pytestmark = pytest.mark.xfail(
-    strict=True,
-    reason="ADR-064 pendente — Etapa 04 (A-S2) da edição de Equipamentos",
-)
-
 
 def _preencher() -> int:
     from chamados.services.snapshot_equipamento import preencher_snapshot_equipamento
