@@ -17,6 +17,7 @@ O versionamento segue o padrão **SemVer**.
 * Ainda não consumido por nenhum fluxo; regras chegam como dados
 * Regras reais carregadas de arquivo local fora do Git (`REDES_REGRAS_ARQUIVO`, padrão `.env` — ADR-068);
   exemplo fictício versionado; rede base da loja calculada por bandeira + código; regras com pendência
+* Item com várias faixas SEQUENCIAIS por intervalo de número lógico (`numero_logico_inicial`), escolhidas por instância
 
 
 ### Edição de Equipamentos no Cadastro

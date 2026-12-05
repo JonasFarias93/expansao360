@@ -62,6 +62,7 @@ será construída junto com os modelos, a partir da primeira aba real da planilh
 | `OFFSET_FIXO` com dígito repetido a mais (ex. fictício `.177` vs `.17`, ADR-050) | `AVISO` | `TYPO_WARNING` |
 | `FAIXA` fora | `DIVERGENTE` | `IP_FORA_DA_FAIXA` |
 | `SEQUENCIAL` sem número lógico | `DIVERGENTE` | `NUMERO_LOGICO_AUSENTE` |
+| `SEQUENCIAL` com número lógico abaixo do `numero_logico_inicial` da linha | `REGRA_INEXISTENTE` | `NUMERO_LOGICO_FORA_DA_REGRA` |
 | `SEQUENCIAL` além do fim da faixa | `REGRA_INEXISTENTE` | `FAIXA_ESGOTADA` |
 | Máscara diferente (aceita `/26`, `26`, `255.255.255.192`) | `DIVERGENTE` | `MASCARA_DIVERGENTE` |
 | Gateway diferente | `DIVERGENTE` | `GATEWAY_DIVERGENTE` |
@@ -73,6 +74,8 @@ Dígito **omitido** (ex. `.1` vs `.17`) é `DIVERGENTE`, não aviso: costuma ser
 
 - `redes.services.regras_rede.carregar_regras_configuradas()` lê o arquivo apontado por `REDES_REGRAS_ARQUIVO`
   (`.env`); sem a variável devolve um conjunto vazio.
+- `ConjuntoRegras.regra_para(item, perfil, numero_logico)` → a linha do item que cobre a instância
+  (um item pode ter várias linhas SEQUENCIAIS com `numero_logico_inicial` diferente); `None` se nenhuma cobre.
 - `ConjuntoRegras.regra(item_id)` → `RegraEndereco` (máscara/gateway herdados do grupo, sobrescrevíveis no item;
   origem `planilha (versão)/Endereçamento/ID`).
 - `ConjuntoRegras.rede_base(bandeira, codigo)` → rede /24 da loja, para `ContextoLoja.rede_base`.

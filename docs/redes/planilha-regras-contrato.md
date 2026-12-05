@@ -35,7 +35,7 @@ B = Lojas (perfil de cada loja e rede base).
 | `Grupo` | ID do grupo (seção D) | `GRP-001` |
 | `Item` | nome do item no grupo | `Item A` |
 | `Perfil` | `LEGACY_FLAT` ou `SEGMENTADO` | |
-| `Número lógico` | instância (1, 2, 3…) ou vazio quando único | |
+| `Nº lógico inicial` | para `SEQUENCIAL`: instância que recebe a `Faixa início` (padrão 1). Um item pode ter várias linhas, uma por intervalo de instâncias | |
 | `Política` | `OFFSET_FIXO`, `FAIXA` ou `SEQUENCIAL` (ADR-053) | |
 | `Final esperado` | para `OFFSET_FIXO` | |
 | `Faixa início` / `Faixa fim` | para `FAIXA` e `SEQUENCIAL` | |
