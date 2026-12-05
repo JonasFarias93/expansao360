@@ -24,18 +24,18 @@ validar_configuracao_rede(
 | `ContextoLoja` | `perfil` (`LEGACY_FLAT`/`SEGMENTADO`/`None`), `rede_base` (um IP da rede da loja; o motor usa o /24) |
 | `RegraEndereco` | `grupo`, `item`, `perfil`, `politica`, `origem`, `final`, `faixa_inicio`, `faixa_fim`, `prefixo_mascara`, `gateway_final`, `reservados` |
 | `OrigemRegra` | `planilha`, `aba`, `linha_id` → `"planilha/aba/ID"` |
-| `ConfiguracaoInformada` | `ip`, `mascara`, `gateway` |
+| `ConfiguracaoInformada` | `ip`, `mascara`, `gateway`, `hostname` (opcional na chamada) |
 
 A **busca** da regra aplicável (por loja, grupo, item, perfil) não faz parte do motor:
 será construída junto com os modelos, a partir da primeira aba real da planilha (ADR-067).
 
 ## Saída
 
-`ResultadoValidacaoRede.campos` traz sempre três `ResultadoCampo`, na ordem IP, MASCARA, GATEWAY:
+`ResultadoValidacaoRede.campos` traz sempre quatro `ResultadoCampo`, na ordem IP, MASCARA, GATEWAY, HOSTNAME:
 
 | Atributo | Conteúdo |
 |---|---|
-| `campo` | `IP`, `MASCARA`, `GATEWAY` |
+| `campo` | `IP`, `MASCARA`, `GATEWAY`, `HOSTNAME` |
 | `informado` | exatamente o que foi digitado |
 | `esperado` | ex. fictícios: `10.20.30.17`, `10.20.30.40–55`, `/26`, ou `None` sem regra |
 | `status` | `VALIDO`, `DIVERGENTE`, `REGRA_INEXISTENTE`, `AVISO` |
@@ -66,6 +66,8 @@ será construída junto com os modelos, a partir da primeira aba real da planilh
 | `SEQUENCIAL` além do fim da faixa | `REGRA_INEXISTENTE` | `FAIXA_ESGOTADA` |
 | Máscara diferente (aceita `/26`, `26`, `255.255.255.192`) | `DIVERGENTE` | `MASCARA_DIVERGENTE` |
 | Gateway diferente | `DIVERGENTE` | `GATEWAY_DIVERGENTE` |
+| Hostname diferente (padrão sigla + número; `{nn}` = número lógico com 2 dígitos; sem diferenciar maiúsculas) | `DIVERGENTE` | `HOSTNAME_DIVERGENTE` |
+| Item numerado sem número lógico (hostname com `{nn}`) | `DIVERGENTE` | `NUMERO_LOGICO_AUSENTE` |
 
 Um campo inválido não impede a avaliação dos outros.
 Dígito **omitido** (ex. `.1` vs `.17`) é `DIVERGENTE`, não aviso: costuma ser outro endereço válido (ex.: gateway).
@@ -87,6 +89,5 @@ Dígito **omitido** (ex. `.1` vs `.17`) é `DIVERGENTE`, não aviso: costuma ser
 - Busca da regra e modelos de dados (grupos, itens, reservas, exceções, origem) — a partir da planilha.
 - Importação da planilha.
 - Perfil de rede, bandeira e código na `Loja` (a rede base já é calculável pelo `ConjuntoRegras`).
-- Hostname como campo validado (padrões com pendências na planilha).
 - Máscara/gateway informados no item do Chamado e consumo no setup/finalização (ADR-056).
-- Hostname e CIDR como campos validados.
+- CIDR como campo validado.

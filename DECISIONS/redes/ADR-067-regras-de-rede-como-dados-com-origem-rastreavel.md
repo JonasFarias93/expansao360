@@ -57,6 +57,7 @@ transformá-lo em configuração auditável sem reescrever código a cada regra.
 ## Pendências para aceitar este ADR
 
 - [CONFIRMAR] Seções A e B da planilha (a mensagem começou pela lista da seção C).
-- [CONFIRMAR] Hostname e CIDR também entram como campos validados no resultado do ADR-066 (a seção E os lista).
+- Hostname: resolvido em 2026-12-05 — entra como campo validado (ADR-066, padrão sigla + número).
+- [CONFIRMAR] CIDR também entra como campo validado, ou é derivado de IP + máscara.
 - [CONFIRMAR] Admin somente leitura para regras importadas.
 - [CONFIRMAR] Formato do ID estável das linhas (proposta em `docs/redes/planilha-regras-contrato.md`).

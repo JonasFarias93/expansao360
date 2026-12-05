@@ -39,6 +39,7 @@ B = Lojas (perfil de cada loja e rede base).
 | `Política` | `OFFSET_FIXO`, `FAIXA` ou `SEQUENCIAL` (ADR-053) | |
 | `Final esperado` | para `OFFSET_FIXO` | |
 | `Faixa início` / `Faixa fim` | para `FAIXA` e `SEQUENCIAL` | |
+| `Hostname` | sigla + número com 2 dígitos; `{nn}` para item numerado (ex.: `ITEM{nn}`), literal para item fixo (ex.: `ITEM01`) | |
 | `Reservas` | finais reservados (um por linha na aba de reservas, ver F) | |
 | `Exceções` | referência à exceção (ID da seção F) | |
 

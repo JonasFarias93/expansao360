@@ -86,6 +86,13 @@ Máscara e gateway hoje não são validados nem registrados.
 - Primeira fatia (2026-12-04): resultado por campo, políticas `OFFSET_FIXO`/`FAIXA`/`SEQUENCIAL`, reservas,
   perfil da loja, rede base, typo. Sem modelos, sem importação, sem consumo pelo Chamado.
 
+## Atualização — 2026-12-05: campo HOSTNAME
+
+O resultado passa a ter **quatro campos**: IP, Máscara, Gateway e **Hostname**.
+Padrão único para todas as bandeiras: **sigla do tipo + número com 2 dígitos** (ex. fictício: `ITEM01`).
+A sigla é dado da regra (`hostname`): literal para item fixo, ou modelo com `{nn}` para item numerado,
+que recebe o número lógico da instância. Comparação sem diferenciar maiúsculas/minúsculas e espaços nas pontas.
+
 ## Pendências resolvidas (2026-12-04)
 
 - **Destino do contrato do ADR-046:** opção (a) — as funções antigas foram removidas (não tinham consumidores);
