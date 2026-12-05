@@ -51,6 +51,11 @@ Critério de aceitação:
 
 * CRUD disponível
 * Alterações impactam apenas execuções futuras
+* Editar um Equipamento (nome, Tem ativo, Configurável) não altera Chamados já criados:
+  cada item de Chamado guarda snapshot próprio do nome e da configuração (ADR-064)
+* O código do Equipamento (`EQP-xxxxxx`) é imutável após a criação
+* A Categoria de um Equipamento vinculado a Kits ou Chamados não pode ser alterada (ADR-065)
+* Entidades vinculadas não podem ser excluídas
 
 Fonte:
 
