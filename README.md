@@ -12,7 +12,7 @@ garantindo **rastreabilidade, histórico e governança de ponta a ponta**.
 
 ## 🚀 Release Atual
 
-**v0.6.1 — Sprint Operacional: Correções, Novos Apps e UX**
+**v0.7.0 — Rede na abertura do Chamado, segmentação da loja e projetos com subprojetos**
 
 Veja detalhes em `CHANGELOG.md`.
 

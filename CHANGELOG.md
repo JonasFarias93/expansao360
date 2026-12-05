@@ -7,6 +7,10 @@ O versionamento segue o padrão **SemVer**.
 
 ## [Não lançado]
 
+---
+
+## [v0.7.0] — 2026-12-05
+
 ### 📝 Documentação e decisões (sem mudança de comportamento)
 
 * **Sincronização Project ↔ repositório:** `REQUIREMENTS.md` e `ARCHITECTURE.md` do repositório passam a ser
