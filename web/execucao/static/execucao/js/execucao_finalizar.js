@@ -98,7 +98,7 @@
         const linhas = [
           ...(p.fiscais || []).map((x) => `Fiscal: ${x.message}`),
           ...(p.coleta || []).map((x) => `Coleta: ${x.message}`),
-          ...(p.itens || []).map((x) => `Item ${x.item_id}: ${x.message}`),
+          ...(p.itens || []).map((x) => `${x.equipamento || "Item"} (item ${x.item_id}): ${x.message}`),
         ];
         mostrar("Pendências para finalizar:", linhas);
       } else {

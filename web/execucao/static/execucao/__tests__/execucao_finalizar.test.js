@@ -63,7 +63,7 @@ describe("Finalizar chamado — feedback", () => {
         pendencias: {
           fiscais: [{ message: "NF ausente" }],
           coleta: [{ message: "<b>Coleta</b> pendente" }],
-          itens: [{ item_id: 3, message: "Item não configurado" }],
+          itens: [{ item_id: 3, equipamento: "Cabo USB", message: "Item não configurado" }],
         },
       }),
     });
@@ -75,7 +75,7 @@ describe("Finalizar chamado — feedback", () => {
     const itens = feedback().querySelectorAll("li");
     expect(itens.length).toBe(3);
     expect(feedback().textContent).toContain("Fiscal: NF ausente");
-    expect(feedback().textContent).toContain("Item 3: Item não configurado");
+    expect(feedback().textContent).toContain("Cabo USB (item 3): Item não configurado");
     expect(feedback().querySelector("b")).toBeNull(); // mensagem do servidor como texto
   });
 

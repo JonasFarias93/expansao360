@@ -32,6 +32,10 @@ O versionamento segue o padrão **SemVer**.
   e o técnico clicava de novo; agora explica que a sessão terminou e como retomar. Mensagens viram texto, não HTML
 * `pode_finalizar` era sempre falso e o script de bloqueio reabilitava o botão: o servidor passa a decidir
   (permissão + sessão + chamado em aberto) e botões marcados `data-servidor-desabilitado` não são reabilitados
+* **Finalizar travava em chamados reais**: a validação exigia Ativo de item contável (todo item tem o campo)
+  e configuração de equipamento não configurável. Agora segue o Gate 2 e `Chamado.finalizar()`: rastreável exige
+  Ativo + Nº de série, contável exige confirmação, configuração só no escopo do setup; RETORNO exige o desfecho
+  de cada item (não retornado com motivo dispensa Ativo)
 
 ### Execução — coleta de MAC (ADR-076)
 

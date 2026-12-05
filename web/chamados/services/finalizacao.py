@@ -3,7 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
-from execucao.models import NF_SAIDA_ONLY_DIGITS_ERROR, Chamado
+from execucao.models import NF_SAIDA_ONLY_DIGITS_ERROR, Chamado, InstalacaoItem
 
 
 # =========================
@@ -116,9 +116,12 @@ def validar_finalizacao(chamado: Chamado) -> ValidacaoFinalizacao:
     # - rastreáveis: se tiver campos (ativo/serial), valida o que existir
     #   (sem “inventar” regra; valida apenas se o item expõe o campo)
     # -------------
+    eh_retorno = getattr(chamado, "tipo", None) == Chamado.Tipo.RETORNO
     for item in _iter_itens(chamado):
-        pendencias_item = _validar_item_mvp(item)
-        itens.extend(pendencias_item)
+        if eh_retorno:
+            itens.extend(_validar_item_retorno(item))
+        else:
+            itens.extend(_validar_item_envio(item))
 
     return ValidacaoFinalizacao(
         fiscais=fiscais,
@@ -175,59 +178,101 @@ def _label_equipamento(item: object) -> str:
     return str(eq)
 
 
-def _validar_item_mvp(item: object) -> list[PendenciaItem]:
+def _pendencia(
+    item, code: str, message: str, field: str | None = None
+) -> PendenciaItem:
+    return PendenciaItem(
+        item_id=int(getattr(item, "id", 0) or 0),
+        equipamento=_label_equipamento(item),
+        code=code,
+        message=message,
+        field=field,
+    )
+
+
+def _pendencias_rastreavel(item) -> list[PendenciaItem]:
+    pend: list[PendenciaItem] = []
+    if not (getattr(item, "ativo", "") or "").strip():
+        pend.append(
+            _pendencia(
+                item,
+                "ITEM_FALTA_ATIVO",
+                "Item rastreável exige ATIVO preenchido.",
+                "ativo",
+            )
+        )
+    if not (getattr(item, "numero_serie", "") or "").strip():
+        pend.append(
+            _pendencia(
+                item,
+                "ITEM_FALTA_SERIAL",
+                "Item rastreável exige Nº de série preenchido.",
+                "numero_serie",
+            )
+        )
+    return pend
+
+
+def _validar_item_envio(item) -> list[PendenciaItem]:
+    """
+    Mesmas regras do Gate 2 (REQUIREMENTS) e de Chamado.finalizar():
+    - rastreável (tem_ativo): Ativo + Nº de série
+    - contável: contagem confirmada
+    - configuração: só para item marcado E de equipamento configurável (escopo do setup);
+      configurado = status CONFIGURADO (ADR-077)
+    """
     pend: list[PendenciaItem] = []
 
-    item_id = int(getattr(item, "id", 0) or 0)
-    equipamento = _label_equipamento(item)
-
-    # configuráveis
-    deve_configurar = bool(getattr(item, "deve_configurar", False))
-    if deve_configurar:
-        # preferir configurado_em se existir (contrato do PR6)
-        if hasattr(item, "configurado_em"):
-            if getattr(item, "configurado_em", None) is None:
-                pend.append(
-                    PendenciaItem(
-                        item_id=item_id,
-                        equipamento=equipamento,
-                        code="ITEM_NAO_CONFIGURADO",
-                        message="Item exige configuração, mas não está configurado.",
-                        field="configurado_em",
-                    )
-                )
-        else:
-            # fallback: se existir status_configuracao, valida configurado
-            status = getattr(item, "status_configuracao", None)
-            if status is None:
-                # sem regra disponível => não inventa (MVP)
-                pass
-
-    # rastreáveis (valida apenas se o campo existir no item)
-    if hasattr(item, "ativo"):
-        ativo = (getattr(item, "ativo", "") or "").strip()
-        if not ativo:
-            pend.append(
-                PendenciaItem(
-                    item_id=item_id,
-                    equipamento=equipamento,
-                    code="ITEM_FALTA_ATIVO",
-                    message="Item rastreável exige ATIVO preenchido.",
-                    field="ativo",
-                )
+    no_escopo_config = getattr(item, "deve_configurar", False) and getattr(
+        item, "equipamento_configuravel", False
+    )
+    if no_escopo_config and not getattr(item, "configurado", False):
+        pend.append(
+            _pendencia(
+                item,
+                "ITEM_NAO_CONFIGURADO",
+                "Item exige configuração, mas não está configurado.",
+                "status_configuracao",
             )
+        )
 
-    if hasattr(item, "serial"):
-        serial = (getattr(item, "serial", "") or "").strip()
-        if not serial:
-            pend.append(
-                PendenciaItem(
-                    item_id=item_id,
-                    equipamento=equipamento,
-                    code="ITEM_FALTA_SERIAL",
-                    message="Item rastreável exige SERIAL preenchido.",
-                    field="serial",
-                )
+    if getattr(item, "tem_ativo", False):
+        pend.extend(_pendencias_rastreavel(item))
+    elif not getattr(item, "confirmado", False):
+        pend.append(
+            _pendencia(
+                item,
+                "ITEM_NAO_CONFIRMADO",
+                "Item contável precisa ter a instalação confirmada.",
+                "confirmado",
             )
-
+        )
     return pend
+
+
+def _validar_item_retorno(item) -> list[PendenciaItem]:
+    """Mesmas regras de Chamado.finalizar() para RETORNO: desfecho por item."""
+    status = getattr(item, "status_retorno", "") or ""
+    if not status:
+        return [
+            _pendencia(
+                item,
+                "ITEM_SEM_DESFECHO_RETORNO",
+                "Defina o desfecho do retorno (retornado ou não retornado).",
+                "status_retorno",
+            )
+        ]
+    if status == InstalacaoItem.StatusRetorno.NAO_RETORNADO:
+        if not (getattr(item, "motivo_nao_retorno", "") or "").strip():
+            return [
+                _pendencia(
+                    item,
+                    "ITEM_RETORNO_SEM_MOTIVO",
+                    "Informe o motivo do não retorno.",
+                    "motivo_nao_retorno",
+                )
+            ]
+        return []
+    if getattr(item, "tem_ativo", False):
+        return _pendencias_rastreavel(item)
+    return []
