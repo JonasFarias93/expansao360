@@ -80,6 +80,12 @@ Máscara e gateway hoje não são validados nem registrados.
 - **Regras:** serão desenhadas pelo Jonas em planilha e implementadas aos poucos, como **dados**
   com origem rastreável — ver ADR-067.
 
+## Implementação
+
+- Motor genérico: `web/redes/services/validacao_rede.py` — contrato em `docs/redes/motor-validacao-rede.md`.
+- Primeira fatia (2026-12-04): resultado por campo, políticas `OFFSET_FIXO`/`FAIXA`/`SEQUENCIAL`, reservas,
+  perfil da loja, rede base, typo. Sem modelos, sem importação, sem consumo pelo Chamado.
+
 ## Pendências para aceitar este ADR
 
 - [CONFIRMAR] Destino do contrato do ADR-046 (funções atuais do TC).

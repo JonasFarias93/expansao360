@@ -7,6 +7,16 @@ O versionamento segue o padrão **SemVer**.
 
 ## [Não lançado]
 
+### Redes — motor de validação de configuração de rede
+
+#### ✨ Features
+* Motor genérico `redes.services.validacao_rede`: valida IP, Máscara e Gateway campo a campo, com
+  informado, esperado, regra aplicada (origem na planilha) e status `VALIDO`/`DIVERGENTE`/`REGRA_INEXISTENTE`/`AVISO`
+  (ADR-066, ADR-067 — propostos)
+* Políticas `OFFSET_FIXO`, `FAIXA` e `SEQUENCIAL`, reservas, perfil da loja e regra global de prefixo
+* Ainda não consumido por nenhum fluxo; regras chegam como dados
+
+
 ### Edição de Equipamentos no Cadastro
 
 #### ✨ Features

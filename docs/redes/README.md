@@ -9,3 +9,4 @@ Documentação técnica do app `redes`.
 - `todo-arquitetural.md` — backlog arquitetural de redes (não é ADR)
 - `diagnostico-2026-12.md` — diagnóstico do app (2026-12-04)
 - `planilha-regras-contrato.md` — contrato da planilha de regras (ADR-067)
+- `motor-validacao-rede.md` — contrato do motor genérico IP/Máscara/Gateway (ADR-066/067)
