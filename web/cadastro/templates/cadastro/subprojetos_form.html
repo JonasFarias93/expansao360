@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 
-{% block title %}Novo Subprojeto — Cadastro{% endblock %}
+{% block title %}{% if object %}Editar{% else %}Novo{% endif %} subprojeto — Cadastro{% endblock %}
 
 {% block content %}
   <div class="max-w-6xl mx-auto">
@@ -8,9 +8,9 @@
       <div class="bg-slate-900 text-white px-5 py-4 border-b border-slate-800">
         <div class="flex items-start justify-between gap-4">
           <div>
-            <div class="text-lg font-semibold leading-tight">Novo subprojeto</div>
+            <div class="text-lg font-semibold leading-tight">{% if object %}Editar subprojeto{% else %}Novo subprojeto{% endif %}</div>
             <div class="text-sm text-slate-200 mt-1">
-              Vincule o subprojeto a um projeto e defina código e nome.
+              {% if object %}Altere o projeto vinculado ou o nome. O código é gerado automaticamente e não muda.{% else %}Vincule o subprojeto a um projeto e defina o nome. O código é gerado automaticamente.{% endif %}
             </div>
           </div>
 

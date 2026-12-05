@@ -33,11 +33,11 @@
                 Projeto
               </th>
               <th class="text-left py-3 pr-4 font-semibold">
-                Código
-              </th>
-              <th class="text-left py-3 pr-4 font-semibold">
                 Nome
               </th>
+              {% if can_editar_cadastro %}
+                <th class="py-3 pr-5"></th>
+              {% endif %}
             </tr>
           </thead>
 
@@ -45,20 +45,24 @@
             {% for s in subprojetos %}
               <tr class="hover:bg-slate-50">
                 <td class="py-3 px-5 text-slate-700">
-                  {{ s.projeto.codigo }}
+                  {{ s.projeto.nome }}
                 </td>
 
                 <td class="py-3 pr-4 font-semibold text-slate-900">
-                  {{ s.codigo }}
-                </td>
-
-                <td class="py-3 pr-4 text-slate-700">
                   {{ s.nome }}
                 </td>
+
+                {% if can_editar_cadastro %}
+                  <td class="py-3 pr-5 text-right">
+                    <a href="{% url 'registry:subprojeto_update' s.pk %}" class="btn btn-ghost px-3 py-1.5 text-xs">
+                      Editar
+                    </a>
+                  </td>
+                {% endif %}
               </tr>
             {% empty %}
               <tr>
-                <td colspan="3" class="py-10 text-slate-500 text-center">
+                <td colspan="{% if can_editar_cadastro %}3{% else %}2{% endif %}" class="py-10 text-slate-500 text-center">
                   Nenhum subprojeto cadastrado.
                 </td>
               </tr>

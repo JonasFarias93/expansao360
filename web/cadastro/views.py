@@ -182,7 +182,7 @@ class ProjetoUpdateView(CapabilityRequiredMixin, UpdateView):
 # -----------------------
 class SubprojetoListView(CapabilityRequiredMixin, ListView):
     model = Subprojeto
-    template_name = "cadastro/subprojetos_list.html"
+    template_name = "cadastro/subprojeto_list.html"
     context_object_name = "subprojetos"
     required_capability = "cadastro.visualizar"
 
@@ -190,7 +190,7 @@ class SubprojetoListView(CapabilityRequiredMixin, ListView):
         qs = (
             Subprojeto.objects.select_related("projeto")
             .all()
-            .order_by("projeto__codigo", "codigo")
+            .order_by("projeto__nome", "nome")
         )
 
         projeto_id = self.request.GET.get("projeto")
@@ -203,6 +203,8 @@ class SubprojetoListView(CapabilityRequiredMixin, ListView):
         ctx = super().get_context_data(**kwargs)
         ctx["projetos"] = Projeto.objects.all().order_by("codigo", "nome")
         ctx["projeto_selected"] = (self.request.GET.get("projeto") or "").strip()
+        # UI apenas oculta a ação; o backend continua exigindo cadastro.editar (403).
+        ctx["can_editar_cadastro"] = user_has_capability(self.request.user, "cadastro.editar")
         return ctx
 
 
