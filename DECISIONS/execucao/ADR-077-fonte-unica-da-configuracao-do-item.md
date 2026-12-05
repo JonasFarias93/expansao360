@@ -35,4 +35,5 @@ Não existe "Desfazer": voltar o status não limpa `configurado_em`, então o it
 - Progresso, fila e finalização passam a concordar.
 - Cada marcar/desfazer gera `ItemConfiguracaoLog` (de → para, motivo, quem).
 - A finalização continua exigindo o item configurado; a regra de IP não muda.
-- Fora do escopo: editar máscara/gateway na execução (ADR-075 — calculados pelo servidor).
+- Máscara e gateway ficam **somente leitura** na execução (decisão do Jonas, 2026-12-05): pelo ADR-075 são
+  calculados pelo servidor e têm um único valor certo por item. Na execução só o IP é editável.
