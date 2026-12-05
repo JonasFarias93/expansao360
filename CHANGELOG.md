@@ -15,6 +15,11 @@ O versionamento segue o padrão **SemVer**.
 * Status discreto: faixa lateral verde (configurado) ou âmbar (pendente) e badge "Configurado" com autoria e horário
 * Botões "Editar" e "Editar item" com o mesmo estilo; barra "Salvar execução" fixa no rodapé da tela
 * **Desfazer** configuração do item no próprio card, com motivo obrigatório (registrado no log) — ADR-077
+* Botão de configuração único: "Marcar como configurado" (hover verde) → "Configurado"; no hover/foco vira
+  "↺ Desfazer" (âmbar) e o clique abre o motivo. `aria-pressed` acompanha o estado
+* "Editar" da rede troca por Salvar/Cancelar; IP com formato inválido não é enviado
+* "Salvar execução": spinner com a largura mantida, `aria-busy` e aviso "Execução salva às HH:MM"
+* Foco visível pelo teclado e transições de 150 ms nos botões da execução
 
 #### 🐛 Bug Fixes
 * Depois de "Marcar como configurado", o botão voltava a mostrar "Marcar configurado" (agora mostra "Configurado")
@@ -22,6 +27,7 @@ O versionamento segue o padrão **SemVer**.
 * "Marcar configurado" não atualizava o status do item: progresso da execução e contador da fila ficavam em 0.
   O status passa a ser a fonte única; migração `chamados/0008` alinha os itens já marcados (ADR-077)
 * Barra de progresso da configuração contava sempre 0: `exclude(ip="")` em campo de IP virava `ip = NULL` no SQL
+* "Abrir para continuar" ficava desabilitado depois de salvar (o bloqueio sem sessão travava o próprio botão de retomar)
 
 ### Execução — coleta de MAC (ADR-076)
 

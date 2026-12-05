@@ -73,26 +73,97 @@
   color: #334155;
   font-size: 12px;
   font-weight: 500;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s;
 }
-.btn-acao:hover { background: #f1f5f9; border-color: #94a3b8; }
+.btn-acao:hover { background: #f1f5f9; border-color: #94a3b8; color: #0f172a; }
+.btn-acao:focus-visible { outline: none; box-shadow: 0 0 0 2px #fff, 0 0 0 4px #3b82f6; }
 .btn-acao, .btn-salvar-ip { white-space: nowrap; }
 .btn-acao:disabled { opacity: 0.5; cursor: not-allowed; }
 
-/* Status Configurado: badge verde discreto (o card não é pintado) */
-.status-configurado {
+/* ─── Botão de configuração do item (ADR-077): um botão, dois estados ─── */
+.btn-configurar,
+.btn-configurado {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border: 1px solid #a7f3d0;
-  border-radius: 6px;
-  background: #ecfdf5;
-  color: #047857;
+  min-height: 34px;
+  padding: 6px 12px;
+  border: 1px solid;
+  border-radius: 8px;
   font-size: 13px;
   font-weight: 600;
-  cursor: default;
+  line-height: 1.2;
+  transition: background-color 0.15s, border-color 0.15s, color 0.15s, box-shadow 0.15s;
 }
+.btn-configurar:focus-visible,
+.btn-configurado:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #10b981;
+}
+
+/* Pendente: outline neutro; hover/foco antecipa o verde de "configurado" */
+.btn-configurar { border-color: #cbd5e1; background: #fff; color: #334155; }
+.btn-configurar:hover:not(:disabled),
+.btn-configurar:focus-visible { border-color: #10b981; background: #ecfdf5; color: #047857; }
+
+/* Configurado: verde semântico; hover/foco vira âmbar com "↺ Desfazer" */
+.btn-configurado { border-color: #86efac; background: #ecfdf5; color: #047857; cursor: pointer; }
+.btn-configurado .rotulo-desfazer { display: none; }
+.btn-configurado:not(:disabled):hover,
+.btn-configurado:not(:disabled):focus-visible,
+.btn-configurado[aria-expanded="true"] {
+  border-color: #fcd34d;
+  background: #fffbeb;
+  color: #b45309;
+}
+.btn-configurado:not(:disabled):focus-visible { box-shadow: 0 0 0 2px #fff, 0 0 0 4px #f59e0b; }
+.btn-configurado:not(:disabled):hover .rotulo-ativo,
+.btn-configurado:not(:disabled):focus-visible .rotulo-ativo,
+.btn-configurado[aria-expanded="true"] .rotulo-ativo { display: none; }
+.btn-configurado:not(:disabled):hover .rotulo-desfazer,
+.btn-configurado:not(:disabled):focus-visible .rotulo-desfazer,
+.btn-configurado[aria-expanded="true"] .rotulo-desfazer { display: inline; }
+
+.btn-configurar:disabled,
+.btn-configurado:disabled { opacity: 0.6; cursor: not-allowed; }
+.btn-configurado:disabled { cursor: default; opacity: 1; }
+
+/* ─── Salvar execução ─── */
+.btn.btn-salvar-execucao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  border-radius: 8px;
+  background: #2563eb;
+  color: #fff;
+  font-weight: 600;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.12);
+  transition: background-color 0.15s, box-shadow 0.15s, opacity 0.15s;
+}
+.btn.btn-salvar-execucao:hover:not(:disabled) { background: #1d4ed8; }
+.btn.btn-salvar-execucao:active:not(:disabled) { background: #1e40af; }
+.btn.btn-salvar-execucao:focus-visible {
+  outline: none;
+  box-shadow: 0 0 0 2px #fff, 0 0 0 4px #3b82f6;
+}
+.btn.btn-salvar-execucao:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn.btn-salvar-execucao[aria-busy="true"] { opacity: 0.85; cursor: progress; }
+
+.spinner {
+  width: 14px;
+  height: 14px;
+  border: 2px solid rgba(255, 255, 255, 0.45);
+  border-top-color: #fff;
+  border-radius: 9999px;
+  animation: girar 0.7s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spinner { animation-duration: 1.6s; } }
+
+.status-salvar { color: #475569; }
+.status-salvar[data-tipo="sucesso"] { color: #047857; font-weight: 500; }
+.status-salvar[data-tipo="erro"] { color: #b91c1c; }
 
 /* Valor longo nunca vaza da coluna em tela estreita */
 .valor-rede { max-width: 100%; overflow-wrap: anywhere; }

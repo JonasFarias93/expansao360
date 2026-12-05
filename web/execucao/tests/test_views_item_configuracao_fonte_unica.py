@@ -89,7 +89,10 @@ class TestDesfazerNaTela(ConfiguracaoTelaBase):
             reverse("execucao:chamado_detalhe", args=[self.chamado.id])
         )
 
-        self.assertContains(resp, f'data-desfazer-btn="{self.item.id}"')
+        # botão único: no estado Configurado ele é o "Desfazer" (motivo no card)
+        self.assertContains(resp, 'data-configurado="1"')
+        self.assertContains(resp, 'aria-pressed="true"')
+        self.assertContains(resp, f'data-desfazer-form="{self.item.id}"')
 
     def test_quando_desfaz_com_motivo_entao_item_volta_a_pendente(self) -> None:
         create_active_session(chamado=self.chamado, user=self.user)
@@ -136,3 +139,25 @@ class TestDesfazerNaTela(ConfiguracaoTelaBase):
         self.client.force_login(outro)
 
         self.assertEqual(self._desfazer().status_code, 403)
+
+
+class TestAbrirParaContinuar(ConfiguracaoTelaBase):
+    def test_quando_tela_tem_sessao_entao_abrir_para_continuar_escapa_do_bloqueio(
+        self,
+    ) -> None:
+        # Sem data-skip-readonly, o bloqueio sem sessão desabilitava o botão de retomar.
+        create_active_session(chamado=self.chamado, user=self.user)
+
+        resp = self.client.get(
+            reverse("execucao:chamado_detalhe", args=[self.chamado.id])
+        )
+
+        self.assertContains(resp, 'id="abrir-para-continuar"')
+        html = resp.content.decode()
+        trecho = html[
+            html.index('id="abrir-para-continuar"') - 120 : html.index(
+                'id="abrir-para-continuar"'
+            )
+            + 120
+        ]
+        self.assertIn("data-skip-readonly", trecho)

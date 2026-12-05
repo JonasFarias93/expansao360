@@ -32,9 +32,25 @@
     return null;
   }
 
-  function setStatus(text) {
+  function setStatus(text, tipo) {
     if (!statusEl) return;
     statusEl.textContent = text;
+    if (tipo) statusEl.dataset.tipo = tipo;
+    else delete statusEl.dataset.tipo;
+  }
+
+  function setCarregando(ativo) {
+    btn.setAttribute("aria-busy", ativo ? "true" : "false");
+    if (ativo) {
+      // mantém a largura para o layout não "pular"
+      if (btn.offsetWidth) btn.style.minWidth = `${btn.offsetWidth}px`;
+      const spinner = document.createElement("span");
+      spinner.className = "spinner";
+      spinner.setAttribute("aria-hidden", "true");
+      btn.replaceChildren(spinner, document.createTextNode(" Salvando…"));
+    } else {
+      btn.textContent = LABEL_DEFAULT;
+    }
   }
 
   function showAbrirParaContinuar() {
@@ -142,15 +158,15 @@
 
   btn.addEventListener("click", async () => {
     btn.disabled = true;
-    btn.textContent = "Salvando…";
+    setCarregando(true);
     setStatus("");
 
     try {
       const data = await doSave();
 
       const hhmm = data.saved_at || "";
-      btn.textContent = LABEL_DEFAULT;
-      setStatus(hhmm ? `Salvo às ${hhmm}` : "Salvo");
+      setCarregando(false);
+      setStatus(hhmm ? `Execução salva às ${hhmm}` : "Execução salva", "sucesso");
 
       // Centralização (ISSUE #71): contrato + reaplicar estado via state manager
       syncExecutionContractAfterSave();
@@ -160,12 +176,13 @@
       showAbrirParaContinuar();
     } catch (err) {
       btn.disabled = false;
-      btn.textContent = LABEL_DEFAULT;
+      setCarregando(false);
       // Nada foi gravado e a sessão continua: mostra o motivo quando o servidor informar.
       setStatus(
         err && err.erros && err.erros.length
           ? err.erros.join(" ")
           : "Erro ao salvar. Tente novamente.",
+        "erro",
       );
       // console.error(err);
     }

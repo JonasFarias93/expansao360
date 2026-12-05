@@ -9,8 +9,8 @@
         <div class="mt-0.5 text-xs text-slate-500">
           Salva o progresso atual, recalcula o status e libera a sessão.
         </div>
-        <div class="mt-1 text-sm text-slate-600" aria-live="polite">
-          <span id="salvar-status"></span>
+        <div class="mt-1 text-sm" aria-live="polite">
+          <span id="salvar-status" class="status-salvar"></span>
         </div>
       </div>
 
@@ -19,7 +19,8 @@
           <button
             id="btn-salvar-execucao"
             type="button"
-            class="btn btn-primary"
+            class="btn btn-primary btn-salvar-execucao"
+            aria-busy="false"
             data-url="{% url 'execucao:chamado_salvar_execucao_ajax' chamado.id %}"
           >
             Salvar execução
@@ -28,7 +29,7 @@
           {# requisito original: visível apenas com sessão ativa. se preferir ocultar de vez, apaga este else inteiro. #}
           <button
             type="button"
-            class="btn btn-primary opacity-50 cursor-not-allowed"
+            class="btn btn-primary btn-salvar-execucao"
             disabled
             aria-disabled="true"
             title="Você precisa estar com a sessão ativa para salvar a execução"
@@ -37,7 +38,7 @@
           </button>
         {% endif %}
 
-        <div id="abrir-para-continuar" class="hidden w-full sm:w-auto">
+        <div id="abrir-para-continuar" class="hidden w-full sm:w-auto" data-skip-readonly>
           <form method="post" action="{% url 'execucao:chamado_abrir' chamado_id=chamado.id %}">
             {% csrf_token %}
             <button id="btn-abrir-para-continuar" type="submit" class="btn btn-secondary w-full">

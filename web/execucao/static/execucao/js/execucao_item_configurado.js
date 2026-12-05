@@ -1,20 +1,30 @@
 /**
  * Usado em:
- * - web/chamados/templates/execucao/chamado_execucao.html
+ * - web/chamados/templates/execucao/chamado_execucao.html (rodapé do card de item)
  *
- * Responsabilidade:
- * - Interações e estado de itens configurados na tela de execução (ex: habilitar/desabilitar inputs do item, eventos do item).
+ * Responsabilidade (ADR-077):
+ * - Um botão só por item, com dois estados:
+ *   - Pendente  (.btn-configurar, aria-pressed=false): clique marca como configurado no servidor.
+ *   - Configurado (.btn-configurado, aria-pressed=true, data-configurado="1"): no hover/foco o
+ *     CSS troca o rótulo para "↺ Desfazer"; o clique abre o motivo no próprio card.
+ * - Desfazer exige motivo; confirmar volta o item a pendente.
  *
  * Pré-requisitos DOM:
- * - (preencher) seletor/atributos que identificam itens e campos.
- *
- * Observações:
- * - Carregado via <script defer> no template de página.
+ * - .js-configurar-item[data-item-id][data-url]   botão de estado
+ * - .js-configurado-meta / .js-configurar-erro      autoria e erro do item
+ * - [data-desfazer-form|motivo|cancelar|confirmar|erro="<id>"]  motivo do desfazer
+ * - [data-item-root][data-item-id]                  card (faixa lateral verde/âmbar)
  */
 
-
-
 (function () {
+  // os ouvintes ficam no document: registra uma vez só, mesmo se o script for carregado de novo
+  if (window.__execucaoItemConfiguradoAtivo) return;
+  window.__execucaoItemConfiguradoAtivo = true;
+
+  const ROTULO_PENDENTE = "✓ Marcar como configurado";
+  const CLASSE_PENDENTE = "js-configurar-item btn-configurar";
+  const CLASSE_CONFIGURADO = "js-configurar-item btn-configurado";
+
   function getCookie(name) {
     const value = `; ${document.cookie}`;
     const parts = value.split(`; ${name}=`);
@@ -22,34 +32,19 @@
     return null;
   }
 
-  function setLoading(btn, isLoading) {
-    if (isLoading) {
-      btn.dataset.originalText = btn.textContent;
-      btn.disabled = true;
-      btn.classList.add("opacity-70", "cursor-not-allowed");
-      btn.textContent = "Salvando...";
-    } else {
-      btn.disabled = btn.getAttribute("aria-disabled") === "true";
-      btn.classList.remove("opacity-70", "cursor-not-allowed");
-      // Depois do sucesso o rótulo é "Configurado": não volta para o texto original.
-      if (btn.dataset.configurado !== "1") {
-        btn.textContent = btn.dataset.originalText || btn.textContent;
-      }
-    }
+  function el(attr, itemId) {
+    return document.querySelector(`[${attr}="${itemId}"]`);
+  }
+
+  function botao(itemId) {
+    return document.querySelector(`.js-configurar-item[data-item-id="${itemId}"]`);
   }
 
   function showError(itemId, msg) {
-    const el = document.querySelector(`.js-configurar-erro[data-item-id="${itemId}"]`);
-    if (!el) return;
-    el.textContent = msg;
-    el.classList.remove("hidden");
-  }
-
-  function clearError(itemId) {
-    const el = document.querySelector(`.js-configurar-erro[data-item-id="${itemId}"]`);
-    if (!el) return;
-    el.textContent = "";
-    el.classList.add("hidden");
+    const e = document.querySelector(`.js-configurar-erro[data-item-id="${itemId}"]`);
+    if (!e) return;
+    e.textContent = msg || "";
+    e.classList.toggle("hidden", !msg);
   }
 
   function setFaixa(itemId, configurado) {
@@ -59,59 +54,74 @@
     card.classList.toggle("border-l-amber-400", !configurado);
   }
 
-  function updateUI(btn, payload) {
-    // botão vira o badge verde de status (o card não é pintado)
-    btn.dataset.configurado = "1";
-    btn.textContent = "✓ Configurado";
-    btn.setAttribute("aria-disabled", "true");
-    btn.disabled = true;
-    btn.className = "js-configurar-item status-configurado";
-
-    const itemId = btn.dataset.itemId;
-
-    // faixa lateral do card: pendente (âmbar) → configurado (verde)
-    setFaixa(itemId, true);
-    // ADR-077: depois de marcar, o Desfazer fica disponível
-    const desfazerBtn = document.querySelector(`[data-desfazer-btn="${itemId}"]`);
-    if (desfazerBtn) desfazerBtn.classList.remove("hidden");
-
-    // meta: "Configurado por <usuário> às HH:MM" (sempre como texto)
+  function setMeta(itemId, partes) {
     const meta = document.querySelector(`.js-configurado-meta[data-item-id="${itemId}"]`);
-    if (meta) {
-      let as = "";
-      if (payload.configurado_em) {
-        try {
-          const d = new Date(payload.configurado_em);
-          const hh = String(d.getHours()).padStart(2, "0");
-          const mm = String(d.getMinutes()).padStart(2, "0");
-          as = `às ${hh}:${mm}`;
-        } catch (e) {
-          // fallback sem quebrar
-        }
-      }
-      meta.textContent = "Configurado";
-      if (payload.configurado_por) {
-        const quem = document.createElement("strong");
-        quem.className = "font-semibold text-slate-700";
-        quem.textContent = payload.configurado_por;
-        meta.append(" por ", quem);
-      }
-      if (as) meta.append(` ${as}`);
-    }
+    if (!meta) return;
+    meta.textContent = "";
+    meta.append(...partes);
   }
 
-  async function onClick(e) {
-    const btn = e.target.closest(".js-configurar-item");
-    if (!btn) return;
+  // ---------- estados do botão ----------
 
+  function estadoConfigurado(btn) {
+    btn.dataset.configurado = "1";
+    btn.className = CLASSE_CONFIGURADO;
+    btn.disabled = false;
+    btn.removeAttribute("aria-disabled");
+    btn.setAttribute("aria-pressed", "true");
+    btn.setAttribute("aria-expanded", "false");
+    btn.title = "Clique para desfazer a configuração";
+    const ativo = document.createElement("span");
+    ativo.className = "rotulo-ativo";
+    ativo.textContent = "✓ Configurado";
+    const desfazer = document.createElement("span");
+    desfazer.className = "rotulo-desfazer";
+    desfazer.textContent = "↺ Desfazer";
+    btn.replaceChildren(ativo, desfazer);
+  }
+
+  function estadoPendente(btn) {
+    btn.dataset.configurado = "0";
+    btn.className = CLASSE_PENDENTE;
+    btn.disabled = false;
+    btn.removeAttribute("aria-disabled");
+    btn.removeAttribute("aria-expanded");
+    btn.removeAttribute("title");
+    btn.setAttribute("aria-pressed", "false");
+    btn.textContent = ROTULO_PENDENTE;
+  }
+
+  // ---------- marcar ----------
+
+  function autoria(payload) {
+    let hora = "";
+    if (payload.configurado_em) {
+      const d = new Date(payload.configurado_em);
+      if (!Number.isNaN(d.getTime())) {
+        hora = `às ${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+      }
+    }
+    const partes = ["Configurado"];
+    if (payload.configurado_por) {
+      const quem = document.createElement("strong");
+      quem.className = "font-semibold text-slate-700";
+      quem.textContent = payload.configurado_por; // sempre texto
+      partes.push(" por ", quem);
+    }
+    if (hora) partes.push(` ${hora}`);
+    return partes;
+  }
+
+  async function marcar(btn) {
     const itemId = btn.dataset.itemId;
     const url = btn.dataset.url;
-
     if (!url || !itemId) return;
-    if (btn.disabled) return;
 
-    clearError(itemId);
-    setLoading(btn, true);
+    showError(itemId, "");
+    const rotulo = btn.textContent;
+    btn.disabled = true;
+    btn.setAttribute("aria-busy", "true");
+    btn.textContent = "Salvando…";
 
     try {
       const resp = await fetch(url, {
@@ -121,11 +131,9 @@
           "X-Requested-With": "XMLHttpRequest",
         },
       });
-
       const data = await resp.json().catch(() => null);
 
       if (!resp.ok) {
-        // 403 (sessão/permissão) ou outros
         const code = data && data.error ? data.error : "ERRO";
         if (resp.status === 403 && code === "SESSAO_INATIVA") {
           showError(itemId, "Sessão inativa. Abra o chamado para iniciar a sessão.");
@@ -134,29 +142,31 @@
         } else {
           showError(itemId, "Erro ao marcar configurado. Tente novamente.");
         }
+        btn.textContent = rotulo;
+        btn.disabled = false;
         return;
       }
-
       if (!data || data.ok !== true) {
         showError(itemId, "Resposta inválida do servidor.");
+        btn.textContent = rotulo;
+        btn.disabled = false;
         return;
       }
 
-      // idempotente: já configurado ou configurou agora -> sempre atualiza UI
-      updateUI(btn, data);
+      // idempotente: já configurado ou configurou agora -> sempre atualiza a UI
+      estadoConfigurado(btn);
+      setFaixa(itemId, true);
+      setMeta(itemId, autoria(data));
     } catch (err) {
       showError(itemId, "Falha de rede. Verifique sua conexão.");
+      btn.textContent = rotulo;
+      btn.disabled = false;
     } finally {
-      setLoading(btn, false);
+      btn.setAttribute("aria-busy", "false");
     }
   }
 
-  // =====================================
-  // Desfazer (ADR-077): motivo no próprio card, sem caixa de diálogo do navegador
-  // =====================================
-  function el(attr, itemId) {
-    return document.querySelector(`[${attr}="${itemId}"]`);
-  }
+  // ---------- desfazer (motivo no próprio card) ----------
 
   function erroDesfazer(itemId, msg) {
     const p = el("data-desfazer-erro", itemId);
@@ -167,32 +177,15 @@
 
   function abrirDesfazer(itemId, aberto) {
     const form = el("data-desfazer-form", itemId);
-    const btn = el("data-desfazer-btn", itemId);
     if (form) form.classList.toggle("hidden", !aberto);
-    if (btn) btn.classList.toggle("hidden", aberto);
+    const btn = botao(itemId);
+    if (btn) btn.setAttribute("aria-expanded", aberto ? "true" : "false");
     erroDesfazer(itemId, "");
     const motivo = el("data-desfazer-motivo", itemId);
     if (motivo) {
       motivo.value = "";
       if (aberto) motivo.focus();
     }
-  }
-
-  function voltarParaPendente(itemId) {
-    const btn = document.querySelector(`.js-configurar-item[data-item-id="${itemId}"]`);
-    if (btn) {
-      btn.dataset.configurado = "0";
-      btn.textContent = "✓ Marcar como configurado";
-      btn.className = "js-configurar-item btn btn-secondary text-sm px-3 py-1.5";
-      btn.removeAttribute("aria-disabled");
-      btn.disabled = false;
-    }
-    const meta = document.querySelector(`.js-configurado-meta[data-item-id="${itemId}"]`);
-    if (meta) meta.textContent = "Aguardando validação técnica";
-    setFaixa(itemId, false);
-    abrirDesfazer(itemId, false);
-    const desfazerBtn = el("data-desfazer-btn", itemId);
-    if (desfazerBtn) desfazerBtn.classList.add("hidden");
   }
 
   async function confirmarDesfazer(confirmar) {
@@ -216,7 +209,11 @@
       });
       const data = await resp.json().catch(() => null);
       if (resp.ok && data && data.ok === true) {
-        voltarParaPendente(itemId);
+        abrirDesfazer(itemId, false);
+        const btn = botao(itemId);
+        if (btn) estadoPendente(btn);
+        setFaixa(itemId, false);
+        setMeta(itemId, ["Marcação desfeita. Aguardando validação técnica"]);
         return;
       }
       if (resp.status === 403 && data && data.error === "SESSAO_INATIVA") {
@@ -233,17 +230,28 @@
     }
   }
 
-  function onClickDesfazer(e) {
-    const abrir = e.target.closest("[data-desfazer-btn]");
-    if (abrir) return abrirDesfazer(abrir.getAttribute("data-desfazer-btn"), true);
+  // ---------- eventos ----------
+
+  document.addEventListener("click", (e) => {
+    const btn = e.target.closest(".js-configurar-item");
+    if (btn) {
+      if (btn.disabled) return;
+      const itemId = btn.dataset.itemId;
+      if (btn.dataset.configurado === "1") {
+        // estado Configurado: o clique é o "Desfazer" (abre/fecha o motivo)
+        const aberto = btn.getAttribute("aria-expanded") === "true";
+        abrirDesfazer(itemId, !aberto);
+        return;
+      }
+      marcar(btn);
+      return;
+    }
     const cancelar = e.target.closest("[data-desfazer-cancelar]");
     if (cancelar) return abrirDesfazer(cancelar.getAttribute("data-desfazer-cancelar"), false);
     const confirmar = e.target.closest("[data-desfazer-confirmar]");
     if (confirmar) confirmarDesfazer(confirmar);
-  }
+  });
 
-  document.addEventListener("click", onClick);
-  document.addEventListener("click", onClickDesfazer);
   document.addEventListener("input", (e) => {
     const motivo = e.target.closest && e.target.closest("[data-desfazer-motivo]");
     if (motivo) erroDesfazer(motivo.getAttribute("data-desfazer-motivo"), "");
