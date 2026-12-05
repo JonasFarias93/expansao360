@@ -54,7 +54,9 @@
       "politica": "SEQUENCIAL",
       "faixa_inicio": 10,
       "faixa_fim": 19,
-      "reservados": [15],
+      "reservados": [
+        15
+      ],
       "governanca": "Regra oficial"
     },
     {
@@ -74,6 +76,16 @@
       "final": 90,
       "governanca": "Pendência",
       "pendencia": "PEN-001"
+    },
+    {
+      "id": "END-005",
+      "grupo": "GRP-001",
+      "item": "Estação Exemplo",
+      "politica": "SEQUENCIAL",
+      "numero_logico_inicial": 11,
+      "faixa_inicio": 30,
+      "faixa_fim": 39,
+      "governanca": "Regra oficial"
     }
   ]
 }

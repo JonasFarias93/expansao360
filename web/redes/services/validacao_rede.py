@@ -67,6 +67,7 @@ MOTIVO_PERFIL_LOJA_NAO_DEFINIDO = "PERFIL_LOJA_NAO_DEFINIDO"
 MOTIVO_REGRA_DE_OUTRO_PERFIL = "REGRA_DE_OUTRO_PERFIL"
 MOTIVO_REDE_BASE_NAO_DEFINIDA = "REDE_BASE_NAO_DEFINIDA"
 MOTIVO_REGRA_PENDENTE = "REGRA_PENDENTE"
+MOTIVO_NUMERO_LOGICO_FORA_DA_REGRA = "NUMERO_LOGICO_FORA_DA_REGRA"
 
 
 # --------------------------------------------------------------------------
@@ -98,6 +99,7 @@ class RegraEndereco:
     final: int | None = None  # OFFSET_FIXO
     faixa_inicio: int | None = None  # FAIXA / SEQUENCIAL
     faixa_fim: int | None = None  # FAIXA / SEQUENCIAL
+    numero_logico_inicial: int = 1  # SEQUENCIAL: instância que recebe faixa_inicio
     prefixo_mascara: int | None = None  # ex.: 26 para /26
     gateway_final: int | None = None  # último octeto do gateway
     reservados: frozenset[int] = field(default_factory=frozenset)
@@ -237,7 +239,11 @@ def _validar_ip(
     elif regra.politica == PoliticaIp.SEQUENCIAL and regra.faixa_inicio is not None:
         if numero_logico is None or numero_logico < 1:
             return resultado(StatusCampo.DIVERGENTE, MOTIVO_NUMERO_LOGICO_AUSENTE)
-        final = regra.faixa_inicio + numero_logico - 1
+        if numero_logico < regra.numero_logico_inicial:
+            return resultado(
+                StatusCampo.REGRA_INEXISTENTE, MOTIVO_NUMERO_LOGICO_FORA_DA_REGRA
+            )
+        final = regra.faixa_inicio + (numero_logico - regra.numero_logico_inicial)
         if regra.faixa_fim is not None and final > regra.faixa_fim:
             return resultado(StatusCampo.REGRA_INEXISTENTE, MOTIVO_FAIXA_ESGOTADA)
         alvo = {final}

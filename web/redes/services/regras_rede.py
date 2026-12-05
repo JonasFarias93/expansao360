@@ -55,6 +55,24 @@ class ConjuntoRegras:
     def regra(self, item_id: str) -> RegraEndereco | None:
         return self.regras_por_item.get(item_id)
 
+    def regra_para(
+        self, item: str, perfil: str, numero_logico: int | None
+    ) -> RegraEndereco | None:
+        """
+        Regra de um item (pelo nome) no perfil da loja. Quando o item tem mais de uma linha
+        SEQUENCIAL, escolhe a que cobre o número lógico da instância. None se nenhuma cobre.
+        """
+        chave_item = (item or "").strip().casefold()
+        chave_perfil = (perfil or "").strip().upper()
+        for regra in self.regras_por_item.values():
+            if regra.item.casefold() != chave_item or regra.perfil != chave_perfil:
+                continue
+            if regra.politica != PoliticaIp.SEQUENCIAL:
+                return regra
+            if numero_logico is not None and numero_logico in _instancias(regra):
+                return regra
+        return None
+
     def rede_base(self, bandeira: str, codigo: int | None) -> str | None:
         """
         Rede /24 da loja: `octeto1.(octeto2_inicial + (código-1)//bloco).(código % bloco).0`.
@@ -231,6 +249,15 @@ def _carregar_itens(
             problemas.append(f"{iid}: campos 'faixa_inicio' e 'faixa_fim' obrigatórios")
         if inicio is not None and fim is not None and inicio > fim:
             problemas.append(f"{iid}: campo 'faixa_inicio' maior que 'faixa_fim'")
+        numero_inicial = _inteiro(
+            registro,
+            "numero_logico_inicial",
+            iid,
+            problemas,
+            minimo=1,
+            maximo=999,
+            opcional=True,
+        )
 
         reservados = registro.get("reservados") or []
         if not isinstance(reservados, list) or not all(
@@ -265,12 +292,47 @@ def _carregar_itens(
             final=final,
             faixa_inicio=inicio,
             faixa_fim=fim,
+            numero_logico_inicial=numero_inicial or 1,
             prefixo_mascara=prefixo if prefixo is not None else grupo["prefixo"],
             gateway_final=gateway if gateway is not None else grupo["gateway_final"],
             reservados=frozenset(reservados),
             pendencia=pendencia if governanca == GOVERNANCA_PENDENCIA else None,
         )
+    _verificar_sobreposicao(regras, problemas)
     return regras
+
+
+def _instancias(regra: RegraEndereco) -> range:
+    """Números lógicos cobertos por uma regra SEQUENCIAL."""
+    if regra.faixa_inicio is None or regra.faixa_fim is None:
+        return range(0)
+    quantidade = regra.faixa_fim - regra.faixa_inicio + 1
+    return range(regra.numero_logico_inicial, regra.numero_logico_inicial + quantidade)
+
+
+def _verificar_sobreposicao(
+    regras: dict[str, RegraEndereco], problemas: list[str]
+) -> None:
+    """Linhas do mesmo item no mesmo perfil não podem cobrir as mesmas instâncias."""
+    vistas: dict[tuple[str, str], list[RegraEndereco]] = {}
+    for rid, regra in regras.items():
+        chave = (regra.perfil, regra.item.casefold())
+        for anterior in vistas.get(chave, []):
+            ambos_sequenciais = (
+                regra.politica == PoliticaIp.SEQUENCIAL
+                and anterior.politica == PoliticaIp.SEQUENCIAL
+            )
+            # Só linhas SEQUENCIAIS do mesmo item podem coexistir, e sem instâncias em comum.
+            conflito = not ambos_sequenciais or bool(
+                set(_instancias(regra)) & set(_instancias(anterior))
+            )
+            if conflito:
+                problemas.append(
+                    f"{rid}: sobrepõe {anterior.origem.linha_id} "
+                    f"(mesmo item '{regra.item}' no perfil {regra.perfil})"
+                )
+                break
+        vistas.setdefault(chave, []).append(regra)
 
 
 # --------------------------------------------------------------------------

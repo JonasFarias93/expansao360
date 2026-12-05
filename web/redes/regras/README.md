@@ -27,9 +27,13 @@ Antes de commitar, confira: `git status` não pode listar nenhum arquivo desta p
 | `planilha`, `versao` | — | identificam a origem (entram no resultado da validação) |
 | `rede_base[]` | Rede base | `id`, `bandeira`, `octeto1`, `octeto2_inicial`, `codigos_por_bloco`, `octeto2_limite` |
 | `grupos[]` | Grupos (VLANs) | `id`, `perfil`, `vlan`, `nome`, `prefixo`, `gateway_final` |
-| `itens[]` | Endereçamento | `id`, `grupo`, `item`, `politica`, `final` ou `faixa_inicio`/`faixa_fim`, `reservados`, `prefixo`/`gateway_final` (opcionais, sobrescrevem o grupo), `governanca`, `pendencia` |
+| `itens[]` | Endereçamento | `id`, `grupo`, `item`, `politica`, `final` ou `faixa_inicio`/`faixa_fim`, `numero_logico_inicial` (SEQUENCIAL, padrão 1), `reservados`, `prefixo`/`gateway_final` (opcionais, sobrescrevem o grupo), `governanca`, `pendencia` |
 
 Rede base: `octeto2 = octeto2_inicial + (código − 1) // codigos_por_bloco`; `octeto3 = código % codigos_por_bloco`.
+
+Um mesmo item pode ter **várias linhas SEQUENCIAIS**, cada uma cobrindo um intervalo de números lógicos
+(ex.: instâncias 1–10 numa faixa, 11–20 em outra). Final esperado = `faixa_inicio + (número lógico − numero_logico_inicial)`.
+Linhas do mesmo item que cobrem a mesma instância são recusadas no carregamento.
 
 `governanca` aceita, por enquanto, `Regra oficial` e `Pendência`. Item `Pendência` resulta em `REGRA_INEXISTENTE`
 com motivo `REGRA_PENDENTE`.

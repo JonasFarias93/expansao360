@@ -170,3 +170,62 @@ def test_quando_variavel_aponta_arquivo_ausente_entao_erro(settings, tmp_path) -
 
     with pytest.raises(RegrasRedeInvalidas):
         carregar_regras_configuradas()
+
+
+# ------------------ item com mais de uma faixa por número lógico ------------------
+
+
+def test_quando_item_tem_duas_faixas_entao_escolhe_pela_instancia() -> None:
+    regras = carregar_regras(EXEMPLO)
+
+    primeira = regras.regra_para("Estação Exemplo", "SEGMENTADO", 3)
+    segunda = regras.regra_para("Estação Exemplo", "SEGMENTADO", 11)
+
+    assert primeira.origem.linha_id == "END-002"
+    assert segunda.origem.linha_id == "END-005"
+    assert segunda.numero_logico_inicial == 11
+
+
+@pytest.mark.parametrize("numero_logico", [0, 21, None])
+def test_quando_numero_logico_fora_de_todas_as_faixas_entao_none(numero_logico) -> None:
+    regras = carregar_regras(EXEMPLO)
+
+    assert regras.regra_para("Estação Exemplo", "SEGMENTADO", numero_logico) is None
+
+
+def test_quando_item_de_final_fixo_entao_regra_para_ignora_numero_logico() -> None:
+    regras = carregar_regras(EXEMPLO)
+
+    assert (
+        regras.regra_para("Servidor Exemplo", "SEGMENTADO", None).origem.linha_id
+        == "END-001"
+    )
+
+
+def test_quando_item_de_outro_perfil_entao_none() -> None:
+    assert (
+        carregar_regras(EXEMPLO).regra_para("Servidor Exemplo", "LEGACY_FLAT", None)
+        is None
+    )
+
+
+def test_quando_faixas_do_mesmo_item_se_sobrepoem_entao_erro(tmp_path) -> None:
+    dados = _base_valida()
+    dados["itens"][4]["numero_logico_inicial"] = 5  # END-002 cobre 1–10
+
+    with pytest.raises(RegrasRedeInvalidas) as erro:
+        carregar_regras(_escrever(tmp_path, dados))
+
+    assert any("END-005" in m and "sobrep" in m for m in erro.value.problemas)
+
+
+def test_quando_numero_logico_inicial_invalido_entao_erro(tmp_path) -> None:
+    dados = _base_valida()
+    dados["itens"][4]["numero_logico_inicial"] = 0
+
+    with pytest.raises(RegrasRedeInvalidas) as erro:
+        carregar_regras(_escrever(tmp_path, dados))
+
+    assert any(
+        "END-005" in m and "numero_logico_inicial" in m for m in erro.value.problemas
+    )

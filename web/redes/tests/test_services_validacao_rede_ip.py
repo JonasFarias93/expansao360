@@ -87,9 +87,7 @@ def test_quando_faixa_e_ip_fora_entao_divergente(informado) -> None:
 
 
 def test_quando_ip_reservado_entao_divergente_mesmo_dentro_da_faixa() -> None:
-    campo = _ip(
-        LOJA_SEGMENTADA, regra_faixa(reservados=frozenset({47})), "10.20.30.47"
-    )
+    campo = _ip(LOJA_SEGMENTADA, regra_faixa(reservados=frozenset({47})), "10.20.30.47")
 
     assert campo.status == StatusCampo.DIVERGENTE
     assert campo.motivo == "IP_RESERVADO"
@@ -148,3 +146,40 @@ def test_quando_ip_em_formato_invalido_entao_divergente(informado) -> None:
 
     assert campo.status == StatusCampo.DIVERGENTE
     assert campo.motivo in {"INVALID_IP_FORMAT", "CAMPO_NAO_INFORMADO"}
+
+
+# ------------------- SEQUENCIAL com número lógico inicial -------------------
+# Um mesmo item pode ter faixas diferentes por número lógico (ex.: instâncias 1–N numa
+# faixa e N+1 em diante em outra). Cada linha da regra declara o número lógico inicial.
+
+
+@pytest.mark.parametrize(
+    "numero_logico,informado", [(11, "10.20.30.61"), (14, "10.20.30.64")]
+)
+def test_quando_sequencial_com_numero_inicial_entao_esperado_parte_dele(
+    numero_logico, informado
+) -> None:
+    regra = regra_sequencial(numero_logico_inicial=11, faixa_inicio=61, faixa_fim=70)
+
+    campo = _ip(LOJA_LEGADO, regra, informado, numero_logico=numero_logico)
+
+    assert campo.status == StatusCampo.VALIDO
+    assert campo.esperado == informado
+
+
+def test_quando_numero_logico_abaixo_do_inicial_entao_regra_inexistente() -> None:
+    regra = regra_sequencial(numero_logico_inicial=11, faixa_inicio=61, faixa_fim=70)
+
+    campo = _ip(LOJA_LEGADO, regra, "10.20.30.61", numero_logico=10)
+
+    assert campo.status == StatusCampo.REGRA_INEXISTENTE
+    assert campo.motivo == "NUMERO_LOGICO_FORA_DA_REGRA"
+
+
+def test_quando_numero_logico_acima_da_faixa_com_inicial_entao_faixa_esgotada() -> None:
+    regra = regra_sequencial(numero_logico_inicial=11, faixa_inicio=61, faixa_fim=70)
+
+    campo = _ip(LOJA_LEGADO, regra, "10.20.30.71", numero_logico=21)
+
+    assert campo.status == StatusCampo.REGRA_INEXISTENTE
+    assert campo.motivo == "FAIXA_ESGOTADA"
