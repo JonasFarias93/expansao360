@@ -20,6 +20,8 @@ O versionamento segue o padrão **SemVer**.
 * Chave do item de rede do tipo de equipamento escolhida num dropdown com as chaves do arquivo de regras; chave fora das regras aparece marcada (ADR-072)
 
 #### 🐛 Correções
+* Chamado avulso: Tipo passa a listar só os tipos do equipamento escolhido, é limpo ao trocar o equipamento e fica desabilitado sem equipamento; o servidor recusa combinação inválida
+* Endpoint de tipos por equipamento passa a exigir login (respondia a usuário anônimo)
 * Setup avulso enviava o Chamado para a fila sem exigir IP de item configurável
 * Editar categoria: botão "+ Adicionar tipo" não fazia nada (a tela carregava o JS do Kit); novo `formset_linhas.js` (genérico, usado também em projetos)
 * Selects de categoria mostravam "Categoria object (N)": `Categoria.__str__` (removido em 0fb9f9d) restaurado

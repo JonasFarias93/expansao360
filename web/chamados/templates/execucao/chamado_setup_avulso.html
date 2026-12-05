@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% load static %}
 {% block title %}Setup Avulso — {{ chamado.protocolo }}{% endblock %}
 {% block content %}
 <div class="max-w-3xl mx-auto px-4 py-6 space-y-6">
@@ -19,7 +20,8 @@
       <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
         <div>
           <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Equipamento</label>
-          <select name="equipamento" required
+          <select name="equipamento" id="avulso-equipamento" required
+            data-tipos-url="{% url 'registry:ajax_tipos_por_equipamento' %}"
             class="w-full border rounded px-3 py-2 text-sm bg-white">
             <option value="">Selecione...</option>
             {% for eq in equipamentos %}
@@ -29,12 +31,10 @@
         </div>
         <div>
           <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Tipo</label>
-          <select name="tipo" required
-            class="w-full border rounded px-3 py-2 text-sm bg-white">
+          {# Opções carregadas pelo JS conforme o equipamento (avulso_tipos.js) #}
+          <select name="tipo" id="avulso-tipo" required disabled
+            class="w-full border rounded px-3 py-2 text-sm bg-white disabled:bg-slate-100 disabled:text-slate-400">
             <option value="">Selecione...</option>
-            {% for t in tipos %}
-              <option value="{{ t.pk }}">{{ t.nome }}</option>
-            {% endfor %}
           </select>
         </div>
         <div>
@@ -111,4 +111,8 @@
   </form>
 
 </div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="{% static 'chamados/js/avulso_tipos.js' %}" defer></script>
 {% endblock %}

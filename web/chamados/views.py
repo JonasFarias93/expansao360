@@ -763,7 +763,6 @@ class ChamadoSetupAvulsoView(CapabilityRequiredMixin, View):
             "chamado": chamado,
             "itens": chamado.itens.select_related("equipamento").all().order_by("id"),
             "equipamentos": Equipamento.objects.order_by("nome"),
-            "tipos": TipoEquipamento.objects.select_related("categoria").order_by("nome"),
             **_contexto_gate(validar_rede_abertura(chamado)),
         })
 
@@ -798,6 +797,15 @@ class ChamadoSetupAvulsoView(CapabilityRequiredMixin, View):
                 raise ValueError
         except (Equipamento.DoesNotExist, TipoEquipamento.DoesNotExist, ValueError, TypeError):
             messages.error(request, "Equipamento, tipo ou quantidade inválidos.")
+            return redirect("execucao:chamado_setup_avulso", chamado_id=chamado.id)
+
+        # O tipo precisa ser da categoria do equipamento e estar disponível
+        # (mesma regra do endpoint de tipos por equipamento usado pela tela).
+        if tipo.categoria_id != equipamento.categoria_id or not tipo.disponivel:
+            messages.error(
+                request,
+                f"O tipo '{tipo.nome}' não pertence ao equipamento '{equipamento.nome}'. Escolha um tipo da lista.",
+            )
             return redirect("execucao:chamado_setup_avulso", chamado_id=chamado.id)
 
         if equipamento.tem_ativo:

@@ -1,6 +1,7 @@
 # web/cadastro/views.py
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
 from django.db import transaction
 from django.db.models import IntegerField, Q
 from django.db.models.functions import Cast
@@ -43,8 +44,10 @@ class CadastroHomeView(TemplateView):
 # ============================
 
 
+@login_required
 @require_GET
 def tipos_por_equipamento(request):
+    # Login obrigatório, sem capability de cadastro: o técnico usa no chamado avulso.
     equipamento_id = (request.GET.get("equipamento_id") or "").strip()
 
     # compat antigo: ?equipamento=123
