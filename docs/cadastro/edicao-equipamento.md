@@ -87,19 +87,34 @@ Verificação inicial feita na `main`; refeita na `dev` em 2026-12-04.
 
 ---
 
-## ETAPA 03 — Testes (TDD) — pendente
+## ETAPA 03 — Testes (TDD) — em andamento
 
-**Bloco A — Snapshot (ADR-064)**
-- [ ] T-A1 — Item criado via `gerar_itens_de_instalacao()` grava `equipamento_nome` e `equipamento_configuravel`.
-- [ ] T-A2 — Item criado via setup avulso grava o snapshot.
-- [ ] T-A3 — Valores informados explicitamente na criação são respeitados (caso importação).
-- [ ] T-A4 — Editar nome/configuravel do Equipamento **não** altera itens existentes.
-- [ ] T-A5 — Gates/validações usam `equipamento_configuravel` (Equipamento alterado após o Chamado não muda a exigência de IP).
-- [ ] T-A6 — Mensagens de validação usam `equipamento_nome`.
-- [ ] T-A7 — `gerar_historico_execucao` usa o snapshot (`itens_snapshot` e `HistoricoAtivoTimeline`).
-- [ ] T-A8 — Templates de execução/setup exibem o nome do snapshot.
-- [ ] T-A9 — Migração: itens existentes preenchidos e marcados `snapshot_aproximado = True`;
-      itens com `HistoricoExecucao` recebem o nome de `itens_snapshot`.
+**Bloco A — Snapshot (ADR-064)** — ✅ escrito (vermelho), 22 testes, 2026-12-04
+
+Os testes ficam marcados com `xfail(strict=True)`: a suíte da `dev` segue verde e, quando a implementação
+fizer um teste passar, o `strict` transforma o XPASS em falha — obrigando a remover o marcador na Etapa 04.
+Motivo de cada falha conferido com `--runxfail`: campos inexistentes ou leitura ao vivo da FK (nenhum erro de teste).
+
+| ID | Teste | Arquivo |
+|---|---|---|
+| T-A1 | Itens do kit gravam nome/configuravel; `snapshot_aproximado=False` | `chamados/tests/test_models_instalacao_item_snapshot_equipamento.py` |
+| T-A2 | Setup avulso grava o snapshot | `chamados/tests/test_views_snapshot_equipamento.py` |
+| T-A3 | Snapshot informado explicitamente é respeitado | `chamados/tests/test_models_instalacao_item_snapshot_equipamento.py` |
+| T-A4 | Renomear/desmarcar Configurável não altera itens; re-save não recaptura; `__str__` | `chamados/tests/test_models_instalacao_item_snapshot_equipamento.py` |
+| T-A5 | Setup (GET e salvar) usa `equipamento_configuravel` | `chamados/tests/test_views_snapshot_equipamento.py` |
+| T-A6 | Mensagens de finalização e de setup usam `equipamento_nome` | ambos os arquivos acima |
+| T-A7 | `itens_snapshot` e `HistoricoAtivoTimeline` usam o snapshot | `historico/tests/test_services_projecao_snapshot_equipamento.py` |
+| T-A8 | Telas de setup e execução exibem o nome do snapshot | `chamados/tests/test_views_snapshot_equipamento.py` |
+| T-A9 | Migração `chamados` preenche com valores atuais e marca aproximado | `chamados/tests/test_migracao_snapshot_equipamento.py` |
+| T-A9 | Migração `historico` refina o nome via `itens_snapshot` | `historico/tests/test_migracao_refinar_snapshot_equipamento.py` |
+
+Contrato fixado pelos testes de migração:
+- `chamados/migrations/0004_instalacaoitem_snapshot_equipamento.py` → `preencher_snapshot_equipamento(apps, schema_editor)`;
+  alvo: itens com `equipamento_nome == ""`.
+- `historico/migrations/0002_refinar_snapshot_equipamento_nome.py` → `refinar_equipamento_nome(apps, schema_editor)`;
+  alvo: itens `snapshot_aproximado=True` com `HistoricoExecucao`; match por `id` do item.
+
+Suíte após o Bloco A: **200 passed, 1 skipped, 22 xfailed**.
 
 **Bloco B — Categoria protegida (ADR-065)**
 - [ ] T-B1 — Equipamento sem vínculos: troca de categoria permitida.
