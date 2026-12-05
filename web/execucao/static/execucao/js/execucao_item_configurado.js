@@ -31,7 +31,10 @@
     } else {
       btn.disabled = btn.getAttribute("aria-disabled") === "true";
       btn.classList.remove("opacity-70", "cursor-not-allowed");
-      btn.textContent = btn.dataset.originalText || btn.textContent;
+      // Depois do sucesso o rótulo é "Configurado": não volta para o texto original.
+      if (btn.dataset.configurado !== "1") {
+        btn.textContent = btn.dataset.originalText || btn.textContent;
+      }
     }
   }
 
@@ -50,16 +53,25 @@
   }
 
   function updateUI(btn, payload) {
-    // botão
-    btn.textContent = "Configurado ✅";
+    // botão vira o badge verde de status (o card não é pintado)
+    btn.dataset.configurado = "1";
+    btn.textContent = "✓ Configurado";
     btn.setAttribute("aria-disabled", "true");
     btn.disabled = true;
+    btn.className = "js-configurar-item status-configurado";
 
-    // meta (por/às)
     const itemId = btn.dataset.itemId;
+
+    // faixa lateral do card: pendente (âmbar) → configurado (verde)
+    const card = document.querySelector(`[data-item-root][data-item-id="${itemId}"]`);
+    if (card) {
+      card.classList.remove("border-l-amber-400");
+      card.classList.add("border-l-emerald-500");
+    }
+
+    // meta: "Configurado por <usuário> às HH:MM" (sempre como texto)
     const meta = document.querySelector(`.js-configurado-meta[data-item-id="${itemId}"]`);
     if (meta) {
-      const por = payload.configurado_por ? `por ${payload.configurado_por}` : "";
       let as = "";
       if (payload.configurado_em) {
         try {
@@ -71,8 +83,14 @@
           // fallback sem quebrar
         }
       }
-      const txt = [por, as].filter(Boolean).join(" ");
-      meta.textContent = txt;
+      meta.textContent = "Configurado";
+      if (payload.configurado_por) {
+        const quem = document.createElement("strong");
+        quem.className = "font-semibold text-slate-700";
+        quem.textContent = payload.configurado_por;
+        meta.append(" por ", quem);
+      }
+      if (as) meta.append(` ${as}`);
     }
   }
 

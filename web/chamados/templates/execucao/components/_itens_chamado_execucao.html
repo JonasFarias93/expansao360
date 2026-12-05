@@ -1,87 +1,87 @@
 {# web/chamados/templates/execucao/components/_itens_chamado_execucao.html #}
 
-<div class="bg-white shadow rounded p-4">
-  <div class="flex items-center justify-between mb-3">
-    <h2 class="font-semibold">Itens de execução</h2>
-    <div class="text-sm text-gray-500">{{ itens|length }} item(ns)</div>
-  </div>
+{# Visual: cards em 3 zonas (cabeçalho, identificação do ativo, rede) + rodapé de status.  #}
+{# Contratos de JS preservados: data-item-*, data-ip-*, data-skip-readonly, js-configurar-*, #}
+{# names ativo_/serie_/mac_/confirmado_/ip_/deve_configurar_.                               #}
+<section class="space-y-4">
+  <div class="bg-white rounded-xl border border-slate-200 p-5">
+    <div class="flex items-center justify-between">
+      <h2 class="text-base font-semibold text-slate-900">Itens de execução</h2>
+      <div class="text-sm text-slate-500">{{ itens|length }} item(ns)</div>
+    </div>
 
-  {% if config_total > 0 %}
-    <div class="mb-4">
-      <div class="flex items-center justify-between text-sm text-gray-600">
-        <span>Configuração técnica</span>
-        <span class="font-medium">{{ config_done }}/{{ config_total }} ({{ config_pct }}%)</span>
+    {% if config_total > 0 %}
+      <div class="mt-4">
+        <div class="flex items-center justify-between text-sm text-slate-600">
+          <span>Configuração técnica</span>
+          <span class="font-medium tabular-nums">{{ config_done }}/{{ config_total }} ({{ config_pct }}%)</span>
+        </div>
+        <div class="mt-2 h-2 w-full rounded-full bg-slate-100 overflow-hidden">
+          <div class="h-2 rounded-full bg-emerald-500 transition-all duration-500" style="width: {{ config_pct }}%;"></div>
+        </div>
       </div>
-      <div class="mt-2 h-2 w-full rounded bg-gray-100 border overflow-hidden">
-        <div class="h-2 rounded bg-green-500 transition-all duration-500" style="width: {{ config_pct }}%;"></div>
+    {% else %}
+      <div class="mt-4 text-sm text-slate-600 bg-slate-50 border border-slate-200 rounded-lg px-3 py-2">
+        Configuração não obrigatória neste chamado.
       </div>
-    </div>
-  {% else %}
-    <div class="mb-4 text-sm text-gray-600 bg-gray-50 border rounded p-2">
-      Configuração não obrigatória neste chamado.
-    </div>
-  {% endif %}
+    {% endif %}
+  </div>
 
   <form id="form-itens" method="post" action="{% url 'execucao:chamado_atualizar_itens' chamado.id %}">
     {% csrf_token %}
 
     <div class="space-y-4">
       {% for item in itens %}
-        <div
-          class="border rounded p-3"
+        <article
+          class="relative bg-white rounded-xl border border-slate-200 p-5 border-l-4 {% if item.equipamento_configuravel and item.deve_configurar %}{% if item.configurado %}border-l-emerald-500{% else %}border-l-amber-400{% endif %}{% else %}border-l-slate-200{% endif %}"
           data-item-root="1"
           data-item-id="{{ item.id }}"
           data-item-bipado="{% if item.tem_ativo %}{% if item.ativo or item.numero_serie %}1{% else %}0{% endif %}{% else %}{% if item.confirmado %}1{% else %}0{% endif %}{% endif %}"
           data-item-editing="0"
         >
-          <div class="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
-            <div class="font-medium">
-              {{ item.equipamento_nome }} — {{ item.tipo }}
-            </div>
-
-            <div class="flex items-center gap-3">
-              <div class="text-sm text-gray-600">
-                Qtd: <span class="font-medium">{{ item.quantidade }}</span>
-
+          {# ─── Zona A: cabeçalho ─── #}
+          <header class="flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <h3 class="text-base md:text-lg font-semibold text-slate-900 leading-snug">
+                {{ item.equipamento_nome }} — {{ item.tipo }}
+              </h3>
+              <div class="mt-2 flex flex-wrap items-center gap-1.5">
                 {% if item.tem_ativo %}
-                  <span class="ml-2 inline-flex items-center px-2 py-0.5 text-xs rounded bg-orange-100 text-orange-800 font-medium">Rastreável</span>
+                  <span class="badge-item bg-slate-100 text-slate-700 border-slate-200">Rastreável</span>
                 {% else %}
-                  <span class="ml-2 inline-flex items-center px-2 py-0.5 text-xs rounded bg-sky-100 text-sky-800 font-medium">Contável</span>
+                  <span class="badge-item bg-sky-50 text-sky-800 border-sky-200">Contável</span>
                 {% endif %}
-
                 {% if item.equipamento_configuravel %}
-                  <span class="ml-2 inline-flex items-center px-2 py-0.5 text-xs rounded bg-violet-100 text-violet-800 font-medium">Configurável</span>
+                  <span class="badge-item bg-indigo-50 text-indigo-700 border-indigo-200">Configurável</span>
+                  {% if item.deve_configurar %}
+                    <span class="badge-item bg-violet-50 text-violet-700 border-violet-200">Configuração obrigatória</span>
+                  {% else %}
+                    <span class="badge-item bg-slate-50 text-slate-600 border-slate-200">Configuração não marcada no setup</span>
+                  {% endif %}
                 {% else %}
-                  <span class="ml-2 inline-flex items-center px-2 py-0.5 text-xs rounded bg-slate-100 text-slate-600 font-medium">Não configurável</span>
+                  <span class="badge-item bg-slate-50 text-slate-600 border-slate-200">Não configurável</span>
                 {% endif %}
               </div>
+            </div>
 
+            <div class="flex shrink-0 items-center gap-2">
               {# Edit mode por item: só mostra quando o item está "bipado" #}
               {% if not chamado.finalizado_em %}
-                {% if item.tem_ativo %}
-                  {% if item.ativo or item.numero_serie %}
-                    <button
-                      type="button"
-                      class="text-xs font-medium text-slate-700 hover:text-slate-900 underline"
-                      data-item-edit-toggle="1"
-                    >
-                      Editar item
-                    </button>
-                  {% endif %}
-                {% else %}
-                  {% if item.confirmado %}
-                    <button
-                      type="button"
-                      class="text-xs font-medium text-slate-700 hover:text-slate-900 underline"
-                      data-item-edit-toggle="1"
-                    >
-                      Editar item
-                    </button>
-                  {% endif %}
+                {% if item.tem_ativo and item.ativo or item.tem_ativo and item.numero_serie or not item.tem_ativo and item.confirmado %}
+                  <button
+                    type="button"
+                    class="btn-acao"
+                    data-item-edit-toggle="1"
+                  >
+                    Editar item
+                  </button>
                 {% endif %}
               {% endif %}
+              <span class="inline-flex items-center rounded-md border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-600">
+                Qtd: <span class="ml-1 font-semibold text-slate-900 tabular-nums">{{ item.quantidade }}</span>
+              </span>
             </div>
-          </div>
+          </header>
 
           {% if item.equipamento_configuravel %}
             <input
@@ -91,184 +91,166 @@
             />
           {% endif %}
 
-          {# ✅ visibilidade do "planejado no setup" #}
-          {% if item.equipamento_configuravel %}
-            <div class="mt-2 text-xs">
-              {% if item.deve_configurar %}
-                <span class="inline-flex items-center px-2 py-0.5 rounded bg-violet-50 text-violet-800 border border-violet-200">
-                  Configuração marcada no setup
-                </span>
-              {% else %}
-                <span class="inline-flex items-center px-2 py-0.5 rounded bg-slate-50 text-slate-700 border border-slate-200">
-                  Configurável, mas configuração NÃO marcada no setup
-                </span>
-              {% endif %}
-            </div>
-          {% endif %}
-
+          {# ─── Zona B: identificação do ativo ─── #}
           {% if item.tem_ativo %}
-            <div class="mt-3 grid grid-cols-1 gap-3">
+            <div class="mt-4 grid grid-cols-1 md:grid-cols-3 gap-4">
               <div>
-                <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">Ativo</label>
+                <label class="campo-label" for="ativo_{{ item.id }}">Ativo</label>
                 <input
+                  id="ativo_{{ item.id }}"
                   name="ativo_{{ item.id }}"
                   value="{{ item.ativo }}"
-                  class="w-full border rounded px-3 py-2 text-sm"
+                  class="campo-input font-mono tabular-nums"
+                  autocomplete="off"
                   {% if chamado.finalizado_em %}disabled{% endif %}
                 />
               </div>
               <div>
-                <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">Número de Série</label>
+                <label class="campo-label" for="serie_{{ item.id }}">Número de série</label>
                 <input
+                  id="serie_{{ item.id }}"
                   name="serie_{{ item.id }}"
                   value="{{ item.numero_serie }}"
-                  class="w-full border rounded px-3 py-2 text-sm"
+                  class="campo-input font-mono tabular-nums"
+                  autocomplete="off"
                   {% if chamado.finalizado_em %}disabled{% endif %}
                 />
               </div>
               {% if item.coleta_mac %}
                 {# ADR-076: MAC só para itens com IP manual (monitorados via NAC). Opcional. #}
                 <div>
-                  <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">
-                    MAC <span class="normal-case font-normal text-gray-400">(opcional)</span>
+                  <label class="campo-label" for="mac_{{ item.id }}">
+                    MAC <span class="font-normal text-slate-400">(opcional)</span>
                   </label>
                   <input
+                    id="mac_{{ item.id }}"
                     name="mac_{{ item.id }}"
                     value="{{ item.mac }}"
-                    class="w-full border rounded px-3 py-2 text-sm font-mono uppercase"
+                    class="campo-input font-mono tabular-nums uppercase"
                     placeholder="AA:BB:CC:DD:EE:FF"
                     autocomplete="off"
                     {% if chamado.finalizado_em %}disabled{% endif %}
                   />
-                  {% if item.mac_anterior and item.mac_anterior.mac != item.mac %}
-                    <p class="mt-1 text-xs text-slate-600" data-mac-anterior="{{ item.mac_anterior.mac }}">
-                      MAC já registrado para este ativo: <span class="font-mono font-semibold">{{ item.mac_anterior.mac }}</span>
-                      (Chamado {{ item.mac_anterior.chamado.protocolo }}).
-                      {% if item.mac %}O MAC informado é diferente.{% endif %}
-                    </p>
-                  {% endif %}
                 </div>
               {% endif %}
             </div>
+            {% if item.coleta_mac and item.mac_anterior and item.mac_anterior.mac != item.mac %}
+              <p class="mt-2 text-xs text-slate-600" data-mac-anterior="{{ item.mac_anterior.mac }}">
+                MAC já registrado para este ativo:
+                <span class="font-mono font-semibold tabular-nums">{{ item.mac_anterior.mac }}</span>
+                (Chamado {{ item.mac_anterior.chamado.protocolo }}).
+                {% if item.mac %}O MAC informado é diferente.{% endif %}
+              </p>
+            {% endif %}
           {% else %}
-            <div class="mt-3 flex items-center gap-2 border-b pb-3 mb-3">
+            <label class="mt-4 flex items-center gap-2.5 rounded-lg border border-slate-200 bg-slate-50 px-3 py-2.5 text-sm text-slate-700">
               <input
                 type="checkbox"
                 name="confirmado_{{ item.id }}"
                 {% if item.confirmado %}checked{% endif %}
                 {% if chamado.finalizado_em %}disabled{% endif %}
-                class="rounded border-gray-300 text-blue-600 focus:ring-blue-500"
+                class="h-4 w-4 rounded border-slate-300 text-blue-600 focus:ring-blue-600"
               />
-              <span class="text-sm">Confirmado instalação física</span>
-            </div>
+              Instalação física confirmada
+            </label>
           {% endif %}
 
           {% if item.equipamento_configuravel and item.deve_configurar %}
-            <div class="mt-3 border-t pt-3">
-              <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
-                <div data-skip-readonly>
-                  <div class="flex items-center justify-between gap-3">
-                    <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold">
-                      IP
-                    </label>
+            {# ─── Zona C: bloco padronizado de rede ─── #}
+            <div class="mt-4 rounded-lg border border-slate-200 bg-slate-50 p-4" data-skip-readonly>
+              <div class="flex items-center justify-between gap-3">
+                <div class="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-slate-500">
+                  <svg class="h-4 w-4 text-slate-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
+                    <circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>
+                  </svg>
+                  Configurações de rede
+                </div>
+                {% if can_edit %}
+                  <button type="button" class="btn-acao" data-ip-edit-btn="{{ item.id }}">
+                    <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                      <path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                    </svg>
+                    Editar
+                  </button>
+                {% endif %}
+              </div>
 
-                    {% if can_edit %}
-                      <button
-                        type="button"
-                        class="text-xs font-medium text-slate-700 hover:text-slate-900 underline"
-                        data-ip-edit-btn="{{ item.id }}"
-                      >
-                        Editar
-                      </button>
-                    {% endif %}
-                  </div>
-
-                  <div class="mt-2" data-ip-read="{{ item.id }}">
+              <div class="mt-3 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4">
+                <div>
+                  <div class="campo-label">IP definido no setup</div>
+                  <div data-ip-read="{{ item.id }}">
                     {% if item.ip %}
-                      <div class="text-sm">
-                        <span class="text-gray-600">IP definido no setup:</span>
-                        <code class="ml-2 px-2 py-0.5 rounded border bg-white">{{ item.ip }}</code>
-                      </div>
+                      <code class="valor-rede">{{ item.ip }}</code>
                     {% else %}
-                      <div class="text-sm text-amber-700">
-                        IP não informado (configuração marcada no setup).
-                      </div>
+                      <span class="text-sm text-amber-700">Não informado</span>
                     {% endif %}
                   </div>
-
-                  <div class="mt-2 hidden" data-ip-edit="{{ item.id }}">
+                  <div class="hidden" data-ip-edit="{{ item.id }}">
                     <input
                       name="ip_{{ item.id }}"
                       value="{{ item.ip|default_if_none:'' }}"
-                      class="w-full border rounded px-3 py-2 text-sm"
+                      class="campo-input font-mono tabular-nums"
                       placeholder="ex: 10.0.0.10"
                       autocomplete="off"
                       {% if chamado.finalizado_em %}disabled{% endif %}
                       data-ip-input="{{ item.id }}"
                     />
                     <div class="mt-2 flex items-center gap-2">
-                      <button
-                        type="button"
-                        class="text-xs px-2 py-1 rounded border bg-white hover:bg-slate-50"
-                        data-ip-cancel-btn="{{ item.id }}"
-                      >
-                        Cancelar
-                      </button>
-                      <button
-                        type="submit"
-                        form="form-itens"
-                        class="text-xs px-3 py-1 rounded border bg-slate-900 text-white hover:bg-slate-700"
-                      >
-                        Salvar IP
-                      </button>
+                      <button type="button" class="btn-acao" data-ip-cancel-btn="{{ item.id }}">Cancelar</button>
+                      <button type="submit" form="form-itens" class="btn btn-primary btn-salvar-ip text-xs px-3 py-1.5">Salvar IP</button>
                     </div>
                   </div>
-
                   <input
                     type="hidden"
                     name="ip_{{ item.id }}"
                     value="{{ item.ip|default_if_none:'' }}"
                     data-ip-hidden="{{ item.id }}"
                   />
-
-                  <div class="mt-3 flex flex-wrap items-center gap-2">
-                    <button
-                      type="button"
-                      class="btn btn-secondary text-xs px-3 py-1.5 js-configurar-item"
-                      data-url="{% url 'execucao:item_configurar' item.id %}"
-                      data-item-id="{{ item.id }}"
-                      {% if chamado.finalizado_em or item.configurado %}disabled aria-disabled="true"{% endif %}
-                    >
-                      {% if item.configurado %}
-                        Configurado ✅
-                      {% else %}
-                        Marcar configurado
-                      {% endif %}
-                    </button>
-
-                    <span class="text-xs text-gray-600 js-configurado-meta" data-item-id="{{ item.id }}">
-                      {% if item.configurado %}
-                        {% if item.configurado_por %}
-                          por {{ item.configurado_por.username }}
-                        {% endif %}
-                        {% if item.configurado_em %}
-                          às {{ item.configurado_em|date:"H:i" }}
-                        {% endif %}
-                      {% endif %}
-                    </span>
-
-                    <span class="text-xs text-red-600 js-configurar-erro hidden" data-item-id="{{ item.id }}"></span>
-                  </div>
+                </div>
+                <div>
+                  <div class="campo-label">Máscara</div>
+                  {% if item.mascara %}<code class="valor-rede">{{ item.mascara }}</code>{% else %}<span class="text-sm text-slate-400">—</span>{% endif %}
+                </div>
+                <div>
+                  <div class="campo-label">Gateway</div>
+                  {% if item.gateway %}<code class="valor-rede">{{ item.gateway }}</code>{% else %}<span class="text-sm text-slate-400">—</span>{% endif %}
+                </div>
+                <div>
+                  <div class="campo-label">Hostname</div>
+                  {% if item.hostname %}<code class="valor-rede">{{ item.hostname }}</code>{% else %}<span class="text-sm text-slate-400">—</span>{% endif %}
                 </div>
               </div>
             </div>
+
+            {# ─── Rodapé: status + auditoria ─── #}
+            <footer class="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-slate-100 pt-4" data-skip-readonly>
+              <button
+                type="button"
+                class="js-configurar-item {% if item.configurado %}status-configurado{% else %}btn btn-secondary text-sm px-3 py-1.5{% endif %}"
+                data-url="{% url 'execucao:item_configurar' item.id %}"
+                data-item-id="{{ item.id }}"
+                {% if chamado.finalizado_em or item.configurado %}disabled aria-disabled="true"{% endif %}
+              >
+                {% if item.configurado %}✓ Configurado{% else %}✓ Marcar como configurado{% endif %}
+              </button>
+
+              <span class="text-xs text-slate-500 js-configurado-meta" data-item-id="{{ item.id }}">
+                {% if item.configurado %}
+                  Configurado{% if item.configurado_por %} por <strong class="font-semibold text-slate-700">{{ item.configurado_por.username }}</strong>{% endif %}{% if item.configurado_em %} às {{ item.configurado_em|date:"H:i" }}{% endif %}
+                {% else %}
+                  Aguardando validação técnica
+                {% endif %}
+              </span>
+
+              <span class="text-xs text-red-600 js-configurar-erro hidden" data-item-id="{{ item.id }}"></span>
+            </footer>
           {% endif %}
-        </div>
+        </article>
       {% endfor %}
     </div>
 
     {% if not itens %}
-      <div class="text-sm text-gray-600">Nenhum item gerado para este chamado.</div>
+      <div class="bg-white rounded-xl border border-slate-200 p-5 text-sm text-slate-600">Nenhum item gerado para este chamado.</div>
     {% endif %}
   </form>
 
@@ -307,4 +289,4 @@
       </form>
     {% endif %}
   {% endfor %}
-</div>
+</section>

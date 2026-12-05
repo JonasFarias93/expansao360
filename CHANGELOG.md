@@ -7,6 +7,18 @@ O versionamento segue o padrão **SemVer**.
 
 ## [Não lançado]
 
+### Execução — novo visual dos itens do Chamado
+
+#### 🎨 Interface
+* Card de item em 3 zonas: cabeçalho (título, badges e Qtd), identificação do ativo (Ativo, Nº de série e MAC
+  em 3 colunas) e bloco padronizado "Configurações de rede" (IP, máscara, gateway e hostname em fonte monoespaçada)
+* Status discreto: faixa lateral verde (configurado) ou âmbar (pendente) e badge "Configurado" com autoria e horário
+* Botões "Editar" e "Editar item" com o mesmo estilo; barra "Salvar execução" fixa no rodapé da tela
+
+#### 🐛 Bug Fixes
+* Depois de "Marcar como configurado", o botão voltava a mostrar "Marcar configurado" (agora mostra "Configurado")
+* Folha de estilo da tela de execução não carregava (arquivo com nome errado: `execusao.css`)
+
 ### Execução — coleta de MAC (ADR-076)
 
 #### ✨ Features
