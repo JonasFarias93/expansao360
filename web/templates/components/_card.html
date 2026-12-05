@@ -20,7 +20,9 @@
     </div>
   {% endif %}
 
-  <div class="{% if body_class %}{{ body_class }}{% else %}p-5{% endif %}">
-    {{ content }}
-  </div>
+  {% if content %}
+    <div class="{% if body_class %}{{ body_class }}{% else %}p-5{% endif %}">
+      {{ content }}
+    </div>
+  {% endif %}
 </div>
