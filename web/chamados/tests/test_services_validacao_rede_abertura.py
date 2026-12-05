@@ -8,6 +8,7 @@ Escopo: itens com configuração marcada (deve_configurar) de equipamento config
 
 from __future__ import annotations
 
+import pytest
 from django.test import override_settings
 
 from cadastro.models import Equipamento, Loja
@@ -194,6 +195,7 @@ class TestBloqueiaPorItem(GateRedeBase):
             [(b.campo, b.motivo) for b in bloqueios], [("", "TIPO_SEM_CHAVE_REDE")]
         )
 
+    @pytest.mark.xfail(strict=True, reason="ADR-075 bloco 3 ainda não aplicado")
     def test_quando_loja_padrao_entao_bloqueia(self) -> None:
         self.loja_rede.segmentacao = Loja.Segmentacao.PADRAO
         self.loja_rede.save()
@@ -202,7 +204,8 @@ class TestBloqueiaPorItem(GateRedeBase):
         bloqueios = _gate(self.chamado).bloqueios
 
         self.assertEqual(
-            [(b.campo, b.motivo) for b in bloqueios], [("", "PERFIL_LOJA_NAO_DEFINIDO")]
+            [(b.campo, b.motivo) for b in bloqueios],
+            [("", "SEGMENTACAO_NAO_ESCOLHIDA")],
         )
 
     def test_quando_chave_sem_regra_no_perfil_entao_bloqueia(self) -> None:
@@ -219,6 +222,7 @@ class TestBloqueiaPorItem(GateRedeBase):
             mascara="255.255.255.224",
             gateway="10.100.1.94",
             hostname="PEND01",
+            numero_logico=1,
         )
 
         bloqueios = _gate(self.chamado).bloqueios

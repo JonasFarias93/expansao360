@@ -59,12 +59,18 @@ def criar_loja_segmentada(codigo: str = "LR1") -> Loja:
     )
 
 
-def post_rede(item_id: int, dados: dict, *, marcar: bool = True) -> dict:
-    """Monta os campos de rede de um item no formato do POST do setup."""
+def post_rede(
+    item_id: int, numero: int | None, *, marcar: bool = True, **adulterados
+) -> dict:
+    """
+    POST do setup para um item (ADR-075): o técnico envia só o Nº.
+    `adulterados` simula um navegador que envia IP/máscara/gateway/hostname (devem ser ignorados).
+    """
     post = {}
     if marcar:
         post[f"deve_configurar_{item_id}"] = "on"
-    for campo in ("ip", "numero_logico", "mascara", "gateway", "hostname"):
-        if campo in dados and dados[campo] is not None:
-            post[f"{campo}_{item_id}"] = str(dados[campo])
+    if numero is not None:
+        post[f"numero_logico_{item_id}"] = str(numero)
+    for campo, valor in adulterados.items():
+        post[f"{campo}_{item_id}"] = str(valor)
     return post
