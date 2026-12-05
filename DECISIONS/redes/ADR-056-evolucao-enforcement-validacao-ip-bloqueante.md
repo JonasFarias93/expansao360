@@ -1,7 +1,7 @@
 # ADR-056 — Evolução do enforcement: validação de IP por regra torna-se bloqueante quando houver governança completa
 
 **Data:** 2026-02-04  
-**Status:** Proposto
+**Status:** Substituído pelo ADR-071 (2026-12-05) — gate de rede na abertura do Chamado
 
 ## Decisão
 Na fase futura (após integração Cadastro ↔ Redes), regras passam a ser aplicadas como bloqueio:
