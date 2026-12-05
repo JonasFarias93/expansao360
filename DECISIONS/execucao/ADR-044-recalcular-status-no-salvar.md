@@ -4,7 +4,7 @@
 **Status:** Aceito
 
 ## Decisão
-Implementar o service `execucao.services.chamado_status.recalcular_status(chamado)`
+Implementar o service `chamados.services.chamado_status.recalcular_status(chamado)`
 como regra central de promoção automática de status no gatilho **Salvar**
 (fora do fluxo de Finalizar).
 
@@ -23,3 +23,16 @@ aumentando risco de inconsistência.
 - Sem regressão de status neste PR.
 - Função idempotente e coberta por testes unitários.
 - Regras de promoção ficam centralizadas em um único ponto.
+
+## Atualização — 2026-12-04
+
+A decisão permanece válida; apenas a **localização** do service mudou.
+
+- Originalmente implementado em `execucao/services/chamado_status.py`.
+- Movido para `chamados/services/chamado_status.py` no split de domínio (ADR-058 / ADR-060),
+  alinhado ao princípio "STATUS pertence ao domínio (`chamados/`)".
+- O re-export de compatibilidade em `execucao/services/chamado_status.py` foi removido
+  em `f9df92e` (checklist de alinhamento, item 2.1). Auditoria confirmou zero consumidores
+  do caminho antigo.
+- Consumidor atual: `execucao/views.py` (`ChamadoSalvarExecucaoView`), que **chama** o service
+  definido em `chamados/`.
