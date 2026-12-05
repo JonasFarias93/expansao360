@@ -1,7 +1,7 @@
 # ADR-069 — Perfil de rede da Loja: preenchido à mão e transitório
 
 - **Data:** 2026-12-05
-- **Status:** Aceito
+- **Status:** Substituído em parte (ADR-074: campo vira `segmentacao`, deixa de ser transitório)
 - **Relacionados:** ADR-066, ADR-067, ADR-068
 
 ## Decisão

@@ -55,6 +55,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-064 | Snapshot completo do Equipamento no InstalacaoItem | 2026-12-04 | Aceito |
 | ADR-065 | Categoria do Equipamento protegida quando há vínculos | 2026-12-04 | Aceito |
 | ADR-073 | Projeto com data e máquinas esperadas; subprojetos editados dentro do projeto | 2026-12-05 | Aceito |
+| ADR-074 | Segmentação da loja como característica do cadastro | 2026-12-05 | Aceito |
 
 ---
 
@@ -137,7 +138,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-066 | Resultado estruturado da validação de rede (IP, Máscara, Gateway) | 2026-12-04 | Aceito |
 | ADR-067 | Regras de rede como dados, com origem rastreável na planilha | 2026-12-04 | Proposto |
 | ADR-068 | Regras de rede reais fora do repositório (arquivo local, padrão .env) | 2026-12-04 | Aceito |
-| ADR-069 | Perfil de rede da Loja: preenchido à mão e transitório | 2026-12-05 | Aceito |
+| ADR-069 | Perfil de rede da Loja: preenchido à mão e transitório | 2026-12-05 | Substituído em parte (ADR-074) |
 | ADR-070 | Vínculo TipoEquipamento → item de rede por chave (com instância) | 2026-12-05 | Aceito |
 | ADR-071 | Gate de rede na abertura do Chamado | 2026-12-05 | Aceito |
 | ADR-072 | Chave do item de rede escolhida das regras (dropdown) | 2026-12-05 | Aceito |

@@ -56,6 +56,8 @@ Critério de aceitação:
 * O código do Equipamento (`EQP-xxxxxx`) é imutável após a criação
 * A Categoria de um Equipamento vinculado a Kits ou Chamados não pode ser alterada (ADR-065)
 * Entidades vinculadas não podem ser excluídas
+* Loja tem **Segmentação** (Padrão, Segmentada, Não segmentada); nova loja nasce como Padrão,
+  a edição mantém o valor salvo e a listagem exibe a classificação (ADR-074)
 
 Fonte:
 
