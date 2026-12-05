@@ -64,7 +64,7 @@ MOTIVO_MASCARA_DIVERGENTE = "MASCARA_DIVERGENTE"
 MOTIVO_GATEWAY_DIVERGENTE = "GATEWAY_DIVERGENTE"
 MOTIVO_HOSTNAME_DIVERGENTE = "HOSTNAME_DIVERGENTE"
 
-# Marcador do número lógico (2 dígitos) no modelo de hostname: "PDV{nn}" → "PDV03"
+# Marcador do número lógico (2 dígitos) no modelo de hostname: "ITEM{nn}" → "ITEM03"
 MARCADOR_NUMERO_HOSTNAME = "{nn}"
 MOTIVO_SEM_REGRA = "SEM_REGRA"
 MOTIVO_SEM_REGRA_PARA_CAMPO = "SEM_REGRA_PARA_CAMPO"
@@ -105,7 +105,7 @@ class RegraEndereco:
     faixa_inicio: int | None = None  # FAIXA / SEQUENCIAL
     faixa_fim: int | None = None  # FAIXA / SEQUENCIAL
     numero_logico_inicial: int = 1  # SEQUENCIAL: instância que recebe faixa_inicio
-    hostname: str | None = None  # modelo: literal ("ITEM01") ou com "{nn}" ("PDV{nn}")
+    hostname: str | None = None  # modelo: literal ("ITEM01") ou com "{nn}" ("ITEM{nn}")
     prefixo_mascara: int | None = None  # ex.: 26 para /26
     gateway_final: int | None = None  # último octeto do gateway
     reservados: frozenset[int] = field(default_factory=frozenset)
