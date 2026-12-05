@@ -119,3 +119,14 @@ def test_quando_rede_base_da_loja_invalida_entao_ip_e_gateway_regra_inexistente(
     assert resultado.campo(Campo.IP).motivo == "REDE_BASE_NAO_DEFINIDA"
     assert resultado.campo(Campo.GATEWAY).status == StatusCampo.REGRA_INEXISTENTE
     assert resultado.campo(Campo.MASCARA).status == StatusCampo.VALIDO
+
+
+def test_quando_regra_pendente_entao_regra_inexistente_citando_a_pendencia() -> None:
+    resultado = validar_configuracao_rede(
+        LOJA_LEGADO, regra_offset_fixo(pendencia="PEN-001"), INFORMADO_OK
+    )
+
+    assert resultado.status_geral == StatusCampo.REGRA_INEXISTENTE
+    for campo in resultado.campos:
+        assert campo.motivo == "REGRA_PENDENTE"
+        assert "PEN-001" in (campo.sugestao or "")

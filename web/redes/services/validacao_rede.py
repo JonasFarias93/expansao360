@@ -66,6 +66,7 @@ MOTIVO_SEM_REGRA_PARA_CAMPO = "SEM_REGRA_PARA_CAMPO"
 MOTIVO_PERFIL_LOJA_NAO_DEFINIDO = "PERFIL_LOJA_NAO_DEFINIDO"
 MOTIVO_REGRA_DE_OUTRO_PERFIL = "REGRA_DE_OUTRO_PERFIL"
 MOTIVO_REDE_BASE_NAO_DEFINIDA = "REDE_BASE_NAO_DEFINIDA"
+MOTIVO_REGRA_PENDENTE = "REGRA_PENDENTE"
 
 
 # --------------------------------------------------------------------------
@@ -100,6 +101,7 @@ class RegraEndereco:
     prefixo_mascara: int | None = None  # ex.: 25 para /25
     gateway_final: int | None = None  # último octeto do gateway
     reservados: frozenset[int] = field(default_factory=frozenset)
+    pendencia: str | None = None  # ID da pendência (governança "Pendência", ADR-067)
 
     def descricao(self) -> str:
         return (
@@ -186,6 +188,13 @@ def validar_configuracao_rede(
     if regra.perfil.strip().upper() != perfil_loja:
         return _todos_sem_regra(
             valores, regra.descricao(), MOTIVO_REGRA_DE_OUTRO_PERFIL
+        )
+    if regra.pendencia:
+        return _todos_sem_regra(
+            valores,
+            regra.descricao(),
+            MOTIVO_REGRA_PENDENTE,
+            sugestao=f"Regra com pendência em aberto ({regra.pendencia}).",
         )
 
     rede = _rede_24(contexto.rede_base)
@@ -351,12 +360,18 @@ def _validar_gateway(
 
 
 def _todos_sem_regra(
-    valores: dict[Campo, str], regra: str, motivo: str
+    valores: dict[Campo, str], regra: str, motivo: str, sugestao: str | None = None
 ) -> ResultadoValidacaoRede:
     return ResultadoValidacaoRede(
         campos=tuple(
             ResultadoCampo(
-                campo, valor, None, StatusCampo.REGRA_INEXISTENTE, regra, motivo
+                campo,
+                valor,
+                None,
+                StatusCampo.REGRA_INEXISTENTE,
+                regra,
+                motivo,
+                sugestao,
             )
             for campo, valor in valores.items()
         )

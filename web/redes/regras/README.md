@@ -1,0 +1,35 @@
+# Regras de rede — arquivo local (ADR-068)
+
+O esquema **real** de endereçamento das lojas **não fica no Git**: o repositório é público.
+Esta pasta é ignorada pelo Git por inteiro, exceto este `README.md` e o `regras-rede.example.json`.
+
+## Como configurar
+
+1. Gere o JSON real a partir da planilha privada de regras (mesma estrutura do exemplo).
+2. Salve-o fora do repositório **ou** nesta pasta (ex.: `web/redes/regras/regras-rede.local.json` — será ignorado).
+3. Aponte no `.env`:
+
+   ```
+   REDES_REGRAS_ARQUIVO=web/redes/regras/regras-rede.local.json
+   ```
+
+   Caminho relativo é resolvido a partir da raiz do repositório.
+
+Sem a variável, o sistema funciona e toda validação de rede resulta em `REGRA_INEXISTENTE`.
+Com a variável apontando para um arquivo ausente ou inválido, o carregamento falha com erro explícito.
+
+Antes de commitar, confira: `git status` não pode listar nenhum arquivo desta pasta além destes dois.
+
+## Estrutura
+
+| Chave | Aba da planilha | Campos |
+|---|---|---|
+| `planilha`, `versao` | — | identificam a origem (entram no resultado da validação) |
+| `rede_base[]` | Rede base | `id`, `bandeira`, `octeto1`, `octeto2_inicial`, `codigos_por_bloco`, `octeto2_limite` |
+| `grupos[]` | Grupos (VLANs) | `id`, `perfil`, `vlan`, `nome`, `prefixo`, `gateway_final` |
+| `itens[]` | Endereçamento | `id`, `grupo`, `item`, `politica`, `final` ou `faixa_inicio`/`faixa_fim`, `reservados`, `prefixo`/`gateway_final` (opcionais, sobrescrevem o grupo), `governanca`, `pendencia` |
+
+Rede base: `octeto2 = octeto2_inicial + (código − 1) // codigos_por_bloco`; `octeto3 = código % codigos_por_bloco`.
+
+`governanca` aceita, por enquanto, `Regra oficial` e `Pendência`. Item `Pendência` resulta em `REGRA_INEXISTENTE`
+com motivo `REGRA_PENDENTE`.

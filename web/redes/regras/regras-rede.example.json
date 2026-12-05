@@ -1,0 +1,79 @@
+{
+  "planilha": "Exemplo — regras fictícias",
+  "versao": "exemplo",
+  "aviso": "VALORES FICTÍCIOS. O arquivo real fica fora do Git e é apontado por REDES_REGRAS_ARQUIVO (ver README.md).",
+  "rede_base": [
+    {
+      "id": "RB-001",
+      "bandeira": "BANDEIRA_A",
+      "octeto1": 10,
+      "octeto2_inicial": 100,
+      "codigos_por_bloco": 200,
+      "octeto2_limite": null
+    },
+    {
+      "id": "RB-002",
+      "bandeira": "BANDEIRA_B",
+      "octeto1": 10,
+      "octeto2_inicial": 200,
+      "codigos_por_bloco": 200,
+      "octeto2_limite": 210
+    }
+  ],
+  "grupos": [
+    {
+      "id": "GRP-001",
+      "perfil": "SEGMENTADO",
+      "vlan": 10,
+      "nome": "Grupo Exemplo A",
+      "prefixo": 26,
+      "gateway_final": 62
+    },
+    {
+      "id": "GRP-002",
+      "perfil": "SEGMENTADO",
+      "vlan": 20,
+      "nome": "Grupo Exemplo B",
+      "prefixo": 27,
+      "gateway_final": 94
+    }
+  ],
+  "itens": [
+    {
+      "id": "END-001",
+      "grupo": "GRP-001",
+      "item": "Servidor Exemplo",
+      "politica": "OFFSET_FIXO",
+      "final": 5,
+      "governanca": "Regra oficial"
+    },
+    {
+      "id": "END-002",
+      "grupo": "GRP-001",
+      "item": "Estação Exemplo",
+      "politica": "SEQUENCIAL",
+      "faixa_inicio": 10,
+      "faixa_fim": 19,
+      "reservados": [15],
+      "governanca": "Regra oficial"
+    },
+    {
+      "id": "END-003",
+      "grupo": "GRP-002",
+      "item": "Periférico Exemplo",
+      "politica": "FAIXA",
+      "faixa_inicio": 70,
+      "faixa_fim": 80,
+      "governanca": "Regra oficial"
+    },
+    {
+      "id": "END-004",
+      "grupo": "GRP-002",
+      "item": "Item Pendente",
+      "politica": "OFFSET_FIXO",
+      "final": 90,
+      "governanca": "Pendência",
+      "pendencia": "PEN-001"
+    }
+  ]
+}

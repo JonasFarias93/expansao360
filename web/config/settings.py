@@ -164,6 +164,11 @@ def build_databases(base_dir: Path) -> dict:
 DATABASES = build_databases(BASE_DIR)
 
 
+# Redes (ADR-068): arquivo REAL de regras de rede, fora do Git.
+# Sem a variável, a validação de rede resulta em REGRA_INEXISTENTE.
+REDES_REGRAS_ARQUIVO = env("REDES_REGRAS_ARQUIVO")
+
+
 # Password validation
 # https://docs.djangoproject.com/en/5.2/ref/settings/#auth-password-validators
 
