@@ -147,14 +147,21 @@ class SubprojetoForm(forms.ModelForm):
         fields = ["projeto", "nome"]
         labels = {
             "projeto": "Projeto",
-            "nome": "Nome",
+            "nome": "Nome subprojeto",
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
 
-        # UX: ordenar projetos no select
-        self.fields["projeto"].queryset = Projeto.objects.order_by("codigo", "nome")
+        # UX: projetos pelo nome; o código só aparece para desempatar nomes repetidos
+        # (Projeto.nome não é único).
+        projetos = Projeto.objects.order_by("nome", "codigo")
+        nomes = [p.nome for p in projetos]
+        repetidos = {n for n in nomes if nomes.count(n) > 1}
+        self.fields["projeto"].queryset = projetos
+        self.fields["projeto"].label_from_instance = (
+            lambda p: f"{p.nome} ({p.codigo})" if p.nome in repetidos else p.nome
+        )
         apply_tailwind_styles(self)
 
 

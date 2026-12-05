@@ -22,7 +22,7 @@ O versionamento segue o padrão **SemVer**.
 * Editar categoria: botão "+ Adicionar tipo" não fazia nada (a tela carregava o JS do Kit); novo `categorias_formset.js`
 * Selects de categoria mostravam "Categoria object (N)": `Categoria.__str__` (removido em 0fb9f9d) restaurado
 * Cadastro: título "Cadastro" (sem "Registry"), caixinhas do mesmo tamanho e alinhadas ao título; `_card` não desenha corpo vazio (some a faixa branca no Cadastro e no Histórico)
-* Subprojetos: lista mostra o nome do projeto, sem códigos, e ganha botão Editar (só com `cadastro.editar`); formulário diz "Editar subprojeto" na edição
+* Subprojetos: lista mostra o nome do projeto, sem códigos, e ganha botão Editar (só com `cadastro.editar`); formulário diz "Editar subprojeto" na edição, mostra o projeto só pelo nome (código só desempata nomes repetidos) e o campo se chama "Nome subprojeto"
 
 #### ⚠️ Atenção
 * Sem `REDES_REGRAS_ARQUIVO`, loja sem perfil de rede ou tipo sem chave, Chamado com item configurável não abre

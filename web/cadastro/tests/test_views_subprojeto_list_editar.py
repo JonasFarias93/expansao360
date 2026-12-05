@@ -85,3 +85,37 @@ class TestEditarSubprojeto(SubprojetoBase):
         )
 
         self.assertEqual(resp.status_code, 403)
+
+
+class TestFormSubprojetoRotulos(SubprojetoBase):
+    def test_quando_montar_form_entao_projeto_aparece_so_pelo_nome(self) -> None:
+        from cadastro.forms import SubprojetoForm
+
+        opcoes = [str(r) for v, r in SubprojetoForm().fields["projeto"].choices if v]
+
+        self.assertEqual(opcoes, ["Expansão Sul", "Reforma Norte"])
+
+    def test_quando_dois_projetos_com_mesmo_nome_entao_codigo_desempata(self) -> None:
+        from cadastro.forms import SubprojetoForm
+
+        repetido = Projeto.objects.create(nome="Expansão Sul")
+
+        opcoes = [str(r) for v, r in SubprojetoForm().fields["projeto"].choices if v]
+
+        self.assertIn(f"Expansão Sul ({self.projeto.codigo})", opcoes)
+        self.assertIn(f"Expansão Sul ({repetido.codigo})", opcoes)
+        self.assertIn("Reforma Norte", opcoes)
+
+    def test_quando_montar_form_entao_campo_nome_se_chama_nome_subprojeto(self) -> None:
+        from cadastro.forms import SubprojetoForm
+
+        self.assertEqual(SubprojetoForm().fields["nome"].label, "Nome subprojeto")
+
+    def test_quando_abrir_edicao_entao_nao_mostra_codigo_do_projeto(self) -> None:
+        grant_cap(self.user, "cadastro.editar")
+
+        resp = self.client.get(self.url_editar)
+
+        self.assertContains(resp, ">Expansão Sul</option>")
+        self.assertNotContains(resp, self.projeto.codigo)
+        self.assertContains(resp, "Nome subprojeto")
