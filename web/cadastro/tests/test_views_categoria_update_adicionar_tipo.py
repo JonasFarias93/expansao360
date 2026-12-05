@@ -2,7 +2,7 @@
 Tela "Editar categoria": botão "+ Adicionar tipo".
 
 Bug: a tela carregava o JS do Kit (tipos_formset.js), sem handler para #btn-add-tipo.
-O comportamento do clique é coberto no Jest (categorias_formset.test.js); aqui ficam
+O comportamento do clique é coberto no Jest (formset_linhas.test.js); aqui ficam
 o contrato do template com o JS e o POST de uma linha nova.
 """
 
@@ -45,7 +45,7 @@ class TestCategoriaUpdateAdicionarTipo(TestCase):
     def test_quando_abrir_tela_entao_carrega_js_da_categoria(self) -> None:
         resp = self.client.get(self.url)
 
-        self.assertContains(resp, "cadastro/js/categorias_formset.js")
+        self.assertContains(resp, "cadastro/js/formset_linhas.js")
         self.assertNotContains(resp, "cadastro/js/tipos_formset.js")
 
     def test_quando_abrir_tela_entao_botao_informa_prefixo_do_formset(self) -> None:

@@ -290,6 +290,11 @@ class Loja(models.Model):
 class Projeto(models.Model):
     codigo = models.CharField(max_length=50, unique=True, blank=True)
     nome = models.CharField(max_length=120)
+    # ADR-073: planejamento do rollout (opcionais: projetos antigos não têm esses dados)
+    data = models.DateField(null=True, blank=True, help_text="Data prevista ou de início do rollout.")
+    maquinas_esperadas = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Total de máquinas/equipamentos previstos."
+    )
 
     class Cor(models.TextChoices):
         SLATE = "SLATE", "Cinza"
@@ -380,6 +385,22 @@ class Subprojeto(models.Model):
 
     def __str__(self) -> str:
         return f"{self.projeto.codigo}/{self.codigo} - {self.nome}"
+
+    def possui_vinculos(self) -> bool:
+        """
+        True se algum registro referencia este Subprojeto (ex.: Chamado).
+
+        Verificação genérica pelas relações reversas, sem importar quem consome
+        o cadastro (mesmo padrão do ADR-065) — ADR-073.
+        """
+        if not self.pk:
+            return False
+        for relacao in self._meta.related_objects:
+            if not (relacao.one_to_many or relacao.one_to_one):
+                continue
+            if relacao.related_model._default_manager.filter(**{relacao.field.name: self.pk}).exists():
+                return True
+        return False
 
 
 class Kit(models.Model):

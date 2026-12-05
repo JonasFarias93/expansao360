@@ -6,7 +6,6 @@ from __future__ import annotations
 
 import datetime
 
-import pytest
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -15,7 +14,6 @@ from cadastro.forms import ProjetoForm
 from cadastro.models import Projeto, Subprojeto
 from iam.models import Capability, UserCapability
 
-PENDENTE = pytest.mark.xfail(strict=True, reason="ADR-073 ainda não aplicado")
 PREFIXO = "subprojetos"
 
 
@@ -43,14 +41,10 @@ class ProjetoBase(TestCase):
         grant_cap(self.user, "cadastro.visualizar")
         grant_cap(self.user, "cadastro.editar")
         self.client.force_login(self.user)
-        self.projeto = (
-            Projeto.objects.create(
-                nome="Rollout 300 Lojas",
-                data=datetime.date(2027, 1, 15),
-                maquinas_esperadas=300,
-            )
-            if hasattr(Projeto, "maquinas_esperadas")
-            else Projeto.objects.create(nome="Rollout 300 Lojas")
+        self.projeto = Projeto.objects.create(
+            nome="Rollout 300 Lojas",
+            data=datetime.date(2027, 1, 15),
+            maquinas_esperadas=300,
         )
         self.sub_a = Subprojeto.objects.create(projeto=self.projeto, nome="Fase 1")
         self.sub_b = Subprojeto.objects.create(projeto=self.projeto, nome="Fase 2")
@@ -77,14 +71,12 @@ class ProjetoBase(TestCase):
 
 
 class TestModelProjeto(TestCase):
-    @PENDENTE
     def test_quando_criar_sem_planejamento_entao_campos_ficam_vazios(self) -> None:
         projeto = Projeto.objects.create(nome="Sem plano")
 
         self.assertIsNone(projeto.data)
         self.assertIsNone(projeto.maquinas_esperadas)
 
-    @PENDENTE
     def test_quando_montar_form_entao_tem_nome_data_maquinas_e_cor(self) -> None:
         form = ProjetoForm()
 
@@ -99,7 +91,6 @@ class TestModelProjeto(TestCase):
 
 
 class TestListaProjetos(ProjetoBase):
-    @PENDENTE
     def test_quando_listar_entao_mostra_codigo_nome_data_e_maquinas(self) -> None:
         resp = self.client.get(self.url_lista)
 
@@ -109,7 +100,6 @@ class TestListaProjetos(ProjetoBase):
         self.assertContains(resp, "15/01/2027")
         self.assertContains(resp, ">300<")
 
-    @PENDENTE
     def test_quando_com_permissao_entao_mostra_editar(self) -> None:
         resp = self.client.get(self.url_lista)
 
@@ -126,7 +116,6 @@ class TestListaProjetos(ProjetoBase):
 
 
 class TestTelaEditarProjeto(ProjetoBase):
-    @PENDENTE
     def test_quando_abrir_entao_tem_card_de_dados_e_card_de_subprojetos(self) -> None:
         resp = self.client.get(self.url_editar)
 
@@ -138,7 +127,6 @@ class TestTelaEditarProjeto(ProjetoBase):
         self.assertNotContains(resp, f'name="{PREFIXO}-0-projeto"')
         self.assertNotContains(resp, self.sub_a.codigo)
 
-    @PENDENTE
     def test_quando_salvar_entao_grava_projeto_e_subprojetos_juntos(self) -> None:
         subs = self._subs_atuais()
         subs[0]["nome"] = "Fase 1 — Sul"
@@ -156,7 +144,6 @@ class TestTelaEditarProjeto(ProjetoBase):
         nomes = sorted(self.projeto.subprojetos.values_list("nome", flat=True))
         self.assertEqual(nomes, ["Fase 1 — Sul", "Fase 2", "Fase 3"])
 
-    @PENDENTE
     def test_quando_marcar_remover_subprojeto_sem_uso_entao_apaga(self) -> None:
         subs = self._subs_atuais()
         subs[1]["DELETE"] = "on"
@@ -165,7 +152,6 @@ class TestTelaEditarProjeto(ProjetoBase):
 
         self.assertFalse(Subprojeto.objects.filter(pk=self.sub_b.pk).exists())
 
-    @PENDENTE
     def test_quando_maquinas_negativa_entao_recusa(self) -> None:
         resp = self._post_editar(self._subs_atuais(), maquinas_esperadas="-1")
 
@@ -174,7 +160,6 @@ class TestTelaEditarProjeto(ProjetoBase):
 
 
 class TestNovoProjeto(ProjetoBase):
-    @PENDENTE
     def test_quando_criar_com_subprojetos_entao_grava_tudo(self) -> None:
         dados = {
             "nome": "Adição 2027",
@@ -196,7 +181,6 @@ class TestNovoProjeto(ProjetoBase):
             ["Lote A", "Lote B"],
         )
 
-    @PENDENTE
     def test_quando_abrir_novo_entao_mesma_tela_com_card_de_subprojetos(self) -> None:
         resp = self.client.get(self.url_novo)
 
@@ -205,13 +189,11 @@ class TestNovoProjeto(ProjetoBase):
 
 
 class TestRotasAntigasDeSubprojeto(ProjetoBase):
-    @PENDENTE
     def test_quando_abrir_lista_de_subprojetos_entao_vai_para_projetos(self) -> None:
         resp = self.client.get(reverse("registry:subprojeto_list"))
 
         self.assertRedirects(resp, self.url_lista, fetch_redirect_response=False)
 
-    @PENDENTE
     def test_quando_editar_subprojeto_entao_vai_para_o_projeto_pai(self) -> None:
         resp = self.client.get(
             reverse("registry:subprojeto_update", args=[self.sub_a.pk])
@@ -219,13 +201,11 @@ class TestRotasAntigasDeSubprojeto(ProjetoBase):
 
         self.assertRedirects(resp, self.url_editar, fetch_redirect_response=False)
 
-    @PENDENTE
     def test_quando_novo_subprojeto_entao_vai_para_projetos(self) -> None:
         resp = self.client.get(reverse("registry:subprojeto_create"))
 
         self.assertRedirects(resp, self.url_lista, fetch_redirect_response=False)
 
-    @PENDENTE
     def test_quando_abrir_menu_entao_nao_tem_item_subprojetos(self) -> None:
         resp = self.client.get(self.url_lista)
 

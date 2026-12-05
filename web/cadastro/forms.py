@@ -126,10 +126,19 @@ class ProjetoForm(forms.ModelForm):
 
     class Meta:
         model = Projeto
-        fields = ["nome", "cor_slug"]
+        fields = ["nome", "data", "maquinas_esperadas", "cor_slug"]
         labels = {
             "nome": "Nome",
+            "data": "Data",
+            "maquinas_esperadas": "Quantidade de máquinas esperadas",
             "cor_slug": "Cor do projeto",
+        }
+        widgets = {
+            "data": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+        help_texts = {
+            "data": "Data prevista ou de início do rollout.",
+            "maquinas_esperadas": "Total de máquinas/equipamentos previstos.",
         }
 
     def __init__(self, *args, **kwargs):
@@ -137,32 +146,52 @@ class ProjetoForm(forms.ModelForm):
         apply_tailwind_styles(self)
 
 
-class SubprojetoForm(forms.ModelForm):
-    """
-    Subprojeto.codigo é gerado automaticamente (SUB-{seq}), então não aparece no form.
-    """
+class SubprojetoInlineForm(forms.ModelForm):
+    """Subprojeto dentro da tela do projeto (ADR-073): só o nome; o projeto pai é implícito."""
 
     class Meta:
         model = Subprojeto
-        fields = ["projeto", "nome"]
-        labels = {
-            "projeto": "Projeto",
-            "nome": "Nome subprojeto",
-        }
+        fields = ["nome"]
+        labels = {"nome": "Nome subprojeto"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-
-        # UX: projetos pelo nome; o código só aparece para desempatar nomes repetidos
-        # (Projeto.nome não é único).
-        projetos = Projeto.objects.order_by("nome", "codigo")
-        nomes = [p.nome for p in projetos]
-        repetidos = {n for n in nomes if nomes.count(n) > 1}
-        self.fields["projeto"].queryset = projetos
-        self.fields["projeto"].label_from_instance = (
-            lambda p: f"{p.nome} ({p.codigo})" if p.nome in repetidos else p.nome
-        )
         apply_tailwind_styles(self)
+
+
+class BaseSubprojetoFormSet(forms.BaseInlineFormSet):
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        if "DELETE" in form.fields:
+            form.fields["DELETE"].widget.attrs["class"] = BASE_CHECKBOX_CSS
+
+    def clean(self):
+        super().clean()
+        # ADR-073: subprojeto usado por Chamado (PROTECT) não pode ser removido.
+        # Erro no formset inteiro: o Django ignora erros de formulários marcados para remoção.
+        em_uso = [
+            form.instance.nome
+            for form in self.forms
+            if form.instance.pk and self._should_delete_form(form) and form.instance.possui_vinculos()
+        ]
+        if em_uso:
+            raise forms.ValidationError(
+                [
+                    f"O subprojeto '{nome}' está em uso em chamados e não pode ser removido."
+                    for nome in em_uso
+                ]
+            )
+
+
+SubprojetoFormSet = inlineformset_factory(
+    parent_model=Projeto,
+    model=Subprojeto,
+    form=SubprojetoInlineForm,
+    formset=BaseSubprojetoFormSet,
+    fields=["nome"],
+    extra=0,
+    can_delete=True,
+)
 
 
 class EquipamentoForm(forms.ModelForm):

@@ -15,15 +15,16 @@ O versionamento segue o padrão **SemVer**.
 * Setup ganha nº, máscara, gateway e hostname por item; os bloqueios aparecem por item e campo, com o informado e o esperado
 * Bloqueia IP ou hostname repetido dentro do mesmo Chamado
 * Item do Chamado guarda em snapshot a chave de rede do tipo de equipamento
+* Projeto ganha **Data** e **Quantidade de máquinas esperadas**; lista de projetos mostra Código, Nome, Data, Máquinas esperadas e Editar (ADR-073)
+* Tela unificada de projeto: dados + subprojetos inline salvos juntos (criação e edição); remover subprojeto em uso é bloqueado; item "Subprojetos" sai do menu e as rotas antigas redirecionam (ADR-073)
 * Chave do item de rede do tipo de equipamento escolhida num dropdown com as chaves do arquivo de regras; chave fora das regras aparece marcada (ADR-072)
 
 #### 🐛 Correções
 * Setup avulso enviava o Chamado para a fila sem exigir IP de item configurável
-* Editar categoria: botão "+ Adicionar tipo" não fazia nada (a tela carregava o JS do Kit); novo `categorias_formset.js`
+* Editar categoria: botão "+ Adicionar tipo" não fazia nada (a tela carregava o JS do Kit); novo `formset_linhas.js` (genérico, usado também em projetos)
 * Selects de categoria mostravam "Categoria object (N)": `Categoria.__str__` (removido em 0fb9f9d) restaurado
 * Cadastro: título "Cadastro" (sem "Registry"), caixinhas do mesmo tamanho e alinhadas ao título; `_card` não desenha corpo vazio (some a faixa branca no Cadastro e no Histórico)
 * Editar categoria: linha de tipo sem texto técnico, coluna do item de rede mais larga e Nome, Item de rede, Disponível e Remover nivelados (linhas existentes e nova usam o mesmo partial)
-* Subprojetos: lista mostra o nome do projeto, sem códigos, e ganha botão Editar (só com `cadastro.editar`); formulário diz "Editar subprojeto" na edição, mostra o projeto só pelo nome (código só desempata nomes repetidos) e o campo se chama "Nome subprojeto"
 
 #### ⚠️ Atenção
 * Sem `REDES_REGRAS_ARQUIVO`, loja sem perfil de rede ou tipo sem chave, Chamado com item configurável não abre

@@ -128,19 +128,6 @@
         </a>
 
         <a
-          href="{% url 'registry:subprojeto_list' %}"
-          class="group flex items-center gap-2 px-3 py-2 rounded-xl transition
-                 hover:bg-slate-800
-                 {% if request.resolver_match.namespace == 'registry' and request.resolver_match.url_name == 'subprojeto_list' %}bg-slate-800 ring-1 ring-slate-700{% endif %}"
-        >
-          <svg class="h-4 w-4 text-slate-300 group-hover:text-white" viewBox="0 0 24 24" fill="none">
-            <path d="M4 7h6v6H4V7zM14 11h6v6h-6v-6z" stroke="currentColor" stroke-width="2"/>
-            <path d="M10 10h4M12 10v4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-          </svg>
-          <span class="text-sm">Subprojetos</span>
-        </a>
-
-        <a
           href="{% url 'registry:equipamento_list' %}"
           class="group flex items-center gap-2 px-3 py-2 rounded-xl transition
                  hover:bg-slate-800

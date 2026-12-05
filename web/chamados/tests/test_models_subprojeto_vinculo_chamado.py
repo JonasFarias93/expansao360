@@ -6,14 +6,11 @@ Fica em `chamados/tests/` porque o cenário depende de `chamados/`; `cadastro/` 
 
 from __future__ import annotations
 
-import pytest
 from django.urls import reverse
 
 from cadastro.models import Subprojeto
 from chamados.models import Chamado
 from chamados.tests._base import WebAuthBaseTestCase, grant_cap
-
-PENDENTE = pytest.mark.xfail(strict=True, reason="ADR-073 ainda não aplicado")
 
 
 class TestSubprojetoEmUso(WebAuthBaseTestCase):
@@ -26,12 +23,10 @@ class TestSubprojetoEmUso(WebAuthBaseTestCase):
             loja=self.loja, projeto=self.projeto, subprojeto=self.sub
         )
 
-    @PENDENTE
     def test_quando_subprojeto_tem_chamado_entao_possui_vinculos(self) -> None:
         self.assertTrue(self.sub.possui_vinculos())
         self.assertFalse(self.livre.possui_vinculos())
 
-    @PENDENTE
     def test_quando_remover_subprojeto_em_uso_entao_bloqueia_com_mensagem(self) -> None:
         url = reverse("registry:projeto_update", args=[self.projeto.pk])
         dados = {
