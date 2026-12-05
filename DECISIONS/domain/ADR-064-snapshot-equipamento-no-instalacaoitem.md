@@ -50,7 +50,9 @@ O problema estava latente porque não havia tela de edição de Equipamento; hab
 **Não é possível recuperar com certeza** o nome e a configuração vigentes na criação dos itens já existentes:
 o sistema nunca os registrou. Todo valor preenchido retroativamente é uma **aproximação**, não uma recuperação histórica.
 
-Estratégia (respeitando a direção de dependência — `chamados/` não conhece `historico/`):
+Estratégia (respeitando a direção de dependência — `chamados/` não conhece `historico/`).
+A lógica fica em services que recebem as classes de model (`chamados.services.snapshot_equipamento`,
+`historico.services.snapshot_equipamento`); as migrações apenas os chamam com `apps.get_model`:
 
 1. **Migração de `chamados/`** (schema + dados):
    adiciona os três campos e preenche todos os itens existentes com os valores **atuais** do Equipamento,

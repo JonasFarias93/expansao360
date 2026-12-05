@@ -63,6 +63,14 @@ Nenhuma alteração de código. Testes não afetados.
 - **Possível correção (se aceita):** service em `chamados/` que calcula **e** aplica o status;
   a view apenas chama. Exige ajuste nos testes de salvar.
 
+### O-02 — Compat layer em `execucao/tests/_base.py`
+
+- **Onde:** `web/execucao/tests/_base.py` reexporta `chamados.tests._base` (`import *`).
+- **Consumidores:** testes de `cadastro/` importam `execucao.tests._base` (ex.: `test_views_loja_list_busca.py`),
+  o que faz testes do Registry dependerem de `chamados/` e de uma camada de compatibilidade.
+- **Encontrado em:** 2026-12-04, durante a Etapa 03 da edição de Equipamentos.
+- **Status:** registrado, não corrigido. Candidato a item do checklist de alinhamento (remoção de compat layers).
+
 ---
 
 ## Próximo item

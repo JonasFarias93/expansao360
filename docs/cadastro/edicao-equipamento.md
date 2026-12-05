@@ -87,7 +87,7 @@ Verificação inicial feita na `main`; refeita na `dev` em 2026-12-04.
 
 ---
 
-## ETAPA 03 — Testes (TDD) — em andamento
+## ETAPA 03 — Testes (TDD) — ✅ concluída (vermelho)
 
 **Bloco A — Snapshot (ADR-064)** — ✅ escrito (vermelho), 22 testes, 2026-12-04
 
@@ -98,45 +98,60 @@ Motivo de cada falha conferido com `--runxfail`: campos inexistentes ou leitura 
 | ID | Teste | Arquivo |
 |---|---|---|
 | T-A1 | Itens do kit gravam nome/configuravel; `snapshot_aproximado=False` | `chamados/tests/test_models_instalacao_item_snapshot_equipamento.py` |
-| T-A2 | Setup avulso grava o snapshot | `chamados/tests/test_views_snapshot_equipamento.py` |
+| T-A2 | Setup avulso grava o snapshot | `chamados/tests/test_views_chamado_snapshot_equipamento.py` |
 | T-A3 | Snapshot informado explicitamente é respeitado | `chamados/tests/test_models_instalacao_item_snapshot_equipamento.py` |
 | T-A4 | Renomear/desmarcar Configurável não altera itens; re-save não recaptura; `__str__` | `chamados/tests/test_models_instalacao_item_snapshot_equipamento.py` |
-| T-A5 | Setup (GET e salvar) usa `equipamento_configuravel` | `chamados/tests/test_views_snapshot_equipamento.py` |
+| T-A5 | Setup (GET e salvar) usa `equipamento_configuravel` | `chamados/tests/test_views_chamado_snapshot_equipamento.py` |
 | T-A6 | Mensagens de finalização e de setup usam `equipamento_nome` | ambos os arquivos acima |
 | T-A7 | `itens_snapshot` e `HistoricoAtivoTimeline` usam o snapshot | `historico/tests/test_services_projecao_snapshot_equipamento.py` |
-| T-A8 | Telas de setup e execução exibem o nome do snapshot | `chamados/tests/test_views_snapshot_equipamento.py` |
-| T-A9 | Migração `chamados` preenche com valores atuais e marca aproximado | `chamados/tests/test_migracao_snapshot_equipamento.py` |
-| T-A9 | Migração `historico` refina o nome via `itens_snapshot` | `historico/tests/test_migracao_refinar_snapshot_equipamento.py` |
+| T-A8 | Telas de setup e execução exibem o nome do snapshot | `chamados/tests/test_views_chamado_snapshot_equipamento.py` |
+| T-A9 | Service de preenchimento retroativo: valores atuais, marca aproximado, idempotente | `chamados/tests/test_services_snapshot_equipamento_preenchimento.py` |
+| T-A9 | Service de refinamento do nome via `itens_snapshot` | `historico/tests/test_services_snapshot_equipamento_refinamento.py` |
 
-Contrato fixado pelos testes de migração:
-- `chamados/migrations/0004_instalacaoitem_snapshot_equipamento.py` → `preencher_snapshot_equipamento(apps, schema_editor)`;
-  alvo: itens com `equipamento_nome == ""`.
-- `historico/migrations/0002_refinar_snapshot_equipamento_nome.py` → `refinar_equipamento_nome(apps, schema_editor)`;
+Contrato fixado pelos testes (nomenclatura: `docs/testing/auditoria-teste.md` + ADR-006):
+- A lógica do preenchimento fica em **services** (camada testável); as migrações só chamam o service
+  passando os models históricos (`apps.get_model`). Os services não importam models diretamente.
+- `chamados/services/snapshot_equipamento.py` → `preencher_snapshot_equipamento(instalacao_item_model) -> int`;
+  alvo: itens com `equipamento_nome == ""`. Chamado por `chamados/migrations/0004_add_snapshot_equipamento_instalacaoitem.py`.
+- `historico/services/snapshot_equipamento.py` → `refinar_nome_snapshot_equipamento(instalacao_item_model, historico_execucao_model) -> int`;
   alvo: itens `snapshot_aproximado=True` com `HistoricoExecucao`; match por `id` do item.
+  Chamado por `historico/migrations/0002_refine_snapshot_equipamento_nome.py`.
+- Nomes de migração seguem o padrão existente (verbo do framework em inglês + termos do domínio):
+  `0002_add_status_cancelado`, `0003_add_is_avulso_optional_projeto_kit`.
 
-Suíte após o Bloco A: **200 passed, 1 skipped, 22 xfailed**.
+Suíte após o Bloco A: **200 passed, 1 skipped, 23 xfailed**.
 
-**Bloco B — Categoria protegida (ADR-065)**
-- [ ] T-B1 — Equipamento sem vínculos: troca de categoria permitida.
-- [ ] T-B2 — Com `ItemKit`: `clean()` levanta erro em `categoria`.
-- [ ] T-B3 — Com `InstalacaoItem`: `clean()` levanta erro em `categoria`.
-- [ ] T-B4 — Com vínculos: `save()` direto também bloqueia.
-- [ ] T-B5 — Com vínculos: editar nome/Tem ativo/Configurável continua permitido.
+**Bloco B — Categoria protegida (ADR-065)** — ✅ escrito
 
-**Bloco C — Tela de edição**
-- [ ] T01 — GET da edição retorna 200 para quem tem `cadastro.editar`.
-- [ ] T02 — Formulário carregado com os dados atuais; código exibido.
-- [ ] T03 — POST altera o nome.
-- [ ] T04 — POST altera a categoria (sem vínculos).
-- [ ] T05 — POST altera Tem ativo.
-- [ ] T06 — POST altera Configurável.
-- [ ] T07 — Código preservado após POST (inclusive tentativa de enviar `codigo`).
-- [ ] T08 — Usuário sem `cadastro.editar` → 403 (GET e POST).
-- [ ] T09 — Dados inválidos (nome vazio) → 200 com erros, sem persistir.
-- [ ] T09b — Troca de categoria com vínculos via tela → erro no campo, sem persistir.
-- [ ] T10 — Listagem exibe link Editar para cada equipamento (usuário com `cadastro.editar`).
-- [ ] T10b — Listagem **não** exibe link Editar para usuário só com `cadastro.visualizar`.
-- [ ] T11 — Regressão: suíte completa.
+| ID | Teste | Situação hoje | Arquivo |
+|---|---|---|---|
+| T-B1 | Sem vínculos: troca de categoria permitida | passa (guarda) | `cadastro/tests/test_models_equipamento_categoria_protegida.py` |
+| T-B2 | Com `ItemKit`: `full_clean()` erro em `categoria` | xfail | idem |
+| T-B3 | Com `InstalacaoItem`: `full_clean()` e `save()` bloqueiam; nome editável | xfail / guarda | `chamados/tests/test_models_equipamento_categoria_vinculo_chamado.py` |
+| T-B4 | Com `ItemKit`: `save()` direto bloqueia | xfail | `cadastro/tests/test_models_equipamento_categoria_protegida.py` |
+| T-B5 | Com vínculos: nome, Tem ativo, Configurável editáveis; save sem trocar categoria ok | passa (guarda) | idem |
+
+T-B3 fica em `chamados/tests/` para que testes de `cadastro/` não dependam de `chamados/`.
+
+**Bloco C — Tela de edição** — ✅ escrito
+
+| ID | Teste | Situação hoje | Arquivo |
+|---|---|---|---|
+| T01 | GET 200 com `cadastro.editar`, template `equipamentos_form.html` | xfail (500) | `cadastro/tests/test_views_equipamento_update.py` |
+| T02 | Form preenchido; código exibido sem input `codigo` | xfail | idem |
+| T03–T06 | POST altera nome, categoria (sem vínculo), Tem ativo, Configurável | passa (guarda) | idem |
+| T07 | `codigo` enviado no POST é ignorado | passa (guarda) | idem |
+| A06 | Mensagem "Equipamento atualizado com sucesso." | passa (guarda) | idem |
+| T08 | Sem `cadastro.editar`: GET e POST → 403, nada persiste | passa (guarda) | idem |
+| T09 | Nome vazio → 200 com erro, sem persistir | xfail (500) | idem |
+| T09b | Categoria com vínculos pela tela → erro no campo, sem persistir | xfail (hoje salva: 302) | idem |
+| T10 | Listagem exibe Editar por equipamento (com `cadastro.editar`) | xfail | `cadastro/tests/test_views_equipamento_list_acao_editar.py` |
+| T10b | Listagem não exibe Editar (só `cadastro.visualizar`) | passa (guarda) | idem |
+| T11 | Regressão: suíte completa | ✅ | — |
+
+Testes novos de `cadastro/` usam só `iam` para capabilities (sem `execucao.tests._base`, ver O-02 em `docs/auditoria/alinhamento-codigo.md`).
+
+**Resultado da Etapa 03:** suíte **213 passed, 1 skipped, 33 xfailed**. Motivo de cada xfail conferido com `--runxfail`.
 
 ## ETAPA 04 — Aplicação — pendente
 
