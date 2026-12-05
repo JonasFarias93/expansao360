@@ -9,6 +9,7 @@ from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.decorators.http import require_GET
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
+from iam.decorators import user_has_capability
 from iam.mixins import CapabilityRequiredMixin
 
 from .forms import (
@@ -245,6 +246,12 @@ class EquipamentoListView(CapabilityRequiredMixin, ListView):
     context_object_name = "equipamentos"
     ordering = ["codigo"]
     required_capability = "cadastro.visualizar"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        # UI apenas oculta a ação; o backend continua exigindo cadastro.editar (403).
+        ctx["can_editar_cadastro"] = user_has_capability(self.request.user, "cadastro.editar")
+        return ctx
 
 
 class EquipamentoCreateView(CapabilityRequiredMixin, CreateView):

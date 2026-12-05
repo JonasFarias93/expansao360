@@ -8,18 +8,11 @@ retornando 403 para os demais (ver test_views_equipamento_update.py).
 """
 from __future__ import annotations
 
-import pytest
 from cadastro.models import Categoria, Equipamento
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from iam.models import Capability, UserCapability
-
-PENDENTE = pytest.mark.xfail(
-    strict=True,
-    reason="Pendente — Etapa 04 (A02) da edição de Equipamentos",
-)
-
 
 def grant_cap(user, code: str) -> None:
     cap, _ = Capability.objects.get_or_create(code=code)
@@ -46,7 +39,6 @@ class EquipamentoListBase(TestCase):
 
 
 class TestListagemAcaoEditar(EquipamentoListBase):
-    @PENDENTE
     def test_quando_usuario_com_cadastro_editar_entao_exibe_editar_por_equipamento(
         self,
     ) -> None:

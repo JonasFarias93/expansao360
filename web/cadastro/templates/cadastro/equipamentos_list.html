@@ -31,6 +31,9 @@
               <th class="py-3 pr-4 font-semibold">Categoria</th>
               <th class="py-3 pr-4 font-semibold">Ativo</th>
               <th class="py-3 pr-4 font-semibold">Configurável</th>
+              {% if can_editar_cadastro %}
+                <th class="py-3 pr-5 font-semibold text-right">Ações</th>
+              {% endif %}
             </tr>
           </thead>
 
@@ -72,10 +75,18 @@
                     </span>
                   {% endif %}
                 </td>
+
+                {% if can_editar_cadastro %}
+                  <td class="py-3 pr-5 text-right">
+                    <a href="{% url 'registry:equipamento_update' e.pk %}" class="btn btn-ghost px-3 py-1.5 text-xs">
+                      Editar
+                    </a>
+                  </td>
+                {% endif %}
               </tr>
             {% empty %}
               <tr>
-                <td colspan="5" class="py-10 text-slate-500 text-center">
+                <td colspan="{% if can_editar_cadastro %}6{% else %}5{% endif %}" class="py-10 text-slate-500 text-center">
                   Nenhum equipamento cadastrado.
                 </td>
               </tr>
