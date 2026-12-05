@@ -139,6 +139,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-069 | Perfil de rede da Loja: preenchido à mão e transitório | 2026-12-05 | Aceito |
 | ADR-070 | Vínculo TipoEquipamento → item de rede por chave (com instância) | 2026-12-05 | Aceito |
 | ADR-071 | Gate de rede na abertura do Chamado | 2026-12-05 | Aceito |
+| ADR-072 | Chave do item de rede escolhida das regras (dropdown) | 2026-12-05 | Aceito |
 ---
 
 # 📌 Observações

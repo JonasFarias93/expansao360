@@ -1,16 +1,26 @@
 # web/cadastro/tests/test_models_tipo_equipamento_chave_item_rede.py
-"""ADR-070 — TipoEquipamento aponta o item de rede por chave de texto (cadastro não importa redes)."""
+"""ADR-070 — TipoEquipamento aponta o item de rede por chave (texto no banco; no form, dropdown das regras — ADR-072)."""
 
 from __future__ import annotations
 
+from pathlib import Path
+
 import pytest
 from django.core.exceptions import ValidationError
-from django.test import TestCase
+from django.test import TestCase, override_settings
 
 from cadastro.forms import TipoEquipamentoForm
 from cadastro.models import Categoria, TipoEquipamento
 
+EXEMPLO = str(
+    Path(__file__).resolve().parents[2]
+    / "redes"
+    / "regras"
+    / "regras-rede.example.json"
+)
 
+
+@override_settings(REDES_REGRAS_ARQUIVO=EXEMPLO)
 class TestTipoEquipamentoChaveItemRede(TestCase):
     def setUp(self) -> None:
         self.categoria = Categoria.objects.create(nome="Categoria Teste")
@@ -44,22 +54,24 @@ class TestTipoEquipamentoChaveItemRede(TestCase):
         self.assertFalse(form.fields["chave_item_rede"].required)
         self.assertEqual(form.fields["chave_item_rede"].label, "Item de rede (chave)")
 
-    def test_quando_form_recebe_chave_entao_persiste_normalizada(self) -> None:
+    def test_quando_form_recebe_chave_da_lista_entao_persiste(self) -> None:
         form = TipoEquipamentoForm(
-            data={"nome": "Tipo B", "disponivel": "on", "chave_item_rede": "item"}
+            data={"nome": "Tipo B", "disponivel": "on", "chave_item_rede": "EST"}
         )
         form.instance.categoria = self.categoria
 
         self.assertTrue(form.is_valid(), form.errors)
         tipo = form.save()
-        self.assertEqual(tipo.chave_item_rede, "ITEM")
+        self.assertEqual(tipo.chave_item_rede, "EST")
 
 
+@override_settings(REDES_REGRAS_ARQUIVO=EXEMPLO)
 class TestCategoriaUpdateChaveItemRede(TestCase):
     """ADR-070 — a chave do item de rede é editada junto com os tipos, na tela da categoria."""
 
     def setUp(self) -> None:
         from django.contrib.auth import get_user_model
+
         from iam.models import Capability, UserCapability
 
         user = get_user_model().objects.create_user(username="editor", password="x")
@@ -83,7 +95,7 @@ class TestCategoriaUpdateChaveItemRede(TestCase):
         self.assertContains(resp, "Item de rede (chave)")
         self.assertContains(resp, "chave_item_rede")
 
-    def test_quando_salvar_tipo_com_chave_entao_persiste_normalizada(self) -> None:
+    def test_quando_salvar_tipo_com_chave_entao_persiste(self) -> None:
         prefixo = self.client.get(self._url()).context["formset"].prefix
         dados = {
             "nome": "Categoria Teste",
@@ -93,11 +105,11 @@ class TestCategoriaUpdateChaveItemRede(TestCase):
             f"{prefixo}-MAX_NUM_FORMS": "1000",
             f"{prefixo}-0-id": str(self.tipo.pk),
             f"{prefixo}-0-nome": "Tipo A",
-            f"{prefixo}-0-chave_item_rede": "item",
+            f"{prefixo}-0-chave_item_rede": "SRV",
             f"{prefixo}-0-disponivel": "on",
         }
 
         self.client.post(self._url(), dados)
 
         self.tipo.refresh_from_db()
-        self.assertEqual(self.tipo.chave_item_rede, "ITEM")
+        self.assertEqual(self.tipo.chave_item_rede, "SRV")

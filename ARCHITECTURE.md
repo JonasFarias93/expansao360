@@ -268,6 +268,12 @@ Validação de IP implementada como service isolado.
 
 O domínio redes é independente da UI.
 
+Dependências de `redes`:
+
+* `chamados → redes`: gate de rede na abertura (ADR-071)
+* `cadastro → redes`: só tipos/categorias, para listar as chaves de item de rede (ADR-072). `Equipamento` não depende de `redes`
+* `redes` não importa `cadastro` nem `chamados`
+
 ---
 
 # 11. Testes

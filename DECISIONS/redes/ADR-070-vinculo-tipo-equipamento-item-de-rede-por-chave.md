@@ -1,7 +1,7 @@
 # ADR-070 — Vínculo TipoEquipamento → item de rede por chave (com instância)
 
 - **Data:** 2026-12-05
-- **Status:** Aceito
+- **Status:** Aceito (item 2 alterado pelo ADR-072)
 - **Substitui:** ADR-055 (FK opcional para `RegraRedeEquipamento`)
 - **Relacionados:** ADR-066, ADR-067, ADR-068, ADR-069
 

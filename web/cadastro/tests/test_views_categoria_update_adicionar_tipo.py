@@ -8,8 +8,10 @@ o contrato do template com o JS e o POST de uma linha nova.
 
 from __future__ import annotations
 
+from pathlib import Path
+
 from django.contrib.auth import get_user_model
-from django.test import TestCase
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from cadastro.models import Categoria, TipoEquipamento
@@ -21,6 +23,15 @@ def grant_cap(user, code: str) -> None:
     UserCapability.objects.get_or_create(user=user, capability=cap)
 
 
+EXEMPLO = str(
+    Path(__file__).resolve().parents[2]
+    / "redes"
+    / "regras"
+    / "regras-rede.example.json"
+)
+
+
+@override_settings(REDES_REGRAS_ARQUIVO=EXEMPLO)
 class TestCategoriaUpdateAdicionarTipo(TestCase):
     def setUp(self) -> None:
         user = get_user_model().objects.create_user(username="editor", password="x")
@@ -57,7 +68,7 @@ class TestCategoriaUpdateAdicionarTipo(TestCase):
             f"{prefixo}-0-nome": "PDV",
             f"{prefixo}-0-disponivel": "on",
             f"{prefixo}-1-nome": "Gerência",
-            f"{prefixo}-1-chave_item_rede": "ger",
+            f"{prefixo}-1-chave_item_rede": "EST",
             f"{prefixo}-1-disponivel": "on",
         }
 
@@ -69,4 +80,4 @@ class TestCategoriaUpdateAdicionarTipo(TestCase):
             getattr(resp, "context", None) and resp.context["formset"].errors,
         )
         novo = TipoEquipamento.objects.get(categoria=self.categoria, nome="Gerência")
-        self.assertEqual(novo.chave_item_rede, "GER")
+        self.assertEqual(novo.chave_item_rede, "EST")
