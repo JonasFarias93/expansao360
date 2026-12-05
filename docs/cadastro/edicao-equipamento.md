@@ -53,7 +53,8 @@ Verificação inicial feita na `main`; refeita na `dev` em 2026-12-04.
 
 ### D02 — Comportamento esperado
 
-1. Cada linha da listagem de Equipamentos exibe a ação **Editar** (somente para quem tem `cadastro.editar`).
+1. Cada linha da listagem de Equipamentos exibe a ação **Editar** somente para quem tem `cadastro.editar`.
+   Para quem tem apenas `cadastro.visualizar`, o botão fica **oculto** (o backend continua retornando 403).
 2. A tela de edição abre com os dados atuais; o código `EQP-xxxxxx` aparece **somente leitura**.
 3. Campos editáveis: Nome, Categoria, Tem ativo, Configurável.
 4. Salvar com sucesso → volta para a listagem com "Equipamento atualizado com sucesso."
@@ -118,7 +119,8 @@ Verificação inicial feita na `main`; refeita na `dev` em 2026-12-04.
 - [ ] T08 — Usuário sem `cadastro.editar` → 403 (GET e POST).
 - [ ] T09 — Dados inválidos (nome vazio) → 200 com erros, sem persistir.
 - [ ] T09b — Troca de categoria com vínculos via tela → erro no campo, sem persistir.
-- [ ] T10 — Listagem exibe link Editar para cada equipamento.
+- [ ] T10 — Listagem exibe link Editar para cada equipamento (usuário com `cadastro.editar`).
+- [ ] T10b — Listagem **não** exibe link Editar para usuário só com `cadastro.visualizar`.
 - [ ] T11 — Regressão: suíte completa.
 
 ## ETAPA 04 — Aplicação — pendente
@@ -148,9 +150,13 @@ Ordem pensada para commits atômicos (snapshot antes de expor a edição):
 
 ---
 
+## Decisões confirmadas (2026-12-04)
+
+- ADR-064 e ADR-065 **aceitos**.
+- Botão Editar **oculto** para quem não tem `cadastro.editar`.
+- Documentação oficial: os documentos do Projeto (REQUIREMENTS, ARCHITECTURE, contexto_base)
+  prevalecem sobre as cópias do repositório.
+
 ## Pontos para confirmação
 
-- [CONFIRMAR] ADR-064 e ADR-065 de **Proposto** para **Aceito**.
 - [CONFIRMAR] Indicador visual de "snapshot retroativo" na UI — proposto como fora do escopo.
-- [CONFIRMAR] O botão Editar deve ficar oculto para quem não tem `cadastro.editar`
-  (a listagem exige só `cadastro.visualizar`).
