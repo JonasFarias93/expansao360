@@ -92,6 +92,7 @@
               <th class="py-3 pr-4 font-semibold">Cidade/UF</th>
               <th class="py-3 pr-4 font-semibold">Telefone</th>
               <th class="py-3 pr-4 font-semibold">IP Banco 12</th>
+              <th class="py-3 pr-4 font-semibold">Segmentação</th>
               <th class="py-3 px-5 text-right font-semibold"></th>
             </tr>
           </thead>
@@ -119,6 +120,14 @@
                   {{ loja.ip_banco_12|default_if_none:"" }}
                 </td>
 
+                <td class="py-3 pr-4 text-slate-700 whitespace-nowrap">
+                  {% if loja.segmentacao == "PADRAO" %}
+                    <span class="inline-flex px-2 py-0.5 text-xs rounded bg-slate-100 text-slate-600">{{ loja.get_segmentacao_display }}</span>
+                  {% else %}
+                    <span class="inline-flex px-2 py-0.5 text-xs rounded bg-violet-100 text-violet-800">{{ loja.get_segmentacao_display }}</span>
+                  {% endif %}
+                </td>
+
                 <td class="py-3 px-5 text-right">
                   <a href="{% url 'registry:loja_update' loja.pk %}" class="btn btn-ghost px-3 py-1.5 text-xs">
                     Editar
@@ -127,7 +136,7 @@
               </tr>
             {% empty %}
               <tr>
-                <td colspan="9" class="py-10 text-slate-500 text-center">
+                <td colspan="10" class="py-10 text-slate-500 text-center">
                   Nenhuma loja cadastrada.
                 </td>
               </tr>

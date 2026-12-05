@@ -55,7 +55,7 @@ def criar_loja_segmentada(codigo: str = "LR1") -> Loja:
         nome="Loja Rede Exemplo",
         logomarca="BANDEIRA_A",
         hist="1",
-        perfil_rede=Loja.PerfilRede.SEGMENTADO,
+        segmentacao=Loja.Segmentacao.SEGMENTADO,
     )
 
 

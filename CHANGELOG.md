@@ -15,11 +15,13 @@ O versionamento segue o padrão **SemVer**.
 * Setup ganha nº, máscara, gateway e hostname por item; os bloqueios aparecem por item e campo, com o informado e o esperado
 * Bloqueia IP ou hostname repetido dentro do mesmo Chamado
 * Item do Chamado guarda em snapshot a chave de rede do tipo de equipamento
+* Loja ganha **Segmentação** (Padrão, Segmentada, Não segmentada) no cadastro, na edição e na listagem; substitui o perfil de rede, com migração dos dados (ADR-074)
 * Projeto ganha **Data** e **Quantidade de máquinas esperadas**; lista de projetos mostra Código, Nome, Data, Máquinas esperadas e Editar (ADR-073)
 * Tela unificada de projeto: dados + subprojetos inline salvos juntos (criação e edição); remover subprojeto em uso é bloqueado; item "Subprojetos" sai do menu e as rotas antigas redirecionam (ADR-073)
 * Chave do item de rede do tipo de equipamento escolhida num dropdown com as chaves do arquivo de regras; chave fora das regras aparece marcada (ADR-072)
 
 #### 🐛 Correções
+* Menu lateral: links Histórico e Usuários abriam com `<a … />` (HTML inválido)
 * Chamado avulso: Tipo passa a listar só os tipos do equipamento escolhido, é limpo ao trocar o equipamento e fica desabilitado sem equipamento; o servidor recusa combinação inválida
 * Endpoint de tipos por equipamento passa a exigir login (respondia a usuário anônimo)
 * Setup avulso enviava o Chamado para a fila sem exigir IP de item configurável

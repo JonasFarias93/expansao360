@@ -41,8 +41,8 @@ class EquipamentoAdmin(admin.ModelAdmin):
 
 @admin.register(Loja)
 class LojaAdmin(admin.ModelAdmin):
-    list_display = ("codigo", "nome", "hist", "logomarca", "perfil_rede")
-    list_filter = ("perfil_rede", "logomarca")
+    list_display = ("codigo", "nome", "hist", "logomarca", "segmentacao")
+    list_filter = ("segmentacao", "logomarca")
     search_fields = ("codigo", "nome", "hist")
 
 

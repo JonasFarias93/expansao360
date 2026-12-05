@@ -194,8 +194,8 @@ class TestBloqueiaPorItem(GateRedeBase):
             [(b.campo, b.motivo) for b in bloqueios], [("", "TIPO_SEM_CHAVE_REDE")]
         )
 
-    def test_quando_loja_sem_perfil_entao_bloqueia(self) -> None:
-        self.loja_rede.perfil_rede = Loja.PerfilRede.NAO_DEFINIDO
+    def test_quando_loja_padrao_entao_bloqueia(self) -> None:
+        self.loja_rede.segmentacao = Loja.Segmentacao.PADRAO
         self.loja_rede.save()
         self._item("SRV", **REDE_SRV_OK)
 

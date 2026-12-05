@@ -24,21 +24,24 @@ Escopo deste plano: **passo 1** (classificação no cadastro). Passos 2 e 3 est�
 - RF-01 (Lojas) no REQUIREMENTS do repositório e do Project.
 - Este plano.
 
-## ETAPA 03 — Testes (TDD) — pendente
+## ETAPA 03 — Testes (TDD) ✅
 
-- [ ] Model: default `PADRAO`; três opções com rótulos Padrão / Segmentada / Não segmentada.
-- [ ] Migração: `""` → `PADRAO`, `LEGACY_FLAT` → `NAO_SEGMENTADO`, `SEGMENTADO` mantido (e reverso).
-- [ ] Form: campo "Segmentação da loja" com ajuda "Selecione a situação atual da loja."; novo cadastro vem Padrão; edição mantém o salvo.
-- [ ] Listagem: coluna Segmentação.
-- [ ] Importação: loja nova Padrão; reimportação preserva.
-- [ ] Gate: Segmentada aplica regras segmentadas; Não segmentada usa o perfil `LEGACY_FLAT`; Padrão bloqueia com mensagem própria.
+- [x] Model: default `PADRAO`; três opções com rótulos Padrão / Segmentada / Não segmentada.
+- [x] Migração: `""` → `PADRAO`, `LEGACY_FLAT` → `NAO_SEGMENTADO`, `SEGMENTADO` mantido (e reverso).
+- [x] Form: campo "Segmentação da loja" com ajuda "Selecione a situação atual da loja."; novo cadastro vem Padrão; edição mantém o salvo.
+- [x] Listagem: coluna Segmentação.
+- [x] Importação: loja nova Padrão; reimportação preserva.
+- [x] Gate: Segmentada aplica regras segmentadas; Não segmentada usa o perfil `LEGACY_FLAT`; Padrão bloqueia com mensagem própria.
 
-## ETAPA 04 — Aplicação — pendente
+## ETAPA 04 — Aplicação ✅
 
-- [ ] Renomear `perfil_rede` → `segmentacao`, novas opções e default; migração com dados.
-- [ ] `LojaForm`, admin, listagem.
-- [ ] Tradução segmentação → perfil de rede no gate (`chamados/`).
+- [x] Renomear `perfil_rede` → `segmentacao`, novas opções e default; migração com dados.
+- [x] `LojaForm`, admin, listagem.
+- [x] Tradução segmentação → perfil de rede no gate (`chamados/`).
 
-## ETAPA 05 — Validação — pendente
+## ETAPA 05 — Validação ✅
 
-- [ ] Suíte completa (SQLite e PostgreSQL) + migração aplicada num banco com lojas nos três estados antigos.
+- [x] Suíte completa (SQLite e PostgreSQL) + migração aplicada num banco com lojas nos três estados antigos.
+
+Resultado: suíte 468 passed (SQLite). Migração validada em PostgreSQL: `""`→PADRAO, `LEGACY_FLAT`→NAO_SEGMENTADO, `SEGMENTADO` mantido; reversão restaura os valores.
+Correção junto: menu lateral tinha `<a … />` em Histórico e Usuários (HTML inválido).

@@ -228,12 +228,12 @@ class TipoEquipamento(models.Model):
 
 
 class Loja(models.Model):
-    class PerfilRede(models.TextChoices):
-        # ADR-069: preenchido à mão e transitório. Mesmos valores do motor de rede (redes),
-        # sem import entre os apps (Registry não conhece Operation).
-        NAO_DEFINIDO = "", "Não definido"
-        LEGACY_FLAT = "LEGACY_FLAT", "Não segmentada (legado)"
+    class Segmentacao(models.TextChoices):
+        # ADR-074: característica estrutural da loja. "Padrão" = sem definição específica
+        # (a configuração de rede é escolhida no Chamado). Cadastro não conhece quem consome.
+        PADRAO = "PADRAO", "Padrão"
         SEGMENTADO = "SEGMENTADO", "Segmentada"
+        NAO_SEGMENTADO = "NAO_SEGMENTADO", "Não segmentada"
 
     codigo = models.CharField(max_length=50, unique=True)  # UI: "Java"
     nome = models.CharField(max_length=120)  # UI: "Nome loja"
@@ -246,12 +246,12 @@ class Loja(models.Model):
     logomarca = models.CharField(max_length=80, blank=True, default="")
     telefone = models.CharField(max_length=60, blank=True, default="")
     ip_banco_12 = models.GenericIPAddressField(null=True, blank=True)
-    perfil_rede = models.CharField(
+    segmentacao = models.CharField(
+        "Segmentação da loja",
         max_length=20,
-        choices=PerfilRede.choices,
-        blank=True,
-        default=PerfilRede.NAO_DEFINIDO,
-        help_text="Marcado à mão. Sem perfil, a validação de rede fica sem regra (ADR-069).",
+        choices=Segmentacao.choices,
+        default=Segmentacao.PADRAO,
+        help_text="Selecione a situação atual da loja.",
     )
 
     class Meta:

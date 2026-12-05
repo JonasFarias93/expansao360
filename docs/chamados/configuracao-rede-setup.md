@@ -21,7 +21,7 @@ Fluxo: Verificar → Documentar → Testar → Aplicar → Validar.
 
 ## ETAPA 02 — Documentação ✅
 
-- ADR-075 (aceito, com 2 pontos [CONFIRMAR]). Este plano.
+- ADR-075 (aceito; duplicidade só dentro do Chamado; troca de segmentação recalcula). Este plano.
 
 ## ETAPA 03/04 — Testes e aplicação, por bloco — pendente
 

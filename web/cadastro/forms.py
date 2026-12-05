@@ -98,7 +98,7 @@ class LojaForm(forms.ModelForm):
             "logomarca",
             "telefone",
             "ip_banco_12",
-            "perfil_rede",
+            "segmentacao",
         ]
         labels = {
             "codigo": "Java",
@@ -111,7 +111,7 @@ class LojaForm(forms.ModelForm):
             "logomarca": "Logomarca",
             "telefone": "Telefone",
             "ip_banco_12": "IP Banco 12",
-            "perfil_rede": "Perfil de rede",
+            "segmentacao": "Segmentação da loja",
         }
 
     def __init__(self, *args, **kwargs):

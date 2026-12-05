@@ -119,12 +119,14 @@ LINHA_LOJA_TESTE = {
 }
 
 
-class TestImportLojasPreservaPerfilRede(TestCase):
-    """ADR-069 — reimportar lojas não apaga o perfil de rede marcado à mão."""
+class TestImportLojasPreservaSegmentacao(TestCase):
+    """ADR-069/074 — reimportar lojas não apaga a segmentação marcada no cadastro."""
 
-    def test_quando_reimportar_loja_alterada_entao_perfil_manual_e_preservado(self) -> None:
+    def test_quando_reimportar_loja_alterada_entao_segmentacao_e_preservada(
+        self,
+    ) -> None:
         importar_lojas([LINHA_LOJA_TESTE])
-        Loja.objects.filter(codigo="6").update(perfil_rede="SEGMENTADO")
+        Loja.objects.filter(codigo="6").update(segmentacao="SEGMENTADO")
 
         alterada = dict(LINHA_LOJA_TESTE, Telefone="(11) 1111-1111")
         resultado = importar_lojas([alterada])
@@ -132,9 +134,9 @@ class TestImportLojasPreservaPerfilRede(TestCase):
         loja = Loja.objects.get(codigo="6")
         self.assertEqual(resultado["updated"], 1)
         self.assertEqual(loja.telefone, "(11) 1111-1111")
-        self.assertEqual(loja.perfil_rede, "SEGMENTADO")
+        self.assertEqual(loja.segmentacao, "SEGMENTADO")
 
-    def test_quando_importar_loja_nova_entao_perfil_nao_definido(self) -> None:
+    def test_quando_importar_loja_nova_entao_segmentacao_padrao(self) -> None:
         importar_lojas([LINHA_LOJA_TESTE])
 
-        self.assertEqual(Loja.objects.get(codigo="6").perfil_rede, "")
+        self.assertEqual(Loja.objects.get(codigo="6").segmentacao, "PADRAO")

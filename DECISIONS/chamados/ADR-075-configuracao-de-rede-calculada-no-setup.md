@@ -27,11 +27,11 @@
 8. `redes.PerfilRede` e `redes.RegraRedeEquipamento` (models antigos, sem uso) **não** são usados; a remoção
    segue como tarefa separada.
 
-## Pontos para o Jonas
+## Decisões do Jonas (2026-12-05)
 
-- [CONFIRMAR] Duplicidade entre Chamados: o mesmo Nº/IP em **outro Chamado aberto da mesma loja** deve bloquear?
-- [CONFIRMAR] Trocar a segmentação escolhida (loja Padrão) com itens já numerados: recalcular os dados de rede
-  de todos os itens (proposta) ou exigir limpar antes?
+- **Duplicidade entre Chamados não bloqueia** (por enquanto). A conferência é só dentro do Chamado.
+- **Trocar a segmentação** (loja Padrão) **recalcula automaticamente** os dados de rede de todos os itens
+  (IP, máscara, gateway, hostname); a tela atualiza na hora e o servidor recalcula ao salvar.
 
 ## Consequências
 

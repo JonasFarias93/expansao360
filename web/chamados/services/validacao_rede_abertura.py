@@ -30,6 +30,18 @@ from redes.services.validacao_rede import (
     validar_configuracao_rede,
 )
 
+# ADR-074: segmentação (cadastro/chamados) → perfil do motor de rede. O vocabulário de `redes/` não muda.
+PERFIL_REDE_POR_SEGMENTACAO = {
+    "SEGMENTADO": "SEGMENTADO",
+    "NAO_SEGMENTADO": "LEGACY_FLAT",
+}
+
+
+def perfil_rede_do_chamado(chamado) -> str:
+    """Perfil de rede a aplicar no Chamado ("" quando a segmentação ainda não foi definida)."""
+    return PERFIL_REDE_POR_SEGMENTACAO.get(chamado.loja.segmentacao, "")
+
+
 MOTIVO_TIPO_SEM_CHAVE_REDE = "TIPO_SEM_CHAVE_REDE"
 MOTIVO_REGRAS_REDE_INDISPONIVEIS = "REGRAS_REDE_INDISPONIVEIS"
 MOTIVO_IP_DUPLICADO = "IP_DUPLICADO"
@@ -38,7 +50,7 @@ MOTIVO_HOSTNAME_DUPLICADO = "HOSTNAME_DUPLICADO"
 _TEXTO_MOTIVO_ITEM = {
     MOTIVO_TIPO_SEM_CHAVE_REDE: "o tipo de equipamento não tem chave de rede no cadastro",
     MOTIVO_REGRAS_REDE_INDISPONIVEIS: "regras de rede indisponíveis (arquivo não configurado ou inválido)",
-    "PERFIL_LOJA_NAO_DEFINIDO": "a loja não tem perfil de rede definido no cadastro",
+    "PERFIL_LOJA_NAO_DEFINIDO": "a segmentação de rede não está definida (loja como Padrão)",
     "SEM_REGRA": "não há regra de rede para este item no perfil da loja",
     "REGRA_DE_OUTRO_PERFIL": "a regra encontrada é de outro perfil de rede",
     "REGRA_PENDENTE": "a regra de rede deste item tem pendência em aberto",
@@ -113,7 +125,9 @@ def validar_rede_abertura(
 
     loja = chamado.loja
     contexto = regras.contexto_loja(
-        perfil=loja.perfil_rede, bandeira=loja.logomarca, codigo_historico=loja.hist
+        perfil=perfil_rede_do_chamado(chamado),
+        bandeira=loja.logomarca,
+        codigo_historico=loja.hist,
     )
 
     for item in itens:
