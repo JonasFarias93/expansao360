@@ -1,6 +1,6 @@
+import tempfile
 from io import StringIO
 from pathlib import Path
-import tempfile
 
 from django.core.management import call_command
 from django.test import TestCase
@@ -108,3 +108,33 @@ class TestImportLojasCommand(TestCase):
             s = out.getvalue()
             self.assertIn("Import concluído:", s)
             self.assertIn("Novas lojas: 1", s)
+
+
+LINHA_LOJA_TESTE = {
+    "Filial": "6",
+    "Hist.": "6",
+    "Nome Filial": "LOJA TESTE",
+    "Logomarca": "raia",
+    "Telefone": "(11) 0000-0000",
+}
+
+
+class TestImportLojasPreservaPerfilRede(TestCase):
+    """ADR-069 — reimportar lojas não apaga o perfil de rede marcado à mão."""
+
+    def test_quando_reimportar_loja_alterada_entao_perfil_manual_e_preservado(self) -> None:
+        importar_lojas([LINHA_LOJA_TESTE])
+        Loja.objects.filter(codigo="6").update(perfil_rede="SEGMENTADO")
+
+        alterada = dict(LINHA_LOJA_TESTE, Telefone="(11) 1111-1111")
+        resultado = importar_lojas([alterada])
+
+        loja = Loja.objects.get(codigo="6")
+        self.assertEqual(resultado["updated"], 1)
+        self.assertEqual(loja.telefone, "(11) 1111-1111")
+        self.assertEqual(loja.perfil_rede, "SEGMENTADO")
+
+    def test_quando_importar_loja_nova_entao_perfil_nao_definido(self) -> None:
+        importar_lojas([LINHA_LOJA_TESTE])
+
+        self.assertEqual(Loja.objects.get(codigo="6").perfil_rede, "")

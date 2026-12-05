@@ -41,8 +41,9 @@ class EquipamentoAdmin(admin.ModelAdmin):
 
 @admin.register(Loja)
 class LojaAdmin(admin.ModelAdmin):
-    list_display = ("codigo", "nome")
-    search_fields = ("codigo", "nome")
+    list_display = ("codigo", "nome", "hist", "logomarca", "perfil_rede")
+    list_filter = ("perfil_rede", "logomarca")
+    search_fields = ("codigo", "nome", "hist")
 
 
 class SubprojetoInline(admin.TabularInline):
