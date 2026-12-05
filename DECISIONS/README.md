@@ -54,6 +54,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-058 | Separação do Domínio Chamado do App Execucao | 2026-02-11 | Aceito |
 | ADR-064 | Snapshot completo do Equipamento no InstalacaoItem | 2026-12-04 | Aceito |
 | ADR-065 | Categoria do Equipamento protegida quando há vínculos | 2026-12-04 | Aceito |
+| ADR-073 | Projeto com data e máquinas esperadas; subprojetos editados dentro do projeto | 2026-12-05 | Aceito |
 
 ---
 
