@@ -88,7 +88,7 @@ Escritos antes do código (xfail strict), na branch `feature/coleta-mac`:
 - Navegador (Chrome + PostgreSQL): MAC de outro ativo recusado com a mensagem e sessão mantida; MAC
   corrigido gravado normalizado (`00-11-22-33-44-55` → `00:11:22:33:44:55`); aviso do MAC anterior exibido
 
-### Pontos para o Jonas [CONFIRMAR]
+### Pontos confirmados pelo Jonas (2026-12-05)
 
 - O aviso do MAC anterior é calculado pelo servidor: aparece ao abrir a tela (ou depois de salvar),
   não enquanto o técnico digita o Ativo.
