@@ -133,6 +133,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-055 | Integracao tipoequipamento com regrarreequipamento.md | 2026-02-04 | Proposto |
 | ADR-056 | Evolucao enforcement validacao-ip-bloqueante.md | 2026-02-04 | Proposto |
 | ADR-057 | Grupo de Rede como contrato estruturado do domínio Redes | 2026-02-04 | Aceito |
+| ADR-066 | Resultado estruturado da validação de rede (IP, Máscara, Gateway) | 2026-12-04 | Proposto |
 ---
 
 # 📌 Observações

@@ -51,3 +51,9 @@ Base: branch `dev` @ `89d8a06`. Nenhuma alteração de código.
 - [CONFIRMAR] Onde o perfil de rede fica: `Loja`, `Projeto` ou ambos (o TODO cita "loja/projeto").
 - [CONFIRMAR] Conteúdo do grupo `RETAGUARDA_LOJA` (itens, offsets, hostname) — hoje só existe na cabeça de quem opera.
 - [CONFIRMAR] Tipos de equipamento e regras reais além de TC (PDV, CONSULTA_PRECO, Banco12, Gerência…).
+
+## 5. Direção definida (2026-12-04)
+
+Jonas definiu o objetivo: validar **IP, Máscara e Gateway** com **resultado estruturado por campo**
+(informado, esperado, regra aplicada, status `VALIDO`/`DIVERGENTE`/`REGRA_INEXISTENTE`/`AVISO`).
+Contrato registrado no **ADR-066 (Proposto)**, com as pendências listadas nele.
