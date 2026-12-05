@@ -1,7 +1,7 @@
 # ADR-076 — Coleta de MAC de ativos com IP manual (NAC)
 
 - **Data:** 2026-12-05
-- **Status:** Proposto
+- **Status:** Aceito (implementação pendente)
 - **Relacionados:** ADR-064 (snapshot), ADR-070 (chave do item de rede), ADR-071, ADR-075
 
 ## Contexto
@@ -11,7 +11,7 @@ opcional nesta etapa, aparece só para itens com IP manual e não bloqueia o Gat
 `docs/execucao/coleta-mac.md`: não há entidade de ativo (o ativo é o texto `InstalacaoItem.ativo`), não há flag de
 "IP manual" e não há noção de interface de rede.
 
-## Proposta
+## Decisão
 
 1. **Quando o campo MAC aparece** — item rastreável (`tem_ativo`) **no escopo de rede** do Chamado
    (`deve_configurar` + equipamento configurável) **cujo tipo tem regra de rede** (`chave_item_rede` no snapshot).
@@ -33,17 +33,14 @@ opcional nesta etapa, aparece só para itens com IP manual e não bloqueia o Gat
 7. **Gate 2** — ausência de MAC não bloqueia.
 8. **Uma interface por ativo** nesta etapa: o MAC é o da interface que recebe o IP configurado.
 
-## Pontos para o Jonas
+## Decisões do Jonas (2026-12-05)
 
-- [CONFIRMAR] Critério de exibição: **(A) tipo com regra de rede** (recomendado: já é explícito e está no snapshot) ou
-  **(B) flag nova "monitorado via NAC"** no tipo? (B) é necessário se AP/switch/FortiGate não devem ter MAC.
-- [CONFIRMAR] Mesmo ativo com **MAC diferente** do já registrado (ex.: placa trocada): aceitar e mostrar o anterior
-  (recomendado) ou exigir confirmação explícita?
-- [CONFIRMAR] Uma interface por ativo nesta etapa (recomendado)? Equipamentos com cabo + Wi-Fi ficam para depois.
-- [CONFIRMAR] Identidade do ativo para "mesmo ativo": o texto **Ativo** (recomendado, é o que a timeline usa) ou o par
-  Ativo + Nº de série?
-- [CONFIRMAR] Documentação: atualizar o REQUIREMENTS do **Project** (numeração RF-05 Execução / RF-11 Rastreabilidade)
-  e alinhar o do repositório a ele (tarefa docs-sync) antes de registrar o MAC?
+- Critério de exibição: **(A) tipo com regra de rede** (`chave_item_rede` no snapshot). AP, switch e
+  FortiGate também mostram o campo.
+- Mesmo ativo com MAC diferente do registrado: **aceita e mostra o anterior**.
+- Identidade do ativo entre Chamados: **código do Ativo**.
+- Uma interface por ativo nesta etapa.
+- Documentação: **sincronizar o repositório com o Project antes** de registrar o MAC (feito em 2026-12-05).
 
 ## Consequências (se aceito como proposto)
 

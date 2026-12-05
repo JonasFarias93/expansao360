@@ -1,6 +1,6 @@
 # Coleta de MAC para ativos configuráveis
 
-Planejamento do Jonas (2026-12-05). Decisão: **ADR-076 (proposto)**.
+Planejamento do Jonas (2026-12-05). Decisão: **ADR-076 (aceito)**.
 Fluxo: Verificar → Documentar → Testar → Aplicar → Validar.
 
 ---
@@ -29,14 +29,33 @@ Fluxo: Verificar → Documentar → Testar → Aplicar → Validar.
   tem entidade de ativo: a identidade é o texto digitado em cada Chamado.
 - A sincronização Project ↔ repositório já estava pendente (tarefa "docs-sync").
 
-## ETAPA 02 — Documentação — em andamento
+## ETAPA 02 — Documentação ✅
 
-- [x] Este relatório e o ADR-076 (proposto).
-- [ ] Decisões do Jonas (ver ADR-076, "Pontos para o Jonas").
-- [ ] REQUIREMENTS (Project): RF-01, RF-05, RF-06, RF-11 — depois das decisões.
-- [ ] ARCHITECTURE: responsabilidades Cadastro / Chamados / Execução / Histórico.
-- [ ] contexto_base (Project): decisão funcional e próximos passos.
-- [ ] CHANGELOG: decisão e ajustes documentais, separados das funcionalidades.
+- [x] Este relatório e o ADR-076 (aceito com as decisões do Jonas).
+- [x] Sincronização Project ↔ repositório (pré-requisito decidido pelo Jonas):
+  - REQUIREMENTS: versão oficial do Project passa a valer também no repositório; resíduos de
+    conversa e RF-05 duplicado removidos; RF-01, RF-02, RF-05, RF-06 e RF-11 atualizados;
+    RF-01 lista divergências abertas entre requisito e código.
+  - ARCHITECTURE: versão do Project atualizada com o código real (`users/`, `historico/`,
+    `redes/` como é hoje, dependências ADR-071/072/075, responsabilidades do MAC) e
+    copiada para o repositório.
+  - contexto_base (só no Project): apps, decisões de rede e MAC, próximos passos.
+- [x] CHANGELOG: seção documental separada das funcionalidades.
+
+### Mapa da numeração antiga do REQUIREMENTS do repositório
+
+| Antigo (repositório) | Agora (oficial) |
+|---|---|
+| RF-03 Separação Setup/Execução | RF-02 (EM_ABERTURA → ABERTO após setup) e RF-04 |
+| RF-04 Execução em Fila | RF-04 Fila Operacional |
+| RF-05 Evidências | RF-07 Evidências |
+| RF-06 Gates | RF-06 Gates |
+| RF-07 Fluxo Direto e Inverso | RF-03 Chamado de Retorno |
+| RF-08 Imutabilidade | RF-08 Finalização |
+| RF-09 Chamado Externo | RF-02 (ticket externo único) |
+| RF-10 Capabilities | RF-10 |
+| RNF-01 Separação arquitetural | ARCHITECTURE §1, §2, §7 |
+| RNF-02/03 Ferramentas | ARCHITECTURE §9 |
 
 ## ETAPAS 03–05 — pendentes
 
