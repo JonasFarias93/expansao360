@@ -81,6 +81,13 @@
 
             {{ formset.management_form }}
 
+            {% if formset.empty_form.aviso_regras %}
+              <div class="rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900 mb-4">
+                <strong>Item de rede:</strong> {{ formset.empty_form.aviso_regras }}
+                Só é possível manter ou limpar a chave atual dos tipos.
+              </div>
+            {% endif %}
+
             {% if formset.non_form_errors %}
               <div class="rounded-xl border border-red-200 bg-red-50 p-4 text-sm text-red-900 mb-4">
                 {{ formset.non_form_errors }}

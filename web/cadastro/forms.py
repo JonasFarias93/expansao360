@@ -308,17 +308,34 @@ class TipoEquipamentoForm(forms.ModelForm):
     Não expomos codigo no form (governança).
     """
 
+    OPCAO_SEM_ITEM_REDE = ("", "— sem item de rede —")
+
+    chave_item_rede = forms.ChoiceField(
+        label="Item de rede (chave)",
+        required=False,
+        help_text="Regra de rede deste tipo, conforme o arquivo de regras (ADR-072).",
+    )
+
     class Meta:
         model = TipoEquipamento
         fields = ["nome", "disponivel", "chave_item_rede"]
         labels = {
             "nome": "Nome",
             "disponivel": "Disponível",
-            "chave_item_rede": "Item de rede (chave)",
         }
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # ADR-072: as opções vêm do arquivo de regras de rede (cadastro → redes, só tipos/categorias).
+        from redes.services.regras_rede import opcoes_chave_item_rede
+
+        opcoes, self.aviso_regras = opcoes_chave_item_rede()
+        atual = (self.instance.chave_item_rede or "").strip().upper() if self.instance.pk else ""
+        if atual and atual not in {chave for chave, _ in opcoes}:
+            opcoes = [*opcoes, (atual, f"{atual} (não está nas regras)")]
+        self.fields["chave_item_rede"].choices = [self.OPCAO_SEM_ITEM_REDE, *opcoes]
+        if atual:
+            self.initial.setdefault("chave_item_rede", atual)
         apply_tailwind_styles(self)
 
 

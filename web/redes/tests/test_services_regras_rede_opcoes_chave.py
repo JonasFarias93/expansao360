@@ -4,15 +4,10 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 from django.test import override_settings
 
 EXEMPLO = str(
     Path(__file__).resolve().parents[1] / "regras" / "regras-rede.example.json"
-)
-
-pytestmark = pytest.mark.xfail(
-    strict=True, reason="ADR-072: opções de chave ainda não existem"
 )
 
 

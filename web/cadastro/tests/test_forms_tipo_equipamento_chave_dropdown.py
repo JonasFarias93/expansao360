@@ -7,7 +7,6 @@ from __future__ import annotations
 
 from pathlib import Path
 
-import pytest
 from django import forms
 from django.contrib.auth import get_user_model
 from django.test import TestCase, override_settings
@@ -23,7 +22,6 @@ EXEMPLO = str(
     / "regras"
     / "regras-rede.example.json"
 )
-PENDENTE = pytest.mark.xfail(strict=True, reason="ADR-072: campo ainda é texto livre")
 
 
 def _opcoes(form) -> list[tuple[str, str]]:
@@ -35,7 +33,6 @@ class TestDropdownChave(TestCase):
     def setUp(self) -> None:
         self.categoria = Categoria.objects.create(nome="Categoria Teste")
 
-    @PENDENTE
     def test_quando_montar_form_entao_campo_e_dropdown_com_vazio_primeiro(self) -> None:
         form = TipoEquipamentoForm()
 
@@ -44,7 +41,6 @@ class TestDropdownChave(TestCase):
         self.assertFalse(form.fields["chave_item_rede"].required)
         self.assertEqual(form.fields["chave_item_rede"].label, "Item de rede (chave)")
 
-    @PENDENTE
     def test_quando_montar_form_entao_opcoes_vem_do_arquivo_de_regras(self) -> None:
         form = TipoEquipamentoForm()
 
@@ -67,7 +63,6 @@ class TestDropdownChave(TestCase):
         self.assertTrue(form.is_valid(), form.errors)
         self.assertEqual(form.save().chave_item_rede, "EST")
 
-    @PENDENTE
     def test_quando_chave_fora_da_lista_entao_recusa(self) -> None:
         form = TipoEquipamentoForm(
             data={"nome": "Estação", "disponivel": "on", "chave_item_rede": "ESTACAO"}
@@ -77,7 +72,6 @@ class TestDropdownChave(TestCase):
         self.assertFalse(form.is_valid())
         self.assertIn("chave_item_rede", form.errors)
 
-    @PENDENTE
     def test_quando_tipo_tem_chave_que_saiu_das_regras_entao_mantem_como_opcao_marcada(
         self,
     ) -> None:
@@ -107,7 +101,6 @@ class TestDropdownChave(TestCase):
 
 @override_settings(REDES_REGRAS_ARQUIVO="")
 class TestDropdownSemArquivoDeRegras(TestCase):
-    @PENDENTE
     def test_quando_sem_arquivo_entao_so_vazio_e_valor_atual_e_avisa(self) -> None:
         categoria = Categoria.objects.create(nome="Categoria Teste")
         tipo = TipoEquipamento.objects.create(
@@ -137,7 +130,6 @@ class TestTelaCategoriaDropdown(TestCase):
         )
         self.url = reverse("registry:categoria_update", args=[self.categoria.pk])
 
-    @PENDENTE
     def test_quando_abrir_tela_entao_linhas_e_linha_nova_tem_dropdown(self) -> None:
         resp = self.client.get(self.url)
         prefixo = resp.context["formset"].prefix
@@ -148,7 +140,6 @@ class TestTelaCategoriaDropdown(TestCase):
         )
         self.assertContains(resp, "EST — Estação Exemplo")
 
-    @PENDENTE
     @override_settings(REDES_REGRAS_ARQUIVO="")
     def test_quando_sem_arquivo_de_regras_entao_tela_avisa(self) -> None:
         resp = self.client.get(self.url)

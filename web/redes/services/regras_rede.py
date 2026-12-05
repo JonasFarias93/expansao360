@@ -62,6 +62,15 @@ class ConjuntoRegras:
     def vazio(self) -> bool:
         return not self.regras_por_item and not self.redes_base
 
+    def opcoes_chave(self) -> list[tuple[str, str]]:
+        """Uma opção por chave (ADR-072): `(CHAVE, "CHAVE — item(ns) da planilha")`, em ordem de chave."""
+        itens: dict[str, list[str]] = {}
+        for regra in sorted(self.regras_por_item.values(), key=lambda r: (r.chave, r.item)):
+            nomes = itens.setdefault(regra.chave, [])
+            if regra.item not in nomes:
+                nomes.append(regra.item)
+        return [(chave, f"{chave} — {' / '.join(nomes)}") for chave, nomes in sorted(itens.items())]
+
     def regra(self, item_id: str) -> RegraEndereco | None:
         return self.regras_por_item.get(item_id)
 
@@ -143,17 +152,49 @@ def _codigo_historico(valor: str | int | None) -> int | None:
 # --------------------------------------------------------------------------
 
 
-def carregar_regras_configuradas() -> ConjuntoRegras:
-    """Carrega o arquivo apontado por `settings.REDES_REGRAS_ARQUIVO`; sem a variável, conjunto vazio."""
+def _arquivo_configurado() -> Path | None:
     from django.conf import settings
 
     caminho = getattr(settings, "REDES_REGRAS_ARQUIVO", None)
     if not caminho:
-        return ConjuntoRegras()
+        return None
     arquivo = Path(caminho)
     if not arquivo.is_absolute():
         arquivo = Path(settings.REPO_DIR) / arquivo
+    return arquivo
+
+
+def carregar_regras_configuradas() -> ConjuntoRegras:
+    """Carrega o arquivo apontado por `settings.REDES_REGRAS_ARQUIVO`; sem a variável, conjunto vazio."""
+    arquivo = _arquivo_configurado()
+    if arquivo is None:
+        return ConjuntoRegras()
     return carregar_regras(arquivo)
+
+
+_CACHE_OPCOES: dict[tuple[str, float], list[tuple[str, str]]] = {}
+
+
+def opcoes_chave_item_rede() -> tuple[list[tuple[str, str]], str | None]:
+    """
+    Opções de chave para o cadastro de tipos (ADR-072) e um aviso quando as regras
+    não estão disponíveis. Cache pela data de modificação do arquivo.
+    """
+    arquivo = _arquivo_configurado()
+    if arquivo is None:
+        return [], "Regras de rede não configuradas (REDES_REGRAS_ARQUIVO vazio no .env)."
+    try:
+        chave_cache = (str(arquivo), arquivo.stat().st_mtime)
+    except OSError:
+        return [], f"Arquivo de regras de rede não encontrado: {arquivo} (REDES_REGRAS_ARQUIVO)."
+    if chave_cache not in _CACHE_OPCOES:
+        try:
+            opcoes = carregar_regras(arquivo).opcoes_chave()
+        except RegrasRedeInvalidas as exc:
+            return [], str(exc)
+        _CACHE_OPCOES.clear()
+        _CACHE_OPCOES[chave_cache] = opcoes
+    return list(_CACHE_OPCOES[chave_cache]), None
 
 
 def carregar_regras(arquivo: Path | str) -> ConjuntoRegras:

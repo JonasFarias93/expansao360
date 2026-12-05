@@ -165,7 +165,7 @@ class TipoEquipamento(models.Model):
     codigo = models.CharField(max_length=50, blank=True)
     nome = models.CharField(max_length=80)
     disponivel = models.BooleanField(default=True)
-    # ADR-070: item de rede deste tipo (texto; cadastro não importa redes). Vazio = sem regra.
+    # ADR-070/072: item de rede deste tipo (texto no banco; no form, dropdown das regras). Vazio = sem regra.
     chave_item_rede = models.CharField(
         max_length=40,
         blank=True,
