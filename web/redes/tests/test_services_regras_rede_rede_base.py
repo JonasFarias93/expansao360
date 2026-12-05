@@ -50,3 +50,43 @@ def test_quando_codigo_invalido_entao_none(regras, codigo) -> None:
 
 def test_quando_bandeira_desconhecida_entao_none(regras) -> None:
     assert regras.rede_base("OUTRA", 10) is None
+
+
+# ------------------- contexto da loja a partir do cadastro -------------------
+# O consumidor (ex.: chamados) passa os valores da Loja: perfil, bandeira (logomarca)
+# e Cód. Histórico (hist, texto no cadastro). `redes` não importa `cadastro`.
+
+
+def test_quando_dados_da_loja_validos_entao_monta_contexto(regras) -> None:
+    contexto = regras.contexto_loja(
+        perfil="SEGMENTADO", bandeira="BANDEIRA_A", codigo_historico="457"
+    )
+
+    assert contexto.perfil == "SEGMENTADO"
+    assert contexto.rede_base == "10.102.57.0"
+
+
+def test_quando_hist_vem_como_texto_com_espacos_entao_converte(regras) -> None:
+    contexto = regras.contexto_loja(
+        perfil="SEGMENTADO", bandeira="bandeira_a", codigo_historico=" 1 "
+    )
+
+    assert contexto.rede_base == "10.100.1.0"
+
+
+@pytest.mark.parametrize("codigo_historico", ["", "abc", "12a", None, "0"])
+def test_quando_hist_invalido_entao_rede_base_vazia(regras, codigo_historico) -> None:
+    contexto = regras.contexto_loja(
+        perfil="SEGMENTADO", bandeira="BANDEIRA_A", codigo_historico=codigo_historico
+    )
+
+    assert contexto.rede_base == ""
+
+
+def test_quando_perfil_nao_definido_entao_contexto_sem_perfil(regras) -> None:
+    contexto = regras.contexto_loja(
+        perfil="", bandeira="BANDEIRA_A", codigo_historico="1"
+    )
+
+    assert contexto.perfil is None
+    assert contexto.rede_base == "10.100.1.0"

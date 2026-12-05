@@ -18,6 +18,7 @@ from typing import Any
 
 from redes.services.validacao_rede import (
     MARCADOR_NUMERO_HOSTNAME,
+    ContextoLoja,
     OrigemRegra,
     PoliticaIp,
     RegraEndereco,
@@ -81,6 +82,20 @@ class ConjuntoRegras:
                 return regra
         return None
 
+    def contexto_loja(
+        self, *, perfil: str | None, bandeira: str, codigo_historico: str | int | None
+    ) -> ContextoLoja:
+        """
+        Contexto de validação a partir dos dados do cadastro da Loja
+        (perfil de rede, `logomarca` como bandeira, `hist` como Cód. Histórico).
+        `hist` inválido ou bandeira sem regra → rede base vazia (validação: REDE_BASE_NAO_DEFINIDA).
+        """
+        codigo = _codigo_historico(codigo_historico)
+        rede = self.rede_base(bandeira, codigo) if codigo is not None else None
+        return ContextoLoja(
+            perfil=(perfil or "").strip().upper() or None, rede_base=rede or ""
+        )
+
     def rede_base(self, bandeira: str, codigo: int | None) -> str | None:
         """
         Rede /24 da loja: `octeto1.(octeto2_inicial + (código-1)//bloco).(código % bloco).0`.
@@ -96,6 +111,19 @@ class ConjuntoRegras:
             return None
         octeto3 = codigo % regra.codigos_por_bloco
         return f"{regra.octeto1}.{octeto2}.{octeto3}.0"
+
+
+def _codigo_historico(valor: str | int | None) -> int | None:
+    """`Loja.hist` é texto no cadastro: aceita só dígitos (com espaços nas pontas)."""
+    if isinstance(valor, bool):
+        return None
+    if isinstance(valor, int):
+        return valor if valor >= 1 else None
+    texto = (valor or "").strip()
+    if not texto.isdigit():
+        return None
+    codigo = int(texto)
+    return codigo if codigo >= 1 else None
 
 
 # --------------------------------------------------------------------------
