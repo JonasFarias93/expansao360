@@ -126,6 +126,29 @@
                   {% if chamado.finalizado_em %}disabled{% endif %}
                 />
               </div>
+              {% if item.coleta_mac %}
+                {# ADR-076: MAC só para itens com IP manual (monitorados via NAC). Opcional. #}
+                <div>
+                  <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">
+                    MAC <span class="normal-case font-normal text-gray-400">(opcional)</span>
+                  </label>
+                  <input
+                    name="mac_{{ item.id }}"
+                    value="{{ item.mac }}"
+                    class="w-full border rounded px-3 py-2 text-sm font-mono uppercase"
+                    placeholder="AA:BB:CC:DD:EE:FF"
+                    autocomplete="off"
+                    {% if chamado.finalizado_em %}disabled{% endif %}
+                  />
+                  {% if item.mac_anterior and item.mac_anterior.mac != item.mac %}
+                    <p class="mt-1 text-xs text-slate-600" data-mac-anterior="{{ item.mac_anterior.mac }}">
+                      MAC já registrado para este ativo: <span class="font-mono font-semibold">{{ item.mac_anterior.mac }}</span>
+                      (Chamado {{ item.mac_anterior.chamado.protocolo }}).
+                      {% if item.mac %}O MAC informado é diferente.{% endif %}
+                    </p>
+                  {% endif %}
+                </div>
+              {% endif %}
             </div>
           {% else %}
             <div class="mt-3 flex items-center gap-2 border-b pb-3 mb-3">

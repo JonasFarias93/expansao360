@@ -59,6 +59,7 @@ from chamados.services.configuracao_rede_setup import (
     segmentacao_efetiva,
     segmentacao_escolhivel,
 )
+from chamados.services.mac_ativo import item_coleta_mac, preparar_dados_ativo
 from chamados.services.validacao_rede_abertura import (
     ResultadoGateRede,
     validar_rede_abertura,
@@ -482,6 +483,9 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
             return _promover_ou_bloquear(request, chamado, erros, "execucao:chamado_setup")
 
         # MODO OPERACIONAL (ABERTO+)
+        # ADR-076: Ativo/Série/MAC pelo serviço único; com erro, nada é gravado.
+        erros_ativo: list[str] = []
+        alteracoes: list[tuple] = []
         for item in itens:
             update_fields: list[str] = []
             deve_configurar = request.POST.get(f"deve_configurar_{item.id}") == "on"
@@ -496,13 +500,29 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
             update_fields += ["deve_configurar", "ip"]
 
             if item.tem_ativo:
-                item.ativo = (request.POST.get(f"ativo_{item.id}") or "").strip()
-                item.numero_serie = (request.POST.get(f"serie_{item.id}") or "").strip()
+                chave_mac = f"mac_{item.id}"
+                mac_enviado = request.POST.get(chave_mac) if chave_mac in request.POST else None
+                erros_ativo += preparar_dados_ativo(
+                    item,
+                    ativo=request.POST.get(f"ativo_{item.id}") or "",
+                    serie=request.POST.get(f"serie_{item.id}") or "",
+                    mac=mac_enviado,
+                )
                 update_fields += ["ativo", "numero_serie"]
+                if mac_enviado is not None and item_coleta_mac(item):
+                    update_fields.append("mac")
             else:
                 item.confirmado = request.POST.get(f"confirmado_{item.id}") == "on"
                 update_fields += ["confirmado"]
 
+            alteracoes.append((item, update_fields))
+
+        if erros_ativo:
+            for msg in erros_ativo:
+                messages.error(request, msg)
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+
+        for item, update_fields in alteracoes:
             item.save(update_fields=update_fields)
 
         if chamado.status == Chamado.Status.ABERTO:

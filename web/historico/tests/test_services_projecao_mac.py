@@ -2,16 +2,13 @@
 
 from __future__ import annotations
 
-import pytest
-from django.utils import timezone
-
 from cadastro.models import Equipamento
 from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import ChamadoBaseTestCase
+from django.utils import timezone
+
 from historico.models import HistoricoAtivoTimeline
 from historico.services.projecao import gerar_historico_execucao
-
-PENDENTE = pytest.mark.xfail(strict=True, reason="ADR-076 ainda não aplicado")
 
 
 class TestProjecaoMac(ChamadoBaseTestCase):
@@ -38,17 +35,13 @@ class TestProjecaoMac(ChamadoBaseTestCase):
             ativo="ATV-1",
             numero_serie="SN-1",
         )
-        InstalacaoItem.objects.filter(pk=self.item.pk).update(
-            mac="AA:BB:CC:DD:EE:FF"
-        ) if hasattr(InstalacaoItem, "mac") else None
+        InstalacaoItem.objects.filter(pk=self.item.pk).update(mac="AA:BB:CC:DD:EE:FF")
 
-    @PENDENTE
     def test_quando_gerar_historico_entao_item_leva_o_mac(self) -> None:
         h = gerar_historico_execucao(self.chamado)
 
         self.assertEqual(h.itens_snapshot[0]["mac"], "AA:BB:CC:DD:EE:FF")
 
-    @PENDENTE
     def test_quando_gerar_timeline_entao_ativo_leva_o_mac(self) -> None:
         gerar_historico_execucao(self.chamado)
 

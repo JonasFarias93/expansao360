@@ -4,7 +4,6 @@ ADR-076 — Coleta de MAC na execução: tela e gravação (os dois caminhos usa
 
 from __future__ import annotations
 
-import pytest
 from django.urls import reverse
 
 from cadastro.models import Equipamento
@@ -14,8 +13,6 @@ from execucao.services.execution_session import (
     create_active_session,
     get_active_session,
 )
-
-PENDENTE = pytest.mark.xfail(strict=True, reason="ADR-076 ainda não aplicado")
 
 
 class ExecucaoMacBase(WebAuthBaseTestCase):
@@ -71,7 +68,6 @@ class ExecucaoMacBase(WebAuthBaseTestCase):
 
 
 class TestTelaExecucaoMac(ExecucaoMacBase):
-    @PENDENTE
     def test_quando_item_tem_ip_manual_entao_mostra_campo_mac(self) -> None:
         resp = self.client.get(
             reverse("execucao:chamado_detalhe", args=[self.chamado.id])
@@ -80,7 +76,6 @@ class TestTelaExecucaoMac(ExecucaoMacBase):
         self.assertContains(resp, f'name="mac_{self.pdv.id}"')
         self.assertNotContains(resp, f'name="mac_{self.tela.id}"')
 
-    @PENDENTE
     def test_quando_ativo_tem_mac_registrado_entao_mostra_o_anterior(self) -> None:
         antigo = self._chamado()
         self._item(
@@ -98,7 +93,6 @@ class TestTelaExecucaoMac(ExecucaoMacBase):
 
 
 class TestSalvarExecucaoMac(ExecucaoMacBase):
-    @PENDENTE
     def test_quando_salva_mac_entao_grava_normalizado_e_encerra_sessao(self) -> None:
         resp = self._salvar(
             {
@@ -122,7 +116,6 @@ class TestSalvarExecucaoMac(ExecucaoMacBase):
         self.pdv.refresh_from_db()
         self.assertEqual(self.pdv.ativo, "ATV-1")
 
-    @PENDENTE
     def test_quando_mac_de_outro_ativo_entao_recusa_tudo_e_mantem_sessao(self) -> None:
         outro = self._chamado()
         self._item(
@@ -145,7 +138,6 @@ class TestSalvarExecucaoMac(ExecucaoMacBase):
         self.assertEqual((self.pdv.ativo, self.pdv.mac), ("", ""))  # nada gravado
         self.assertIsNotNone(get_active_session(chamado=self.chamado))
 
-    @PENDENTE
     def test_quando_mac_invalido_entao_recusa(self) -> None:
         resp = self._salvar(
             {f"ativo_{self.pdv.id}": "ATV-1", f"mac_{self.pdv.id}": "xyz"}
@@ -174,7 +166,6 @@ class TestAtualizarItensOperacionalMac(ExecucaoMacBase):
         super().setUp()
         self.url = reverse("execucao:chamado_atualizar_itens", args=[self.chamado.id])
 
-    @PENDENTE
     def test_quando_salva_mac_entao_grava(self) -> None:
         self.client.post(
             self.url,
@@ -189,7 +180,6 @@ class TestAtualizarItensOperacionalMac(ExecucaoMacBase):
         self.pdv.refresh_from_db()
         self.assertEqual(self.pdv.mac, "AA:BB:CC:DD:EE:FF")
 
-    @PENDENTE
     def test_quando_mac_de_outro_ativo_entao_nao_grava_e_avisa(self) -> None:
         outro = self._chamado()
         self._item(

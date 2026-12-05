@@ -4,15 +4,9 @@ ADR-076 — Coleta de MAC de ativos com IP manual (NAC): regras de domínio em `
 
 from __future__ import annotations
 
-import pytest
-
 from cadastro.models import Equipamento
 from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import ChamadoBaseTestCase
-
-PENDENTE = pytest.mark.xfail(
-    strict=True, reason="ADR-076: serviço de MAC ainda não existe"
-)
 
 
 def _svc():
@@ -60,7 +54,6 @@ class MacBase(ChamadoBaseTestCase):
 
 
 class TestNormalizarMac(MacBase):
-    @PENDENTE
     def test_quando_formatos_validos_entao_normaliza_para_dois_pontos_maiusculo(
         self,
     ) -> None:
@@ -75,12 +68,10 @@ class TestNormalizarMac(MacBase):
                 _svc().normalizar_mac(entrada), "AA:BB:CC:DD:EE:FF", entrada
             )
 
-    @PENDENTE
     def test_quando_vazio_entao_vazio(self) -> None:
         self.assertEqual(_svc().normalizar_mac(""), "")
         self.assertEqual(_svc().normalizar_mac(None), "")
 
-    @PENDENTE
     def test_quando_invalido_entao_erro(self) -> None:
         for entrada in (
             "AA:BB:CC:DD:EE",
@@ -93,11 +84,9 @@ class TestNormalizarMac(MacBase):
 
 
 class TestQuandoColetaMac(MacBase):
-    @PENDENTE
     def test_quando_rastreavel_configurado_com_regra_de_rede_entao_coleta(self) -> None:
         self.assertTrue(_svc().item_coleta_mac(self._item()))
 
-    @PENDENTE
     def test_quando_sem_regra_de_rede_ou_sem_configuracao_ou_contavel_entao_nao_coleta(
         self,
     ) -> None:
@@ -111,7 +100,6 @@ class TestQuandoColetaMac(MacBase):
 
 
 class TestMacRegistrado(MacBase):
-    @PENDENTE
     def test_quando_mesmo_ativo_em_outro_chamado_entao_retorna_o_mais_recente(
         self,
     ) -> None:
@@ -124,7 +112,6 @@ class TestMacRegistrado(MacBase):
         self.assertEqual(anterior.pk, recente.pk)
         self.assertEqual(anterior.mac, "AA:AA:AA:AA:AA:02")
 
-    @PENDENTE
     def test_quando_ativo_sem_mac_anterior_entao_none(self) -> None:
         self._item(ativo="ATV-1")
         self.assertIsNone(_svc().mac_registrado(self._item(ativo="ATV-1")))
@@ -132,7 +119,6 @@ class TestMacRegistrado(MacBase):
 
 
 class TestPrepararDadosAtivo(MacBase):
-    @PENDENTE
     def test_quando_informa_mac_valido_entao_grava_normalizado(self) -> None:
         item = self._item()
 
@@ -146,21 +132,18 @@ class TestPrepararDadosAtivo(MacBase):
             ("ATV-1", "SN-1", "AA:BB:CC:DD:EE:FF"),
         )
 
-    @PENDENTE
     def test_quando_mac_em_branco_entao_aceita(self) -> None:
         item = self._item(ativo="ATV-1")
 
         self.assertEqual(_svc().preparar_dados_ativo(item, mac=""), [])
         self.assertEqual(item.mac, "")
 
-    @PENDENTE
     def test_quando_mac_invalido_entao_erro(self) -> None:
         erros = _svc().preparar_dados_ativo(self._item(ativo="ATV-1"), mac="xyz")
 
         self.assertEqual(len(erros), 1)
         self.assertIn("MAC", erros[0])
 
-    @PENDENTE
     def test_quando_mac_sem_ativo_entao_erro(self) -> None:
         erros = _svc().preparar_dados_ativo(
             self._item(), ativo="", mac="AA:BB:CC:DD:EE:FF"
@@ -169,7 +152,6 @@ class TestPrepararDadosAtivo(MacBase):
         self.assertTrue(erros)
         self.assertIn("Ativo", erros[0])
 
-    @PENDENTE
     def test_quando_mac_ja_e_de_outro_ativo_entao_recusa_citando_ativo_e_chamado(
         self,
     ) -> None:
@@ -182,7 +164,6 @@ class TestPrepararDadosAtivo(MacBase):
         self.assertIn("ATV-OUTRO", erros[0])
         self.assertIn(outro.chamado.protocolo, erros[0])
 
-    @PENDENTE
     def test_quando_mesmo_ativo_com_mac_diferente_do_anterior_entao_aceita(
         self,
     ) -> None:
@@ -196,7 +177,6 @@ class TestPrepararDadosAtivo(MacBase):
         self.assertEqual(erros, [])
         self.assertEqual(item.mac, "AA:AA:AA:AA:AA:02")
 
-    @PENDENTE
     def test_quando_mesmo_mac_do_mesmo_ativo_em_outro_chamado_entao_aceita(
         self,
     ) -> None:
@@ -209,7 +189,6 @@ class TestPrepararDadosAtivo(MacBase):
             [],
         )
 
-    @PENDENTE
     def test_quando_item_nao_coleta_mac_entao_ignora_o_mac(self) -> None:
         item = self._item(chave="")
 
@@ -218,7 +197,6 @@ class TestPrepararDadosAtivo(MacBase):
         self.assertEqual(erros, [])
         self.assertEqual(item.mac, "")
 
-    @PENDENTE
     def test_quando_nao_envia_mac_entao_mantem_o_atual(self) -> None:
         item = self._item(ativo="ATV-1", mac="AA:BB:CC:DD:EE:FF")
 
