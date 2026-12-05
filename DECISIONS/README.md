@@ -70,6 +70,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-043 | Validação e normalização de Contabilidade/NF | 2026-02-09 | Aceito |
 | ADR-044 | Recalcular status automaticamente no Salvar | 2026-02-09 | Aceito |
 | ADR-045 | Introdução do status EM_CONFIGURACAO | 2026-02-10 | Aceito |
+| ADR-076 | Coleta de MAC de ativos com IP manual (NAC) | 2026-12-05 | Proposto |
 
 ---
 
