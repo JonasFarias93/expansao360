@@ -6,18 +6,12 @@ Bloco A: T-A7.
 """
 from __future__ import annotations
 
-import pytest
 from cadastro.models import Equipamento, ItemKit, TipoEquipamento
 from chamados.models import Chamado
 from chamados.tests._base import ChamadoBaseTestCase
 from django.utils import timezone
 from historico.models import HistoricoAtivoTimeline
 from historico.services.projecao import gerar_historico_execucao
-
-pytestmark = pytest.mark.xfail(
-    strict=True,
-    reason="ADR-064 pendente — Etapa 04 (A-S6) da edição de Equipamentos",
-)
 
 
 class TestProjecaoUsaSnapshot(ChamadoBaseTestCase):

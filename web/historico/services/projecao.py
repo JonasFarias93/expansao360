@@ -10,12 +10,12 @@ def gerar_historico_execucao(chamado: Chamado, finalizado_por=None) -> Historico
     Gera snapshot imutável consolidado de um Chamado.
     Idempotente: atualiza se já existir.
     """
-    itens = list(chamado.itens.select_related("equipamento").all())
+    itens = list(chamado.itens.all())
 
     itens_snapshot = [
         {
             "id": item.id,
-            "equipamento": item.equipamento.nome,
+            "equipamento": item.equipamento_nome,
             "tipo": item.tipo,
             "quantidade": item.quantidade,
             "tem_ativo": item.tem_ativo,
@@ -101,7 +101,7 @@ def _gerar_timeline_ativos(chamado: Chamado, itens: list) -> None:
                 "loja_codigo": chamado.loja.codigo,
                 "loja_nome": chamado.loja.nome,
                 "protocolo": chamado.protocolo,
-                "equipamento_nome": item.equipamento.nome,
+                "equipamento_nome": item.equipamento_nome,
                 "tipo_equipamento": item.tipo,
                 "ocorrido_em": ocorrido_em,
             },
