@@ -1,7 +1,7 @@
 # ADR-055 — Integração entre Cadastro e Redes via RegraRedeEquipamento (FK opcional)
 
 **Data:** 2026-02-04  
-**Status:** Proposto
+**Status:** Substituído pelo ADR-070 (2026-12-05) — vínculo por chave de texto, sem FK
 
 ## Decisão
 Permitir que `TipoEquipamento` (Registry) referencie opcionalmente uma regra de rede (`RegraRedeEquipamento`)

@@ -130,13 +130,14 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-052 | Regraredeequipamento por perfil e unicidade.md | 2026-02-04 | Aceito |
 | ADR-053 | Ippolicy como estrategia de atribuicao-ip.md | 2026-02-04 | Aceito |
 | ADR-054 | Iindice instancia equipamento na execucao.md | 2026-02-04 | Aceito |
-| ADR-055 | Integracao tipoequipamento com regrarreequipamento.md | 2026-02-04 | Proposto |
+| ADR-055 | Integracao tipoequipamento com regrarreequipamento.md | 2026-02-04 | Substituído (ADR-070) |
 | ADR-056 | Evolucao enforcement validacao-ip-bloqueante.md | 2026-02-04 | Proposto |
 | ADR-057 | Grupo de Rede como contrato estruturado do domínio Redes | 2026-02-04 | Aceito |
 | ADR-066 | Resultado estruturado da validação de rede (IP, Máscara, Gateway) | 2026-12-04 | Aceito |
 | ADR-067 | Regras de rede como dados, com origem rastreável na planilha | 2026-12-04 | Proposto |
 | ADR-068 | Regras de rede reais fora do repositório (arquivo local, padrão .env) | 2026-12-04 | Aceito |
 | ADR-069 | Perfil de rede da Loja: preenchido à mão e transitório | 2026-12-05 | Aceito |
+| ADR-070 | Vínculo TipoEquipamento → item de rede por chave (com instância) | 2026-12-05 | Aceito |
 ---
 
 # 📌 Observações

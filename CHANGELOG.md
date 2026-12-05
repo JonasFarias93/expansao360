@@ -17,6 +17,7 @@ O versionamento segue o padrão **SemVer**.
 * Ainda não consumido por nenhum fluxo; regras chegam como dados
 * Regras reais carregadas de arquivo local fora do Git (`REDES_REGRAS_ARQUIVO`, padrão `.env` — ADR-068);
   exemplo fictício versionado; rede base da loja calculada por bandeira + código; regras com pendência
+* `TipoEquipamento.chave_item_rede`: o tipo de equipamento aponta o item de rede (editável na tela da categoria e no admin); regras ganham `chave` e instância por linha, inclusive para itens fixos com várias unidades (ADR-070)
 * `Loja.perfil_rede` (Não definido / Não segmentada / Segmentada), marcado à mão no cadastro e no admin; preservado na importação de lojas (ADR-069)
 * Contexto da loja montado a partir dos dados do cadastro (`logomarca` como bandeira, `hist` como código)
 * Hostname como quarto campo validado: padrão único sigla + número (2 dígitos), com `{nn}` para itens numerados

@@ -76,8 +76,10 @@ Dígito **omitido** (ex. `.1` vs `.17`) é `DIVERGENTE`, não aviso: costuma ser
 
 - `redes.services.regras_rede.carregar_regras_configuradas()` lê o arquivo apontado por `REDES_REGRAS_ARQUIVO`
   (`.env`); sem a variável devolve um conjunto vazio.
-- `ConjuntoRegras.regra_para(item, perfil, numero_logico)` → a linha do item que cobre a instância
-  (um item pode ter várias linhas SEQUENCIAIS com `numero_logico_inicial` diferente); `None` se nenhuma cobre.
+- `ConjuntoRegras.regra_para(chave, perfil, numero_logico)` → a linha da chave (item de rede, ADR-070) que cobre
+  a instância. Linhas fixas cobrem uma instância cada; SEQUENCIAIS cobrem um intervalo. Sem número: fixo usa a
+  instância 1; numerado devolve a primeira linha (validação acusa `NUMERO_LOGICO_AUSENTE`). `None` se nenhuma cobre.
+- A chave vem de `cadastro.TipoEquipamento.chave_item_rede` (texto; vazio = sem regra).
 - `ConjuntoRegras.regra(item_id)` → `RegraEndereco` (máscara/gateway herdados do grupo, sobrescrevíveis no item;
   origem `planilha (versão)/Endereçamento/ID`).
 - `ConjuntoRegras.rede_base(bandeira, codigo)` → rede /24 da loja, para `ContextoLoja.rede_base`.
