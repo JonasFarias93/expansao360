@@ -96,58 +96,7 @@
 
             <div id="tipos-container" class="space-y-3">
               {% for f in formset %}
-                <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 tipo-row">
-                  {{ f.id }}
-
-                  {% if f.non_field_errors %}
-                    <div class="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
-                      {{ f.non_field_errors }}
-                    </div>
-                  {% endif %}
-
-                  <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                    <div class="md:col-span-5">
-                      {% include "components/_field.html" with label=f.nome.label content=f.nome hint=f.nome.help_text only %}
-                      {% if f.nome.errors %}
-                        <div class="mt-1 text-sm text-red-700">{{ f.nome.errors }}</div>
-                      {% endif %}
-                    </div>
-
-                    <div class="md:col-span-3">
-                      {% include "components/_field.html" with label=f.chave_item_rede.label content=f.chave_item_rede hint=f.chave_item_rede.help_text only %}
-                      {% if f.chave_item_rede.errors %}
-                        <div class="mt-1 text-sm text-red-700">{{ f.chave_item_rede.errors }}</div>
-                      {% endif %}
-                    </div>
-
-                    <div class="md:col-span-2">
-                      <label class="block text-sm font-medium text-slate-700 mb-1">
-                        {{ f.disponivel.label }}
-                      </label>
-                      <div class="mt-2">
-                        {{ f.disponivel }}
-                      </div>
-                      {% if f.disponivel.errors %}
-                        <div class="mt-1 text-sm text-red-700">{{ f.disponivel.errors }}</div>
-                      {% endif %}
-                    </div>
-
-                    <div class="md:col-span-2">
-                      {% if formset.can_delete %}
-                        <label class="block text-sm font-medium text-slate-700">
-                          Remover
-                          <span class="text-xs text-slate-500">(apaga se não estiver em uso)</span>
-                        </label>
-                        <div class="mt-2">
-                          {{ f.DELETE }}
-                        </div>
-                        {% if f.DELETE.errors %}
-                          <div class="mt-1 text-sm text-red-700">{{ f.DELETE.errors }}</div>
-                        {% endif %}
-                      {% endif %}
-                    </div>
-                  </div>
-                </div>
+                {% include "cadastro/_tipo_linha.html" with f=f can_delete=formset.can_delete %}
               {% endfor %}
             </div>
 
@@ -159,44 +108,7 @@
 
             {# Template para novas linhas (usado pelo JS) #}
             <template id="tipo-empty-form-template">
-              <div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 tipo-row">
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
-                  <div class="md:col-span-5">
-                    {{ formset.empty_form.nome.label_tag }}
-                    <div class="mt-1">
-                      {{ formset.empty_form.nome }}
-                    </div>
-                  </div>
-
-                  <div class="md:col-span-3">
-                    {{ formset.empty_form.chave_item_rede.label_tag }}
-                    <div class="mt-1">
-                      {{ formset.empty_form.chave_item_rede }}
-                    </div>
-                  </div>
-
-                  <div class="md:col-span-2">
-                    {{ formset.empty_form.disponivel.label_tag }}
-                    <div class="mt-2">
-                      {{ formset.empty_form.disponivel }}
-                    </div>
-                  </div>
-
-                  <div class="md:col-span-2">
-                    {% if formset.can_delete %}
-                      <label class="block text-sm font-medium text-slate-700">
-                        Remover
-                        <span class="text-xs text-slate-500">(apaga se não estiver em uso)</span>
-                      </label>
-                      <div class="mt-2">
-                        {{ formset.empty_form.DELETE }}
-                      </div>
-                    {% endif %}
-                  </div>
-
-                  {{ formset.empty_form.id }}
-                </div>
-              </div>
+              {% include "cadastro/_tipo_linha.html" with f=formset.empty_form can_delete=formset.can_delete %}
             </template>
           </div>
 

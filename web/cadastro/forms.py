@@ -320,7 +320,6 @@ class TipoEquipamentoForm(forms.ModelForm):
     chave_item_rede = forms.ChoiceField(
         label="Item de rede (chave)",
         required=False,
-        help_text="Regra de rede deste tipo, conforme o arquivo de regras (ADR-072).",
     )
 
     class Meta:
@@ -344,12 +343,23 @@ class TipoEquipamentoForm(forms.ModelForm):
         if atual:
             self.initial.setdefault("chave_item_rede", atual)
         apply_tailwind_styles(self)
+        # mesma altura do input de texto (42px), para a linha do formset ficar nivelada
+        self.fields["chave_item_rede"].widget.attrs["class"] += " h-[42px]"
+
+
+class BaseTipoEquipamentoFormSet(forms.BaseInlineFormSet):
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        # o checkbox "Remover" é criado aqui, depois do estilo do form: aplica o mesmo do "Disponível"
+        if "DELETE" in form.fields:
+            form.fields["DELETE"].widget.attrs["class"] = BASE_CHECKBOX_CSS
 
 
 TipoEquipamentoFormSet = inlineformset_factory(
     parent_model=Categoria,
     model=TipoEquipamento,
     form=TipoEquipamentoForm,
+    formset=BaseTipoEquipamentoFormSet,
     fields=["nome", "chave_item_rede", "disponivel"],
     extra=0,
     can_delete=True,

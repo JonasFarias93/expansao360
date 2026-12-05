@@ -1,0 +1,40 @@
+{# web/cadastro/templates/cadastro/_tipo_linha.html #}
+{# Linha de tipo no formset da categoria. Usada nas linhas existentes e na linha modelo (empty_form). #}
+{# Espera: f (form), can_delete. Labels de uma linha só + controles com 42px de altura = tudo nivelado. #}
+<div class="rounded-2xl border border-slate-200 bg-slate-50 p-4 tipo-row" data-tipo-linha="1">
+  {{ f.id }}
+
+  {% if f.non_field_errors %}
+    <div class="mb-3 rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-900">
+      {{ f.non_field_errors }}
+    </div>
+  {% endif %}
+
+  <div class="grid grid-cols-1 md:grid-cols-12 gap-x-4 gap-y-3 items-start">
+    <div data-coluna="nome" class="md:col-span-4">
+      <label for="{{ f.nome.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1 whitespace-nowrap">{{ f.nome.label }}</label>
+      {{ f.nome }}
+      {% if f.nome.errors %}<div class="mt-1 text-sm text-red-700">{{ f.nome.errors }}</div>{% endif %}
+    </div>
+
+    <div data-coluna="chave" class="md:col-span-4">
+      <label for="{{ f.chave_item_rede.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1 whitespace-nowrap">{{ f.chave_item_rede.label }}</label>
+      {{ f.chave_item_rede }}
+      {% if f.chave_item_rede.errors %}<div class="mt-1 text-sm text-red-700">{{ f.chave_item_rede.errors }}</div>{% endif %}
+    </div>
+
+    <div data-coluna="disponivel" class="md:col-span-2">
+      <label for="{{ f.disponivel.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1 whitespace-nowrap">{{ f.disponivel.label }}</label>
+      <div data-caixa-controle="1" class="h-[42px] flex items-center">{{ f.disponivel }}</div>
+      {% if f.disponivel.errors %}<div class="mt-1 text-sm text-red-700">{{ f.disponivel.errors }}</div>{% endif %}
+    </div>
+
+    {% if can_delete %}
+      <div data-coluna="remover" class="md:col-span-2">
+        <label for="{{ f.DELETE.id_for_label }}" class="block text-sm font-medium text-slate-700 mb-1 whitespace-nowrap">Remover</label>
+        <div data-caixa-controle="1" class="h-[42px] flex items-center">{{ f.DELETE }}</div>
+        {% if f.DELETE.errors %}<div class="mt-1 text-sm text-red-700">{{ f.DELETE.errors }}</div>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+</div>
