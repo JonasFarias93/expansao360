@@ -98,7 +98,7 @@ class RegraEndereco:
     final: int | None = None  # OFFSET_FIXO
     faixa_inicio: int | None = None  # FAIXA / SEQUENCIAL
     faixa_fim: int | None = None  # FAIXA / SEQUENCIAL
-    prefixo_mascara: int | None = None  # ex.: 25 para /25
+    prefixo_mascara: int | None = None  # ex.: 26 para /26
     gateway_final: int | None = None  # último octeto do gateway
     reservados: frozenset[int] = field(default_factory=frozenset)
     pendencia: str | None = None  # ID da pendência (governança "Pendência", ADR-067)
@@ -276,8 +276,8 @@ def _validar_ip(
 
 def _parece_typo(informado: int, esperado: int) -> bool:
     """
-    Dígito repetido a mais (ADR-050): `.111` quando o esperado é `.11`.
-    Dígito omitido (`.1`) NÃO é tratado como typo: costuma ser outro endereço válido
+    Dígito repetido a mais (ADR-050): ex. `.177` quando o esperado é `.17`.
+    Dígito omitido (ex. `.1` quando o esperado é `.17`) NÃO é tratado como typo: costuma ser outro endereço válido
     (ex.: gateway) e deve aparecer como divergência. Regra de forma, não de equipamento.
     """
     a, b = str(informado), str(esperado)
@@ -386,7 +386,7 @@ def _parse_ip(valor: str) -> IPv4Address | None:
 
 
 def _rede_24(rede_base: str) -> IPv4Network | None:
-    """Rede da loja: /24 do IP base (ADR-048). [CONFIRMAR] fonte do IP base."""
+    """Rede da loja: /24 do IP base (ADR-048), calculado por `ConjuntoRegras.rede_base` (ADR-068)."""
     ip = _parse_ip(rede_base)
     if ip is None:
         return None
