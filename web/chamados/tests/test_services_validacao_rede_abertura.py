@@ -8,7 +8,6 @@ Escopo: itens com configuração marcada (deve_configurar) de equipamento config
 
 from __future__ import annotations
 
-import pytest
 from django.test import override_settings
 
 from cadastro.models import Equipamento, Loja
@@ -20,11 +19,6 @@ from chamados.tests._rede import (
     REDE_SRV_OK,
     REGRAS_EXEMPLO,
     criar_loja_segmentada,
-)
-
-pytestmark = pytest.mark.xfail(
-    strict=True,
-    reason="ADR-071: service chamados.services.validacao_rede_abertura ainda não existe",
 )
 
 
@@ -280,3 +274,58 @@ class TestMensagens(GateRedeBase):
         self.assertIn("Micro — Tipo Exemplo", mensagens[0])
         self.assertIn("10.100.1.7", mensagens[0])
         self.assertIn("10.100.1.5", mensagens[0])
+
+
+class TestDuplicidadeNoChamado(GateRedeBase):
+    """Dois itens do mesmo Chamado não podem usar o mesmo IP nem o mesmo hostname."""
+
+    def test_quando_dois_itens_com_mesmo_ip_entao_bloqueia_os_dois(self) -> None:
+        a = self._item("SRV", **REDE_SRV_OK)
+        b = self._item("SRV", **REDE_SRV_OK)
+
+        bloqueios = [
+            x for x in _gate(self.chamado).bloqueios if x.motivo == "IP_DUPLICADO"
+        ]
+
+        self.assertEqual(sorted(x.item_id for x in bloqueios), sorted([a.id, b.id]))
+        self.assertTrue(all(x.campo == "IP" for x in bloqueios))
+
+    def test_quando_dois_itens_com_mesmo_hostname_entao_bloqueia(self) -> None:
+        self._item("EST", **REDE_EST3_OK)
+        self._item("EST", **{**REDE_EST3_OK, "ip": "10.100.1.13"})
+
+        motivos = {b.motivo for b in _gate(self.chamado).bloqueios}
+
+        self.assertIn("HOSTNAME_DUPLICADO", motivos)
+
+    def test_quando_itens_com_numeros_diferentes_entao_nao_acusa_duplicidade(
+        self,
+    ) -> None:
+        self._item("EST", **REDE_EST3_OK)
+        self._item(
+            "EST",
+            numero_logico=4,
+            ip="10.100.1.13",
+            mascara=REDE_EST3_OK["mascara"],
+            gateway=REDE_EST3_OK["gateway"],
+            hostname="EST04",
+        )
+
+        self.assertTrue(_gate(self.chamado).liberado)
+
+    def test_quando_item_fora_do_escopo_repete_ip_entao_nao_acusa_duplicidade(
+        self,
+    ) -> None:
+        self._item("SRV", **REDE_SRV_OK)
+        self._item("SRV", deve_configurar=False, **REDE_SRV_OK)
+
+        self.assertTrue(_gate(self.chamado).liberado)
+
+
+class TestRotuloDoItem(GateRedeBase):
+    def test_quando_item_tem_numero_entao_mensagem_identifica_o_numero(self) -> None:
+        self._item("EST", **{**REDE_EST3_OK, "hostname": "EST09"})
+
+        mensagens = _gate(self.chamado).mensagens()
+
+        self.assertIn("Micro — Tipo Exemplo nº 3", mensagens[0])

@@ -203,7 +203,7 @@ class Chamado(models.Model):
         if self.itens.exists():
             return
 
-        for item_kit in self.kit.itens.select_related("equipamento").all():
+        for item_kit in self.kit.itens.select_related("equipamento", "tipo").all():
             eq = item_kit.equipamento
 
             if eq.tem_ativo:
@@ -212,6 +212,7 @@ class Chamado(models.Model):
                         chamado=self,
                         equipamento=eq,
                         tipo=str(item_kit.tipo),
+                        chave_item_rede=item_kit.tipo.chave_item_rede,
                         quantidade=1,
                         tem_ativo=True,
                         requer_configuracao=item_kit.requer_configuracao,
@@ -222,6 +223,7 @@ class Chamado(models.Model):
                     chamado=self,
                     equipamento=eq,
                     tipo=str(item_kit.tipo),
+                    chave_item_rede=item_kit.tipo.chave_item_rede,
                     quantidade=item_kit.quantidade,
                     tem_ativo=False,
                     requer_configuracao=item_kit.requer_configuracao,
@@ -439,8 +441,27 @@ class InstalacaoItem(models.Model):
         help_text="Decisão do chamado: este item deve ser configurado?",
     )
 
-    # IP (somente quando deve_configurar=True)
+    # Dados de rede (somente quando deve_configurar=True). Validados pelo gate de
+    # rede na abertura (ADR-071); máscara, gateway e hostname ficam como texto e o
+    # formato é conferido pelo motor de `redes`.
     ip = models.GenericIPAddressField(null=True, blank=True)
+    numero_logico = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text="Número do item na loja (ex.: PDV 3). Obrigatório para itens numerados.",
+    )
+    mascara = models.CharField(max_length=18, blank=True, default="")
+    gateway = models.CharField(max_length=45, blank=True, default="")
+    hostname = models.CharField(max_length=63, blank=True, default="")
+
+    # Snapshot de TipoEquipamento.chave_item_rede (ADR-070/071): `tipo` é texto,
+    # sem FK, então a chave é copiada na criação do item.
+    chave_item_rede = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        help_text="Chave do item de rede no momento da criação do item (snapshot).",
+    )
 
     status_configuracao = models.CharField(
         max_length=20,

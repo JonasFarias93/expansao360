@@ -1,0 +1,66 @@
+{# web/chamados/templates/execucao/components/_campos_rede_item.html #}
+{# Campos de rede de um item no setup (ADR-071). Espera: item, bloqueios_rede (opcional). #}
+<div class="grid grid-cols-1 md:grid-cols-5 gap-3">
+  <div>
+    <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">Nº</label>
+    <input
+      name="numero_logico_{{ item.id }}"
+      value="{{ item.numero_logico|default_if_none:'' }}"
+      class="w-full border rounded px-3 py-2 text-sm"
+      placeholder="ex: 3"
+      inputmode="numeric"
+      autocomplete="off"
+    />
+  </div>
+  <div>
+    <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">IP</label>
+    <input
+      name="ip_{{ item.id }}"
+      value="{{ item.ip|default_if_none:'' }}"
+      class="w-full border rounded px-3 py-2 text-sm"
+      placeholder="ex: 10.0.0.10"
+      autocomplete="off"
+    />
+  </div>
+  <div>
+    <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">Máscara</label>
+    <input
+      name="mascara_{{ item.id }}"
+      value="{{ item.mascara }}"
+      class="w-full border rounded px-3 py-2 text-sm"
+      placeholder="ex: 255.255.255.0"
+      autocomplete="off"
+    />
+  </div>
+  <div>
+    <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">Gateway</label>
+    <input
+      name="gateway_{{ item.id }}"
+      value="{{ item.gateway }}"
+      class="w-full border rounded px-3 py-2 text-sm"
+      placeholder="ex: 10.0.0.1"
+      autocomplete="off"
+    />
+  </div>
+  <div>
+    <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">Hostname</label>
+    <input
+      name="hostname_{{ item.id }}"
+      value="{{ item.hostname }}"
+      class="w-full border rounded px-3 py-2 text-sm uppercase"
+      placeholder="ex: PDV01"
+      autocomplete="off"
+    />
+  </div>
+</div>
+<p class="mt-1 text-xs text-gray-500">
+  Nº é obrigatório para itens numerados (ex.: PDV 3). A rede é conferida com as regras da loja ao salvar.
+</p>
+
+{% for b in bloqueios_rede %}
+  {% if b.item_id == item.id %}
+    <div class="mt-2 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+      {{ b.mensagem }}
+    </div>
+  {% endif %}
+{% endfor %}

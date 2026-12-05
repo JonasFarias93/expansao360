@@ -26,7 +26,14 @@
 5. **O item do Chamado passa a registrar** o que o técnico informa — `numero_logico`, `mascara`, `gateway`, `hostname`
    (além do `ip` que já existe) — e guarda em snapshot a **chave do item de rede** (`chave_item_rede`), copiada do
    tipo de equipamento na criação do item (mesma lógica do ADR-064). O item não tem vínculo com `TipoEquipamento`.
-6. Itens criados antes desta mudança ficam sem chave; se estiverem com configuração marcada num Chamado ainda
+6. **Duplicidade no mesmo Chamado bloqueia** (decidido por Jonas em 2026-12-05): dois itens no escopo com o mesmo
+   IP (`IP_DUPLICADO`) ou o mesmo hostname (`HOSTNAME_DUPLICADO`) são bloqueados, e a mensagem cita o outro item.
+   A conferência é só dentro do Chamado, não entre Chamados.
+7. **Implementação:** o setup grava o que foi informado mesmo quando bloqueia (o técnico não perde o que digitou);
+   `mascara`, `gateway` e `hostname` são texto validado pelo motor; `ip` segue `GenericIPAddressField`, e IP em
+   formato inválido não é gravado e gera mensagem. Escopo efetivo: `deve_configurar` **e** equipamento configurável
+   (snapshot), igual à regra que já existia na view.
+8. Itens criados antes desta mudança ficam sem chave; se estiverem com configuração marcada num Chamado ainda
    EM_ABERTURA, a abertura é bloqueada até o setup ser refeito.
 
 ## Contexto

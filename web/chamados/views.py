@@ -16,6 +16,7 @@ from cadastro.models import Projeto, Subprojeto
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
+from django.core.validators import validate_ipv46_address
 from django.db import transaction
 from django.db.models import Q
 from django.http import (
@@ -45,6 +46,11 @@ from iam.mixins import CapabilityRequiredMixin
 
 from chamados.services.cancelamento import cancelar_chamado
 from chamados.services.finalizacao import validar_finalizacao
+from chamados.services.validacao_rede_abertura import (
+    ResultadoGateRede,
+    rotulo_item,
+    validar_rede_abertura,
+)
 
 from .forms import ChamadoCreateForm, ChamadoDadosFiscaisForm
 from .models import (
@@ -175,6 +181,69 @@ class ChamadoCreateView(CapabilityRequiredMixin, View):
 
 
 # ================
+# sessao:gate_rede_abertura (ADR-071)
+# ================
+CAMPOS_REDE_ITEM = ["ip", "numero_logico", "mascara", "gateway", "hostname"]
+
+
+def _ler_dados_rede(item: InstalacaoItem, post) -> list[str]:
+    """
+    Copia do POST para o item os dados de rede (sem salvar).
+    Formato de IP e número são conferidos aqui (o campo IP é do tipo IP no banco);
+    o restante é validado pelo gate de rede. Retorna erros de formato.
+    """
+    erros: list[str] = []
+    rotulo = rotulo_item(item)
+
+    ip_raw = (post.get(f"ip_{item.id}") or "").strip()
+    item.ip = None
+    if ip_raw:
+        try:
+            validate_ipv46_address(ip_raw)
+            item.ip = ip_raw
+        except ValidationError:
+            erros.append(f"Item '{rotulo}': IP '{ip_raw}' em formato inválido.")
+
+    numero_raw = (post.get(f"numero_logico_{item.id}") or "").strip()
+    item.numero_logico = None
+    if numero_raw:
+        if numero_raw.isdigit() and 1 <= int(numero_raw) <= 32767:
+            item.numero_logico = int(numero_raw)
+        else:
+            erros.append(f"Item '{rotulo}': número '{numero_raw}' inválido.")
+
+    item.mascara = (post.get(f"mascara_{item.id}") or "").strip()[:18]
+    item.gateway = (post.get(f"gateway_{item.id}") or "").strip()[:45]
+    item.hostname = (post.get(f"hostname_{item.id}") or "").strip()[:63]
+    return erros
+
+
+def _limpar_dados_rede(item: InstalacaoItem) -> None:
+    item.ip = None
+    item.numero_logico = None
+    item.mascara = item.gateway = item.hostname = ""
+
+
+def _contexto_gate(gate: ResultadoGateRede) -> dict:
+    return {"bloqueios_rede": list(gate.bloqueios), "motivos_bloqueio": gate.mensagens()}
+
+
+def _promover_ou_bloquear(request: HttpRequest, chamado: Chamado, erros: list[str], rota_setup: str):
+    """Leva o Chamado para a fila só se não houver erro de formato e o gate liberar."""
+    gate = validar_rede_abertura(chamado)
+    if erros or not gate.liberado:
+        for msg in erros + gate.mensagens():
+            messages.error(request, msg)
+        messages.warning(request, "Dados salvos. O Chamado continua em abertura até a rede estar correta.")
+        return redirect(rota_setup, chamado_id=chamado.id)
+
+    chamado.status = Chamado.Status.ABERTO
+    chamado.save(update_fields=["status"])
+    messages.success(request, f"Chamado {chamado.protocolo} validado e enviado para a fila.")
+    return redirect("execucao:fila")
+
+
+# ================
 # sessao:chamado_setup
 # ================
 @method_decorator(ensure_csrf_cookie, name="dispatch")
@@ -194,12 +263,7 @@ class ChamadoSetupView(CapabilityRequiredMixin, View):
         chamado.gerar_itens_de_instalacao()
         itens_qs = chamado.itens.select_related("equipamento").all().order_by("id")
 
-        motivos_bloqueio: list[str] = []
-        for item in itens_qs:
-            if not item.equipamento_configuravel or not item.deve_configurar:
-                continue
-            if not (item.ip or "").strip():
-                motivos_bloqueio.append(f"Item '{item.equipamento_nome}': informe o IP (configuração marcada).")
+        gate = validar_rede_abertura(chamado)
 
         config_total = itens_qs.filter(deve_configurar=True).count()
         config_done = (
@@ -214,7 +278,7 @@ class ChamadoSetupView(CapabilityRequiredMixin, View):
             "config_total": config_total,
             "config_done": config_done,
             "config_pct": config_pct,
-            "motivos_bloqueio": motivos_bloqueio,
+            **_contexto_gate(gate),
             "is_setup": True,
         })
 
@@ -396,29 +460,21 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         # MODO SETUP (EM_ABERTURA)
+        # ADR-071: salva o que foi informado e só promove se o gate de rede liberar.
         if chamado.status == Chamado.Status.EM_ABERTURA:
+            erros: list[str] = []
             for item in itens:
-                update_fields: list[str] = []
-                deve_configurar = request.POST.get(f"deve_configurar_{item.id}") == "on"
-                ip_raw = (request.POST.get(f"ip_{item.id}") or "").strip()
+                item.deve_configurar = (
+                    item.equipamento_configuravel
+                    and request.POST.get(f"deve_configurar_{item.id}") == "on"
+                )
+                if item.equipamento_configuravel:
+                    erros += _ler_dados_rede(item, request.POST)
+                else:
+                    _limpar_dados_rede(item)
+                item.save(update_fields=["deve_configurar", *CAMPOS_REDE_ITEM])
 
-                if not item.equipamento_configuravel:
-                    deve_configurar = False
-                    ip_raw = ""
-
-                if deve_configurar and not ip_raw:
-                    messages.error(request, f"Informe o IP do item '{item.equipamento_nome}' (configuração marcada).")
-                    return redirect("execucao:chamado_setup", chamado_id=chamado.id)
-
-                item.deve_configurar = deve_configurar
-                item.ip = ip_raw or None
-                update_fields += ["deve_configurar", "ip"]
-                item.save(update_fields=update_fields)
-
-            chamado.status = Chamado.Status.ABERTO
-            chamado.save(update_fields=["status"])
-            messages.success(request, "Setup salvo. Chamado promovido para ABERTO e enviado para a fila.")
-            return redirect("execucao:fila")
+            return _promover_ou_bloquear(request, chamado, erros, "execucao:chamado_setup")
 
         # MODO OPERACIONAL (ABERTO+)
         for item in itens:
@@ -708,6 +764,7 @@ class ChamadoSetupAvulsoView(CapabilityRequiredMixin, View):
             "itens": chamado.itens.select_related("equipamento").all().order_by("id"),
             "equipamentos": Equipamento.objects.order_by("nome"),
             "tipos": TipoEquipamento.objects.select_related("categoria").order_by("nome"),
+            **_contexto_gate(validar_rede_abertura(chamado)),
         })
 
     @transaction.atomic
@@ -718,12 +775,15 @@ class ChamadoSetupAvulsoView(CapabilityRequiredMixin, View):
         if chamado.status != Chamado.Status.EM_ABERTURA:
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        # salvar → promove para ABERTO
+        # salvar → grava a rede dos itens configuráveis e promove só se o gate liberar (ADR-071)
         if request.POST.get("acao") == "salvar":
-            chamado.status = Chamado.Status.ABERTO
-            chamado.save(update_fields=["status"])
-            messages.success(request, f"Chamado {chamado.protocolo} enviado para a fila.")
-            return redirect("execucao:fila")
+            erros: list[str] = []
+            for item in chamado.itens.all().order_by("id"):
+                if not (item.deve_configurar and item.equipamento_configuravel):
+                    continue
+                erros += _ler_dados_rede(item, request.POST)
+                item.save(update_fields=CAMPOS_REDE_ITEM)
+            return _promover_ou_bloquear(request, chamado, erros, "execucao:chamado_setup_avulso")
 
         # adicionar item
         eq_id = request.POST.get("equipamento")
@@ -746,6 +806,7 @@ class ChamadoSetupAvulsoView(CapabilityRequiredMixin, View):
                     chamado=chamado,
                     equipamento=equipamento,
                     tipo=str(tipo),
+                    chave_item_rede=tipo.chave_item_rede,
                     quantidade=1,
                     tem_ativo=True,
                     deve_configurar=equipamento.configuravel,
@@ -756,6 +817,7 @@ class ChamadoSetupAvulsoView(CapabilityRequiredMixin, View):
                 chamado=chamado,
                 equipamento=equipamento,
                 tipo=str(tipo),
+                chave_item_rede=tipo.chave_item_rede,
                 quantidade=quantidade,
                 tem_ativo=False,
             )

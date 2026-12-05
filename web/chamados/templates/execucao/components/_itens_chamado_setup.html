@@ -68,23 +68,7 @@
                 id="cfg-box-{{ item.id }}"
                 class="{% if not item.deve_configurar %}hidden{% endif %} rounded-lg border border-slate-200 bg-slate-50 p-3"
               >
-                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
-                  <div>
-                    <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">
-                      IP
-                    </label>
-                    <input
-                      name="ip_{{ item.id }}"
-                      value="{{ item.ip|default_if_none:'' }}"
-                      class="w-full border rounded px-3 py-2 text-sm"
-                      placeholder="ex: 10.0.0.10"
-                      autocomplete="off"
-                    />
-                    <p class="mt-1 text-xs text-gray-500">
-                      Obrigatório quando o item é configurável e marcado para configurar.
-                    </p>
-                  </div>
-                </div>
+                {% include "execucao/components/_campos_rede_item.html" with item=item bloqueios_rede=bloqueios_rede %}
               </div>
 
               {# Badge quando não marcado #}

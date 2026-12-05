@@ -7,7 +7,6 @@ Bloco A (views/templates): T-A2, T-A5, T-A6 (views), T-A8.
 
 from __future__ import annotations
 
-import pytest
 from django.urls import reverse
 
 from cadastro.models import Equipamento, ItemKit, TipoEquipamento
@@ -80,9 +79,6 @@ class SnapshotViewsBase(WebAuthBaseTestCase):
 class TestSetupUsaSnapshot(SnapshotViewsBase):
     """T-A5 / T-A6 — bloqueios do setup usam configuração e nome do snapshot."""
 
-    @pytest.mark.xfail(
-        strict=True, reason="ADR-071: mensagens passam a vir do gate de rede"
-    )
     def test_quando_item_configuravel_sem_ip_entao_setup_lista_bloqueio(self) -> None:
         resp = self.client.get(
             reverse("execucao:chamado_setup", args=[self.chamado.id])
@@ -108,9 +104,6 @@ class TestSetupUsaSnapshot(SnapshotViewsBase):
         self.assertTrue(self.item.deve_configurar)
         self.assertEqual(self.item.ip, "10.0.0.10")
 
-    @pytest.mark.xfail(
-        strict=True, reason="ADR-071: mensagens passam a vir do gate de rede"
-    )
     def test_quando_salvar_setup_sem_ip_entao_mensagem_usa_nome_original(self) -> None:
         resp = self.client.post(
             reverse("execucao:chamado_atualizar_itens", args=[self.chamado.id]),

@@ -52,45 +52,63 @@
     </form>
   </div>
 
-  {# Itens adicionados #}
-  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-    <h2 class="font-semibold text-slate-900 mb-3">Itens ({{ itens|length }})</h2>
-    {% if itens %}
-    <div class="space-y-2">
-      {% for item in itens %}
-      <div class="flex items-center justify-between text-sm border-b pb-2">
-        <div>
-          <span class="font-medium">{{ item.equipamento_nome }}</span>
-          <span class="text-slate-500 ml-1">{{ item.tipo }}</span>
-          {% if item.equipamento_configuravel %}
-            <span class="ml-2 text-xs px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">Configurável</span>
+  {# Itens + rede + envio para a fila (ADR-071: só vai para a fila com a rede correta) #}
+  <form method="post" class="space-y-6">
+    {% csrf_token %}
+    <input type="hidden" name="acao" value="salvar">
+
+    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+      <h2 class="font-semibold text-slate-900 mb-3">Itens ({{ itens|length }})</h2>
+      {% if itens %}
+      <div class="space-y-3">
+        {% for item in itens %}
+        <div class="border-b pb-3">
+          <div class="flex items-center justify-between text-sm">
+            <div>
+              <span class="font-medium">{{ item.equipamento_nome }}</span>
+              <span class="text-slate-500 ml-1">{{ item.tipo }}</span>
+              {% if item.equipamento_configuravel %}
+                <span class="ml-2 text-xs px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">Configurável</span>
+              {% endif %}
+            </div>
+            <span class="text-slate-500">Qtd: {{ item.quantidade }}</span>
+          </div>
+          {% if item.deve_configurar and item.equipamento_configuravel %}
+            <div class="mt-3 rounded-lg border border-slate-200 bg-slate-50 p-3">
+              {% include "execucao/components/_campos_rede_item.html" with item=item bloqueios_rede=bloqueios_rede %}
+            </div>
           {% endif %}
         </div>
-        <span class="text-slate-500">Qtd: {{ item.quantidade }}</span>
+        {% endfor %}
       </div>
-      {% endfor %}
+      {% else %}
+      <p class="text-sm text-slate-500">Nenhum item adicionado ainda.</p>
+      {% endif %}
     </div>
-    {% else %}
-    <p class="text-sm text-slate-500">Nenhum item adicionado ainda.</p>
-    {% endif %}
-  </div>
 
-  {# Ações #}
-  <div class="flex justify-between">
-    <a href="{% url 'execucao:chamado_selecao' %}"
-      class="px-4 py-2 border rounded text-sm text-slate-700 hover:bg-slate-50">
-      Cancelar
-    </a>
-    <form method="post">
-      {% csrf_token %}
-      <input type="hidden" name="acao" value="salvar">
+    {% if itens and motivos_bloqueio %}
+      <div class="rounded-lg border border-amber-200 bg-amber-50 p-4">
+        <p class="text-sm font-medium text-amber-900 mb-2">Pendências de rede ({{ motivos_bloqueio|length }}):</p>
+        <ul class="list-disc pl-5 text-sm text-amber-900 space-y-1">
+          {% for m in motivos_bloqueio %}<li>{{ m }}</li>{% endfor %}
+        </ul>
+        <p class="mt-2 text-xs text-amber-800">O Chamado só vai para a fila com a rede correta.</p>
+      </div>
+    {% endif %}
+
+    {# Ações #}
+    <div class="flex justify-between">
+      <a href="{% url 'execucao:chamado_selecao' %}"
+        class="px-4 py-2 border rounded text-sm text-slate-700 hover:bg-slate-50">
+        Cancelar
+      </a>
       <button type="submit"
         class="px-4 py-2 bg-green-700 text-white text-sm rounded hover:bg-green-800"
         {% if not itens %}disabled title="Adicione ao menos um item"{% endif %}>
-        Enviar para fila →
+        Salvar e enviar para fila →
       </button>
-    </form>
-  </div>
+    </div>
+  </form>
 
 </div>
 {% endblock %}

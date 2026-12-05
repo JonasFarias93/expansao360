@@ -8,7 +8,6 @@ não perde o que digitou e a tela de setup mostra o que corrigir.
 
 from __future__ import annotations
 
-import pytest
 from django.test import override_settings
 from django.urls import reverse
 
@@ -21,10 +20,6 @@ from chamados.tests._rede import (
     REGRAS_EXEMPLO,
     criar_loja_segmentada,
     post_rede,
-)
-
-PENDENTE_ADR_071 = pytest.mark.xfail(
-    strict=True, reason="ADR-071: gate de rede ainda não aplicado nas views"
 )
 
 
@@ -91,7 +86,6 @@ class TestSetupKitGate(SetupKitBase):
             resp, reverse("execucao:fila"), fetch_redirect_response=False
         )
 
-    @PENDENTE_ADR_071
     def test_quando_rede_valida_entao_salva_campos_novos_no_item(self) -> None:
         self._salvar(REDE_SRV_OK, REDE_EST3_OK)
 
@@ -102,7 +96,6 @@ class TestSetupKitGate(SetupKitBase):
         self.assertEqual(self.item_est.gateway, "10.100.1.62")
         self.assertEqual(self.item_est.hostname, "EST03")
 
-    @PENDENTE_ADR_071
     def test_quando_rede_divergente_entao_mantem_em_abertura_e_volta_ao_setup(
         self,
     ) -> None:
@@ -116,7 +109,6 @@ class TestSetupKitGate(SetupKitBase):
             fetch_redirect_response=False,
         )
 
-    @PENDENTE_ADR_071
     def test_quando_rede_divergente_entao_salva_o_informado_e_mostra_o_motivo(
         self,
     ) -> None:
@@ -130,7 +122,6 @@ class TestSetupKitGate(SetupKitBase):
         self.assertIn("10.100.1.7", mensagens)
         self.assertIn("10.100.1.5", mensagens)
 
-    @PENDENTE_ADR_071
     def test_quando_ip_em_formato_invalido_entao_nao_quebra_e_mantem_em_abertura(
         self,
     ) -> None:
@@ -152,7 +143,6 @@ class TestSetupKitGate(SetupKitBase):
         self.chamado.refresh_from_db()
         self.assertEqual(self.chamado.status, Chamado.Status.ABERTO)
 
-    @PENDENTE_ADR_071
     @override_settings(REDES_REGRAS_ARQUIVO="")
     def test_quando_sem_arquivo_de_regras_entao_nao_abre_com_item_configuravel(
         self,
@@ -164,7 +154,6 @@ class TestSetupKitGate(SetupKitBase):
 
 
 class TestSetupKitTela(SetupKitBase):
-    @PENDENTE_ADR_071
     def test_quando_abrir_setup_entao_lista_bloqueios_por_item_e_campo(self) -> None:
         self._salvar({**REDE_SRV_OK, "ip": "10.100.1.7"}, REDE_EST3_OK)
 
@@ -180,7 +169,6 @@ class TestSetupKitTela(SetupKitBase):
         )
         self.assertEqual(len(resp.context["motivos_bloqueio"]), 1)
 
-    @PENDENTE_ADR_071
     def test_quando_abrir_setup_entao_exibe_campos_de_rede_do_item(self) -> None:
         resp = self.client.get(
             reverse("execucao:chamado_setup", args=[self.chamado.id])
@@ -214,18 +202,15 @@ class TestSetupAvulsoGate(WebAuthBaseTestCase):
         )
         self.item = InstalacaoItem.objects.get(chamado=self.chamado)
 
-    @PENDENTE_ADR_071
     def test_quando_adicionar_item_entao_copia_chave_do_tipo_escolhido(self) -> None:
         self.assertEqual(self.item.chave_item_rede, "SRV")
 
-    @PENDENTE_ADR_071
     def test_quando_enviar_sem_rede_entao_mantem_em_abertura(self) -> None:
         self.client.post(self.url, {"acao": "salvar"})
 
         self.chamado.refresh_from_db()
         self.assertEqual(self.chamado.status, Chamado.Status.EM_ABERTURA)
 
-    @PENDENTE_ADR_071
     def test_quando_enviar_com_rede_divergente_entao_mantem_em_abertura(self) -> None:
         post = {
             "acao": "salvar",
@@ -250,7 +235,6 @@ class TestSetupAvulsoGate(WebAuthBaseTestCase):
             resp, reverse("execucao:fila"), fetch_redirect_response=False
         )
 
-    @PENDENTE_ADR_071
     def test_quando_abrir_setup_avulso_entao_exibe_campos_de_rede_e_bloqueios(
         self,
     ) -> None:

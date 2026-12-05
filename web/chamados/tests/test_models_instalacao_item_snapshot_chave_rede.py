@@ -7,15 +7,9 @@ ADR-071 — Bloco A: o item do Chamado guarda a chave de rede do tipo (snapshot)
 
 from __future__ import annotations
 
-import pytest
-
 from cadastro.models import Equipamento, ItemKit, TipoEquipamento
 from chamados.models import Chamado
 from chamados.tests._base import ChamadoBaseTestCase
-
-pytestmark = pytest.mark.xfail(
-    strict=True, reason="ADR-071: InstalacaoItem ainda não tem chave_item_rede"
-)
 
 
 class TestSnapshotChaveRedeItemKit(ChamadoBaseTestCase):

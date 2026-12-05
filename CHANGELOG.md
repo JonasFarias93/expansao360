@@ -7,6 +7,22 @@ O versionamento segue o padrão **SemVer**.
 
 ## [Não lançado]
 
+### Chamados — gate de rede na abertura (ADR-071)
+
+#### ✨ Features
+* O Chamado só vai para a fila (ABERTO) quando a rede de todos os itens com configuração marcada está correta,
+  no setup com kit e no setup avulso
+* Setup ganha nº, máscara, gateway e hostname por item; os bloqueios aparecem por item e campo, com o informado e o esperado
+* Bloqueia IP ou hostname repetido dentro do mesmo Chamado
+* Item do Chamado guarda em snapshot a chave de rede do tipo de equipamento
+
+#### 🐛 Correções
+* Setup avulso enviava o Chamado para a fila sem exigir IP de item configurável
+
+#### ⚠️ Atenção
+* Sem `REDES_REGRAS_ARQUIVO`, loja sem perfil de rede ou tipo sem chave, Chamado com item configurável não abre
+* Migração `chamados/0005`
+
 ### Redes — motor de validação de configuração de rede
 
 #### ✨ Features

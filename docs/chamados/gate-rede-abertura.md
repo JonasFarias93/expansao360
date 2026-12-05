@@ -56,16 +56,20 @@ Suíte (raiz do repo): **375 passed, 1 skipped, 35 xfailed**. A base era 374, e 
 - Setup avulso: os campos de rede de cada item vão no formulário "Enviar para fila".
 - [CONFIRMAR] O gate **não** acusa dois itens do mesmo Chamado com o mesmo número/IP. Fica como melhoria futura.
 
-## ETAPA 04 — Aplicação — pendente
+## ETAPA 04 — Aplicação ✅
 
-- [ ] Campos no `InstalacaoItem` + migração (`numero_logico`, `mascara`, `gateway`, `hostname`, `chave_item_rede`).
-- [ ] Snapshot da chave na criação do item (kit e avulso).
-- [ ] Service `chamados/services/validacao_rede_abertura.py`.
-- [ ] Views de abertura usam o service; remove a regra duplicada da view.
-- [ ] Template de setup: campos novos + quadro de validação.
+- [x] Campos no `InstalacaoItem` + migração `chamados/0005` (`numero_logico`, `mascara`, `gateway`, `hostname`, `chave_item_rede`).
+- [x] Snapshot da chave na criação do item: kit (`gerar_itens_de_instalacao`) e avulso.
+- [x] Service `chamados/services/validacao_rede_abertura.py`: `validar_rede_abertura(chamado)` → `ResultadoGateRede` (`liberado`, `bloqueios`, `mensagens()`).
+- [x] Duplicidade de IP e de hostname no mesmo Chamado bloqueia (decisão do Jonas, testes no Bloco B).
+- [x] Views de abertura usam o service (`_promover_ou_bloquear`); a regra "informe o IP" da view foi removida.
+- [x] Template: componente `_campos_rede_item.html` (nº, IP, máscara, gateway, hostname + bloqueios do item) no setup com kit e no avulso; quadro "Pendências de rede".
+- [x] Rótulo do item inclui o número (`Micro — PDV nº 2`) para distinguir unidades iguais.
 
-## ETAPA 05 — Validação — pendente
+## ETAPA 05 — Validação
 
-- [ ] Suíte completa (SQLite e PostgreSQL).
-- [ ] Simulação com regras reais (arquivo local) e loja segmentada.
-- [ ] Smoke manual do Jonas no setup.
+- [x] Suíte completa: **415 passed, 1 skipped** em SQLite e em PostgreSQL (375 + 35 xfail que passaram a valer + 5 novos).
+- [x] Simulação com as regras reais (arquivo local, fora do Git): loja segmentada com 2 PDV, Farma e FortiGate. Vazio → em abertura; PDV 2 com o IP do PDV 1 → em abertura (divergente + duplicado); corrigido → ABERTO. O FortiGate sem hostname é liberado, como a regra prevê.
+- [ ] Smoke manual do Jonas no setup (kit e avulso).
+
+**Antes de usar:** apontar `REDES_REGRAS_ARQUIVO` no `.env`, rodar `migrate`, preencher a chave nos tipos de equipamento e o perfil de rede nas lojas.
