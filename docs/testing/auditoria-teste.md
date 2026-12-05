@@ -259,7 +259,7 @@ Para cada teste:
 | App      | Arquivo                                       | Total | LEGACY | KEEP | REFATORAR | REMOVER |
 | -------- | --------------------------------------------- | ----- | ------ | ---- | --------- | ------- |
 | iam      | test_models_user_capability_unique.py         | 1     | 0      | 1    | 0         | 0       |
-| redes    | test_services_validacao_ip_tc.py              | 8     | 0      | 8    | 0         | 0       |
+| redes    | test_services_validacao_ip_tc.py (removido em 2026-12-04, serviço substituído — ADR-066) | 0 | 0 | 0 | 0 | 0 |
 | execucao | test_models_execution_session.py              | 2     | 0      | 2    | 0         | 0       |
 | execucao | test_services_execution_session_active.py     | 5     | 0      | 5    | 0         | 0       |
 | execucao | test_views_chamado_abrir_sessao_exclusiva.py  | 4     | 0      | 4    | 0         | 0       |

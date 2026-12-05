@@ -27,9 +27,9 @@ class CategoriaAdmin(admin.ModelAdmin):
 
 @admin.register(TipoEquipamento)
 class TipoEquipamentoAdmin(admin.ModelAdmin):
-    list_display = ("categoria", "nome", "codigo", "disponivel")
+    list_display = ("categoria", "nome", "codigo", "chave_item_rede", "disponivel")
     list_filter = ("categoria", "disponivel")
-    search_fields = ("nome", "codigo", "categoria__nome")
+    search_fields = ("nome", "codigo", "categoria__nome", "chave_item_rede")
 
 
 @admin.register(Equipamento)
@@ -41,8 +41,9 @@ class EquipamentoAdmin(admin.ModelAdmin):
 
 @admin.register(Loja)
 class LojaAdmin(admin.ModelAdmin):
-    list_display = ("codigo", "nome")
-    search_fields = ("codigo", "nome")
+    list_display = ("codigo", "nome", "hist", "logomarca", "segmentacao")
+    list_filter = ("segmentacao", "logomarca")
+    search_fields = ("codigo", "nome", "hist")
 
 
 class SubprojetoInline(admin.TabularInline):

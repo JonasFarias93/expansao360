@@ -93,3 +93,12 @@ data/
 # =========================
 _env_dump.yml
 _pip_dump.txt
+
+# =========================
+# Regras de rede reais (ADR-068) — esquema interno, nunca commitar
+# =========================
+web/redes/regras/*
+!web/redes/regras/README.md
+!web/redes/regras/regras-rede.example.json
+*.regras-rede.json
+regras-rede.local.json

@@ -98,6 +98,7 @@ class LojaForm(forms.ModelForm):
             "logomarca",
             "telefone",
             "ip_banco_12",
+            "segmentacao",
         ]
         labels = {
             "codigo": "Java",
@@ -110,6 +111,7 @@ class LojaForm(forms.ModelForm):
             "logomarca": "Logomarca",
             "telefone": "Telefone",
             "ip_banco_12": "IP Banco 12",
+            "segmentacao": "Segmentação da loja",
         }
 
     def __init__(self, *args, **kwargs):
@@ -124,10 +126,19 @@ class ProjetoForm(forms.ModelForm):
 
     class Meta:
         model = Projeto
-        fields = ["nome", "cor_slug"]
+        fields = ["nome", "data", "maquinas_esperadas", "cor_slug"]
         labels = {
             "nome": "Nome",
+            "data": "Data",
+            "maquinas_esperadas": "Quantidade de máquinas esperadas",
             "cor_slug": "Cor do projeto",
+        }
+        widgets = {
+            "data": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
+        help_texts = {
+            "data": "Data prevista ou de início do rollout.",
+            "maquinas_esperadas": "Total de máquinas/equipamentos previstos.",
         }
 
     def __init__(self, *args, **kwargs):
@@ -135,25 +146,52 @@ class ProjetoForm(forms.ModelForm):
         apply_tailwind_styles(self)
 
 
-class SubprojetoForm(forms.ModelForm):
-    """
-    Subprojeto.codigo é gerado automaticamente (SUB-{seq}), então não aparece no form.
-    """
+class SubprojetoInlineForm(forms.ModelForm):
+    """Subprojeto dentro da tela do projeto (ADR-073): só o nome; o projeto pai é implícito."""
 
     class Meta:
         model = Subprojeto
-        fields = ["projeto", "nome"]
-        labels = {
-            "projeto": "Projeto",
-            "nome": "Nome",
-        }
+        fields = ["nome"]
+        labels = {"nome": "Nome subprojeto"}
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-
-        # UX: ordenar projetos no select
-        self.fields["projeto"].queryset = Projeto.objects.order_by("codigo", "nome")
         apply_tailwind_styles(self)
+
+
+class BaseSubprojetoFormSet(forms.BaseInlineFormSet):
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        if "DELETE" in form.fields:
+            form.fields["DELETE"].widget.attrs["class"] = BASE_CHECKBOX_CSS
+
+    def clean(self):
+        super().clean()
+        # ADR-073: subprojeto usado por Chamado (PROTECT) não pode ser removido.
+        # Erro no formset inteiro: o Django ignora erros de formulários marcados para remoção.
+        em_uso = [
+            form.instance.nome
+            for form in self.forms
+            if form.instance.pk and self._should_delete_form(form) and form.instance.possui_vinculos()
+        ]
+        if em_uso:
+            raise forms.ValidationError(
+                [
+                    f"O subprojeto '{nome}' está em uso em chamados e não pode ser removido."
+                    for nome in em_uso
+                ]
+            )
+
+
+SubprojetoFormSet = inlineformset_factory(
+    parent_model=Projeto,
+    model=Subprojeto,
+    form=SubprojetoInlineForm,
+    formset=BaseSubprojetoFormSet,
+    fields=["nome"],
+    extra=0,
+    can_delete=True,
+)
 
 
 class EquipamentoForm(forms.ModelForm):
@@ -306,9 +344,16 @@ class TipoEquipamentoForm(forms.ModelForm):
     Não expomos codigo no form (governança).
     """
 
+    OPCAO_SEM_ITEM_REDE = ("", "— sem item de rede —")
+
+    chave_item_rede = forms.ChoiceField(
+        label="Item de rede (chave)",
+        required=False,
+    )
+
     class Meta:
         model = TipoEquipamento
-        fields = ["nome", "disponivel"]
+        fields = ["nome", "disponivel", "chave_item_rede"]
         labels = {
             "nome": "Nome",
             "disponivel": "Disponível",
@@ -316,14 +361,35 @@ class TipoEquipamentoForm(forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
+        # ADR-072: as opções vêm do arquivo de regras de rede (cadastro → redes, só tipos/categorias).
+        from redes.services.regras_rede import opcoes_chave_item_rede
+
+        opcoes, self.aviso_regras = opcoes_chave_item_rede()
+        atual = (self.instance.chave_item_rede or "").strip().upper() if self.instance.pk else ""
+        if atual and atual not in {chave for chave, _ in opcoes}:
+            opcoes = [*opcoes, (atual, f"{atual} (não está nas regras)")]
+        self.fields["chave_item_rede"].choices = [self.OPCAO_SEM_ITEM_REDE, *opcoes]
+        if atual:
+            self.initial.setdefault("chave_item_rede", atual)
         apply_tailwind_styles(self)
+        # mesma altura do input de texto (42px), para a linha do formset ficar nivelada
+        self.fields["chave_item_rede"].widget.attrs["class"] += " h-[42px]"
+
+
+class BaseTipoEquipamentoFormSet(forms.BaseInlineFormSet):
+    def add_fields(self, form, index):
+        super().add_fields(form, index)
+        # o checkbox "Remover" é criado aqui, depois do estilo do form: aplica o mesmo do "Disponível"
+        if "DELETE" in form.fields:
+            form.fields["DELETE"].widget.attrs["class"] = BASE_CHECKBOX_CSS
 
 
 TipoEquipamentoFormSet = inlineformset_factory(
     parent_model=Categoria,
     model=TipoEquipamento,
     form=TipoEquipamentoForm,
-    fields=["nome", "disponivel"],
+    formset=BaseTipoEquipamentoFormSet,
+    fields=["nome", "chave_item_rede", "disponivel"],
     extra=0,
     can_delete=True,
 )

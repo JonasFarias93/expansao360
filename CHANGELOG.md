@@ -5,6 +5,90 @@ O versionamento segue o padrão **SemVer**.
 
 ---
 
+## [Não lançado]
+
+### 📝 Documentação e decisões (sem mudança de comportamento)
+
+* **Sincronização Project ↔ repositório:** `REQUIREMENTS.md` e `ARCHITECTURE.md` do repositório passam a ser
+  cópia da versão oficial do Project, atualizada pelo código real da `dev` (mapa da numeração antiga em
+  `docs/execucao/coleta-mac.md`)
+* REQUIREMENTS: resíduos de conversa e RF-05 duplicado removidos; RF-01 (item de rede, planejamento do
+  Projeto, divergências abertas), RF-02 (setup de rede, ticket externo único), RF-05 (coleta de MAC),
+  RF-06 (gate de abertura; MAC não bloqueia o Gate 2) e RF-11 (identificação do ativo e MAC)
+* ARCHITECTURE: `users/` e `historico/` existentes; `redes/` como é hoje; dependências `cadastro → redes`
+  e `chamados → redes`; responsabilidades do MAC por app; ferramentas (ruff via pre-commit)
+* **ADR-076 (aceito):** coleta de MAC de ativos com IP manual (NAC) — implementação pendente
+* ADRs desta rodada: 071 a 076
+
+### Chamados — gate de rede na abertura (ADR-071)
+
+#### ✨ Features
+* O Chamado só vai para a fila (ABERTO) quando a rede de todos os itens com configuração marcada está correta,
+  no setup com kit e no setup avulso
+* Setup ganha nº, máscara, gateway e hostname por item; os bloqueios aparecem por item e campo, com o informado e o esperado
+* Bloqueia IP ou hostname repetido dentro do mesmo Chamado
+* Item do Chamado guarda em snapshot a chave de rede do tipo de equipamento
+* Setup do Chamado: **Nº vira dropdown** com os números permitidos pela regra; IP, máscara, gateway e hostname são calculados pelo `redes/` (só leitura) e recalculados no servidor ao salvar; o mesmo Nº não pode repetir na mesma chave; item com Nº único já vem preenchido (ADR-075)
+* Loja Padrão: a segmentação é escolhida no Chamado (não altera a loja); trocar a escolha recalcula os itens; loja classificada vem travada (ADR-075)
+* Item do Chamado guarda a linha da regra e a versão das regras usadas (ADR-075)
+* Loja ganha **Segmentação** (Padrão, Segmentada, Não segmentada) no cadastro, na edição e na listagem; substitui o perfil de rede, com migração dos dados (ADR-074)
+* Projeto ganha **Data** e **Quantidade de máquinas esperadas**; lista de projetos mostra Código, Nome, Data, Máquinas esperadas e Editar (ADR-073)
+* Tela unificada de projeto: dados + subprojetos inline salvos juntos (criação e edição); remover subprojeto em uso é bloqueado; item "Subprojetos" sai do menu e as rotas antigas redirecionam (ADR-073)
+* Chave do item de rede do tipo de equipamento escolhida num dropdown com as chaves do arquivo de regras; chave fora das regras aparece marcada (ADR-072)
+
+#### 🐛 Correções
+* Menu lateral: links Histórico e Usuários abriam com `<a … />` (HTML inválido)
+* Chamado avulso: Tipo passa a listar só os tipos do equipamento escolhido, é limpo ao trocar o equipamento e fica desabilitado sem equipamento; o servidor recusa combinação inválida
+* Endpoint de tipos por equipamento passa a exigir login (respondia a usuário anônimo)
+* Setup avulso enviava o Chamado para a fila sem exigir IP de item configurável
+* Editar categoria: botão "+ Adicionar tipo" não fazia nada (a tela carregava o JS do Kit); novo `formset_linhas.js` (genérico, usado também em projetos)
+* Selects de categoria mostravam "Categoria object (N)": `Categoria.__str__` (removido em 0fb9f9d) restaurado
+* Cadastro: título "Cadastro" (sem "Registry"), caixinhas do mesmo tamanho e alinhadas ao título; `_card` não desenha corpo vazio (some a faixa branca no Cadastro e no Histórico)
+* Editar categoria: linha de tipo sem texto técnico, coluna do item de rede mais larga e Nome, Item de rede, Disponível e Remover nivelados (linhas existentes e nova usam o mesmo partial)
+
+#### ⚠️ Atenção
+* Sem `REDES_REGRAS_ARQUIVO`, loja sem perfil de rede ou tipo sem chave, Chamado com item configurável não abre
+* Migrações `chamados/0005` e `chamados/0006`, `cadastro/0005` (converte dados)
+* Testes não leem mais o arquivo de regras real do `.env`
+
+### Redes — motor de validação de configuração de rede
+
+#### ✨ Features
+* Motor genérico `redes.services.validacao_rede`: valida IP, Máscara e Gateway campo a campo, com
+  informado, esperado, regra aplicada (origem na planilha) e status `VALIDO`/`DIVERGENTE`/`REGRA_INEXISTENTE`/`AVISO`
+  (ADR-066, ADR-067 — propostos)
+* Políticas `OFFSET_FIXO`, `FAIXA` e `SEQUENCIAL`, reservas, perfil da loja e regra global de prefixo
+* Ainda não consumido por nenhum fluxo; regras chegam como dados
+* Regras reais carregadas de arquivo local fora do Git (`REDES_REGRAS_ARQUIVO`, padrão `.env` — ADR-068);
+  exemplo fictício versionado; rede base da loja calculada por bandeira + código; regras com pendência
+* `TipoEquipamento.chave_item_rede`: o tipo de equipamento aponta o item de rede (editável na tela da categoria e no admin); regras ganham `chave` e instância por linha, inclusive para itens fixos com várias unidades (ADR-070)
+* `Loja.perfil_rede` (Não definido / Não segmentada / Segmentada), marcado à mão no cadastro e no admin; preservado na importação de lojas (ADR-069)
+* Contexto da loja montado a partir dos dados do cadastro (`logomarca` como bandeira, `hist` como código)
+* Hostname como quarto campo validado: padrão único sigla + número (2 dígitos), com `{nn}` para itens numerados
+* Item com várias faixas SEQUENCIAIS por intervalo de número lógico (`numero_logico_inicial`), escolhidas por instância
+
+
+### Edição de Equipamentos no Cadastro
+
+#### ✨ Features
+* Tela de edição de Equipamento (`/cadastro/equipamentos/<pk>/editar/`) com código somente leitura
+* Ação **Editar** na listagem de Equipamentos, visível apenas com `cadastro.editar`
+* Aviso na tela quando a categoria está bloqueada por vínculos
+
+#### 🔒 Integridade
+* **ADR-064** — `InstalacaoItem` guarda snapshot do Equipamento (`equipamento_nome`, `equipamento_configuravel`,
+  `snapshot_aproximado`); gates, mensagens, templates e histórico leem o snapshot
+* **ADR-065** — categoria do Equipamento não pode ser alterada quando há vínculos com Kits ou Chamados
+  (validado em `clean()` e `save()`)
+
+#### 🗄️ Migrações
+* `chamados/0004_add_snapshot_equipamento_instalacaoitem` — novos campos + preenchimento retroativo
+  (valores atuais do cadastro, itens marcados `snapshot_aproximado=True`)
+* `historico/0002_refine_snapshot_equipamento_nome` — usa o nome gravado em `HistoricoExecucao.itens_snapshot`
+  quando disponível
+
+---
+
 ## [v0.6.1] — 2026-05-31
 
 ### Grupos, Capabilities e Sistema de Login

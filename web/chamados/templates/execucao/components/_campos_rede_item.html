@@ -1,0 +1,48 @@
+{# web/chamados/templates/execucao/components/_campos_rede_item.html #}
+{# Rede de um item no setup (ADR-075): o técnico escolhe só o Nº; IP, máscara, gateway e #}
+{# hostname vêm das regras de rede (só leitura) e o servidor recalcula ao salvar.         #}
+{# Espera: item (com numeros_rede), bloqueios_rede (opcional). JS: chamados/js/setup_rede.js #}
+<div class="grid grid-cols-1 md:grid-cols-5 gap-3" data-rede-item="{{ item.id }}" data-chave="{{ item.chave_item_rede }}">
+  <div>
+    <label for="numero-rede-{{ item.id }}" class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">Nº</label>
+    <select name="numero_logico_{{ item.id }}" id="numero-rede-{{ item.id }}" data-numero-rede
+      class="w-full border rounded px-3 py-2 text-sm bg-white disabled:bg-slate-100 disabled:text-slate-400"
+      {% if not item.numeros_rede %}disabled{% endif %}>
+      <option value="">{% if item.numeros_rede %}Selecione...{% else %}—{% endif %}</option>
+      {% for n in item.numeros_rede %}
+        <option value="{{ n }}"{% if n == item.numero_logico %} selected{% endif %}>{{ n }}</option>
+      {% endfor %}
+    </select>
+  </div>
+  <div>
+    <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">IP</label>
+    <input type="text" readonly tabindex="-1" data-campo-rede="ip" value="{{ item.ip|default_if_none:'' }}"
+      class="w-full border rounded px-3 py-2 text-sm bg-slate-100 text-slate-700" />
+  </div>
+  <div>
+    <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">Máscara</label>
+    <input type="text" readonly tabindex="-1" data-campo-rede="mascara" value="{{ item.mascara }}"
+      class="w-full border rounded px-3 py-2 text-sm bg-slate-100 text-slate-700" />
+  </div>
+  <div>
+    <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">Gateway</label>
+    <input type="text" readonly tabindex="-1" data-campo-rede="gateway" value="{{ item.gateway }}"
+      class="w-full border rounded px-3 py-2 text-sm bg-slate-100 text-slate-700" />
+  </div>
+  <div>
+    <label class="block text-[11px] uppercase tracking-wider text-gray-500 font-bold mb-1">Hostname</label>
+    <input type="text" readonly tabindex="-1" data-campo-rede="hostname" value="{{ item.hostname }}"
+      class="w-full border rounded px-3 py-2 text-sm bg-slate-100 text-slate-700" />
+  </div>
+</div>
+<p class="mt-1 text-xs text-gray-500">
+  Escolha o Nº: IP, máscara, gateway e hostname vêm das regras de rede da loja e são conferidos ao salvar.
+</p>
+
+{% for b in bloqueios_rede %}
+  {% if b.item_id == item.id %}
+    <div class="mt-2 rounded border border-amber-200 bg-amber-50 px-2 py-1 text-xs text-amber-900">
+      {{ b.mensagem }}
+    </div>
+  {% endif %}
+{% endfor %}

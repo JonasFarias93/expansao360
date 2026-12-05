@@ -1,6 +1,8 @@
 # web/cadastro/views.py
 
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.db import transaction
 from django.db.models import IntegerField, Q
 from django.db.models.functions import Cast
 from django.http import JsonResponse
@@ -9,6 +11,7 @@ from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.decorators.http import require_GET
 from django.views.generic import CreateView, ListView, TemplateView, UpdateView
+from iam.decorators import user_has_capability
 from iam.mixins import CapabilityRequiredMixin
 
 from .forms import (
@@ -18,7 +21,7 @@ from .forms import (
     KitForm,
     LojaForm,
     ProjetoForm,
-    SubprojetoForm,
+    SubprojetoFormSet,
     TipoEquipamentoFormSet,
 )
 from .models import (
@@ -41,8 +44,10 @@ class CadastroHomeView(TemplateView):
 # ============================
 
 
+@login_required
 @require_GET
 def tipos_por_equipamento(request):
+    # Login obrigatório, sem capability de cadastro: o técnico usa no chamado avulso.
     equipamento_id = (request.GET.get("equipamento_id") or "").strip()
 
     # compat antigo: ?equipamento=123
@@ -151,89 +156,92 @@ class ProjetoListView(CapabilityRequiredMixin, ListView):
     ordering = ["codigo"]
     required_capability = "cadastro.visualizar"
 
-
-class ProjetoCreateView(CapabilityRequiredMixin, CreateView):
-    model = Projeto
-    form_class = ProjetoForm
-    template_name = "cadastro/projetos_form.html"
-    success_url = reverse_lazy("registry:projeto_list")
-    required_capability = "cadastro.editar"
-
-    def form_valid(self, form):
-        messages.success(self.request, "Projeto cadastrado com sucesso.")
-        return super().form_valid(form)
-
-
-class ProjetoUpdateView(CapabilityRequiredMixin, UpdateView):
-    model = Projeto
-    form_class = ProjetoForm
-    template_name = "cadastro/projetos_form.html"
-    success_url = reverse_lazy("registry:projeto_list")
-    required_capability = "cadastro.editar"
-
-    def form_valid(self, form):
-        messages.success(self.request, "Projeto atualizado com sucesso.")
-        return super().form_valid(form)
-
-
-# -----------------------
-# SUBPROJETOS
-# -----------------------
-class SubprojetoListView(CapabilityRequiredMixin, ListView):
-    model = Subprojeto
-    template_name = "cadastro/subprojetos_list.html"
-    context_object_name = "subprojetos"
-    required_capability = "cadastro.visualizar"
-
-    def get_queryset(self):
-        qs = (
-            Subprojeto.objects.select_related("projeto")
-            .all()
-            .order_by("projeto__codigo", "codigo")
-        )
-
-        projeto_id = self.request.GET.get("projeto")
-        if projeto_id:
-            qs = qs.filter(projeto_id=projeto_id)
-
-        return qs
-
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ctx["projetos"] = Projeto.objects.all().order_by("codigo", "nome")
-        ctx["projeto_selected"] = (self.request.GET.get("projeto") or "").strip()
+        # UI apenas oculta a ação; o backend continua exigindo cadastro.editar (403).
+        ctx["can_editar_cadastro"] = user_has_capability(self.request.user, "cadastro.editar")
         return ctx
 
 
-class SubprojetoCreateView(CapabilityRequiredMixin, CreateView):
-    model = Subprojeto
-    form_class = SubprojetoForm
-    template_name = "cadastro/subprojetos_form.html"
-    success_url = reverse_lazy("registry:subprojeto_list")
+class ProjetoComSubprojetosMixin:
+    """
+    ADR-073: tela unificada — dados do projeto + subprojetos inline, salvos juntos.
+    Usada na criação e na edição.
+    """
+
+    model = Projeto
+    form_class = ProjetoForm
+    template_name = "cadastro/projetos_form.html"
+    success_url = reverse_lazy("registry:projeto_list")
+    required_capability = "cadastro.editar"
+    mensagem_sucesso = ""
+
+    def _render(self, form, formset):
+        return render(
+            self.request,
+            self.template_name,
+            {"form": form, "formset": formset, "projeto": self.object},
+        )
+
+    def get(self, request, *args, **kwargs):
+        self.object = self._objeto()
+        form = self.form_class(instance=self.object)
+        formset = SubprojetoFormSet(instance=self.object or Projeto())
+        return self._render(form, formset)
+
+    def post(self, request, *args, **kwargs):
+        self.object = self._objeto()
+        form = self.form_class(request.POST, instance=self.object)
+        formset = SubprojetoFormSet(request.POST, instance=self.object or Projeto())
+
+        if form.is_valid() and formset.is_valid():
+            with transaction.atomic():
+                projeto = form.save()
+                formset.instance = projeto
+                formset.save()
+            messages.success(request, self.mensagem_sucesso)
+            return redirect(self.success_url)
+
+        return self._render(form, formset)
+
+
+class ProjetoCreateView(CapabilityRequiredMixin, ProjetoComSubprojetosMixin, View):
+    mensagem_sucesso = "Projeto cadastrado com sucesso."
+
+    def _objeto(self):
+        return None
+
+
+class ProjetoUpdateView(CapabilityRequiredMixin, ProjetoComSubprojetosMixin, View):
+    mensagem_sucesso = "Projeto e subprojetos atualizados com sucesso."
+
+    def _objeto(self):
+        return get_object_or_404(Projeto, pk=self.kwargs["pk"])
+
+
+# -----------------------
+# SUBPROJETOS (ADR-073: editados dentro do projeto; rotas antigas redirecionam)
+# -----------------------
+class SubprojetoListView(CapabilityRequiredMixin, View):
+    required_capability = "cadastro.visualizar"
+
+    def get(self, request, *args, **kwargs):
+        return redirect("registry:projeto_list")
+
+
+class SubprojetoCreateView(CapabilityRequiredMixin, View):
     required_capability = "cadastro.editar"
 
-    def get_initial(self):
-        initial = super().get_initial()
-        projeto_id = self.request.GET.get("projeto")
-        if projeto_id:
-            initial["projeto"] = projeto_id
-        return initial
-
-    def form_valid(self, form):
-        messages.success(self.request, "Subprojeto cadastrado com sucesso.")
-        return super().form_valid(form)
+    def get(self, request, *args, **kwargs):
+        return redirect("registry:projeto_list")
 
 
-class SubprojetoUpdateView(CapabilityRequiredMixin, UpdateView):
-    model = Subprojeto
-    form_class = SubprojetoForm
-    template_name = "cadastro/subprojetos_form.html"
-    success_url = reverse_lazy("registry:subprojeto_list")
+class SubprojetoUpdateView(CapabilityRequiredMixin, View):
     required_capability = "cadastro.editar"
 
-    def form_valid(self, form):
-        messages.success(self.request, "Subprojeto atualizado com sucesso.")
-        return super().form_valid(form)
+    def get(self, request, pk, *args, **kwargs):
+        sub = get_object_or_404(Subprojeto, pk=pk)
+        return redirect("registry:projeto_update", pk=sub.projeto_id)
 
 
 # -----------------------
@@ -245,6 +253,12 @@ class EquipamentoListView(CapabilityRequiredMixin, ListView):
     context_object_name = "equipamentos"
     ordering = ["codigo"]
     required_capability = "cadastro.visualizar"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        # UI apenas oculta a ação; o backend continua exigindo cadastro.editar (403).
+        ctx["can_editar_cadastro"] = user_has_capability(self.request.user, "cadastro.editar")
+        return ctx
 
 
 class EquipamentoCreateView(CapabilityRequiredMixin, CreateView):
@@ -272,6 +286,12 @@ class EquipamentoUpdateView(CapabilityRequiredMixin, UpdateView):
     template_name = "cadastro/equipamentos_form.html"
     success_url = reverse_lazy("registry:equipamento_list")
     required_capability = "cadastro.editar"
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        # Informativo para a UI; a regra é garantida no domínio (ADR-065).
+        ctx["categoria_protegida"] = self.object.possui_vinculos()
+        return ctx
 
     def form_valid(self, form):
         messages.success(self.request, "Equipamento atualizado com sucesso.")

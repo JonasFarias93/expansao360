@@ -1,7 +1,7 @@
 # ADR-047 — Reasons padronizados para validação/classificação de IP (MVP)
 
 **Data:** 2026-02-04  
-**Status:** Aceito
+**Status:** Aceito (princípio) — lista de reasons substituída (2026-12-04)
 
 ## Decisão
 Padronizar o campo `reason` retornado pelo serviço de redes como **strings curtas, consistentes e testáveis**.
@@ -12,13 +12,8 @@ Reasons MVP:
 - `PREFIX_MISMATCH` (não pertence à loja)
 - `NOT_IMPLEMENTED`
 
-Regras `TC` (MVP):
-- `TC_LEGACY_OK`
-- `TC_LEGACY_REJECT_134`
-- `TC_LEGACY_REJECT`
-- `TC_SEGMENTADO_OK`
-- `TC_SEGMENTADO_REJECT_11`
-- `TC_SEGMENTADO_REJECT`
+Reasons específicos das regras do `TC` foram removidos junto com o serviço legado (2026-12-04),
+porque descreviam valores reais de endereçamento (ADR-068).
 
 Warning:
 - `TYPO_WARNING`
@@ -38,3 +33,8 @@ O domínio precisa devolver *códigos* (reasons) e permitir que UI traduza isso.
 - UI pode mapear reasons para mensagens amigáveis.
 - Mudanças em texto de mensagem não quebram regra de negócio.
 - Novos reasons devem ser adicionados de forma incremental e versionada via ADR.
+
+## Atualização — 2026-12-04
+
+O princípio (códigos curtos, estáveis e testáveis) continua valendo. A lista vigente de motivos está em
+`docs/redes/motor-validacao-rede.md` (motor do ADR-066).

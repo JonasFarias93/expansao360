@@ -1,7 +1,13 @@
 # ADR-060 — Boundary final: `chamados` (workflow) vs `execucao` (sessão)
 
 - **Data:** 2026-02-12
-- **Status:** Aceito
+- **Status:** Aceito (parcialmente substituído pelo ADR-063 — ver nota abaixo)
+
+> **Nota (2026-12-04):** a seção "Boundary final (contrato)" está desatualizada quanto às
+> **Views** e aos **wrappers de compatibilidade**. Fila, execução e salvar agora vivem em
+> `execucao/`, as rotas foram consolidadas em `execucao/urls.py` e os wrappers em
+> `execucao/services/*` foram removidos. Ver ADR-063. Models, `app_label` e plano Postgres
+> deste ADR continuam válidos.
 
 ## Decisão
 

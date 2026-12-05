@@ -35,6 +35,15 @@
               <th class="text-left py-3 pr-4 font-semibold">
                 Nome
               </th>
+              <th class="text-left py-3 pr-4 font-semibold">
+                Data
+              </th>
+              <th class="text-right py-3 pr-4 font-semibold">
+                Máquinas esperadas
+              </th>
+              {% if can_editar_cadastro %}
+                <th class="py-3 pr-5"></th>
+              {% endif %}
             </tr>
           </thead>
 
@@ -48,10 +57,24 @@
                 <td class="py-3 pr-4 text-slate-700">
                   {{ p.nome }}
                 </td>
+
+                <td class="py-3 pr-4 text-slate-700">
+                  {% if p.data %}{{ p.data|date:"d/m/Y" }}{% else %}<span class="text-slate-400">—</span>{% endif %}
+                </td>
+
+                <td class="py-3 pr-4 text-right text-slate-700 tabular-nums">{% if p.maquinas_esperadas is not None %}{{ p.maquinas_esperadas }}{% else %}<span class="text-slate-400">—</span>{% endif %}</td>
+
+                {% if can_editar_cadastro %}
+                  <td class="py-3 pr-5 text-right">
+                    <a href="{% url 'registry:projeto_update' p.pk %}" class="btn btn-ghost px-3 py-1.5 text-xs">
+                      Editar
+                    </a>
+                  </td>
+                {% endif %}
               </tr>
             {% empty %}
               <tr>
-                <td colspan="2" class="py-10 text-slate-500 text-center">
+                <td colspan="{% if can_editar_cadastro %}5{% else %}4{% endif %}" class="py-10 text-slate-500 text-center">
                   Nenhum projeto cadastrado.
                 </td>
               </tr>

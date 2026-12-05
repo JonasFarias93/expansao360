@@ -38,7 +38,7 @@
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
           <div class="text-sm font-semibold text-slate-900 mb-3">Resumo do chamado</div>
           <ul class="space-y-1">
-            {% regroup itens by equipamento.nome as grupos %}
+            {% regroup itens by equipamento_nome as grupos %}
             {% for grupo in grupos %}
               <li class="flex items-center justify-between text-sm">
                 <span class="text-slate-700">{{ grupo.grouper }}</span>

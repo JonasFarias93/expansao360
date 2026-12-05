@@ -5,6 +5,8 @@
 # ================
 from __future__ import annotations
 
+import json
+
 # ================
 # sessao:imports_apps_locais
 # ================
@@ -17,13 +19,12 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
 from django.db import transaction
-from django.db.models import Case, Count, IntegerField, Q, Value, When
+from django.db.models import Q
 from django.http import (
     HttpRequest,
     HttpResponse,
     HttpResponseForbidden,
     JsonResponse,
-    QueryDict,
 )
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -32,7 +33,6 @@ from django.utils.html import escape
 from django.views import View
 from django.views.decorators.csrf import ensure_csrf_cookie
 from django.views.generic import TemplateView
-from execucao.models import ExecutionSession
 from execucao.services.execution_session import (
     end_session_save,
     get_active_session,
@@ -42,13 +42,27 @@ from iam.decorators import user_has_capability
 from iam.execucao_capabilities import (
     CAP_EXECUCAO_CHAMADO_EDITAR,
     CAP_EXECUCAO_CHAMADO_FINALIZAR,
-    CAP_EXECUCAO_SESSAO_TOMAR,
 )
 from iam.mixins import CapabilityRequiredMixin
 
 from chamados.services.cancelamento import cancelar_chamado
-from chamados.services.chamado_status import recalcular_status
 from chamados.services.finalizacao import validar_finalizacao
+from chamados.services.configuracao_rede_setup import (
+    CAMPOS_REDE_ITEM,
+    aplicar_rede_no_item,
+    aplicar_segmentacao,
+    carregar_regras_ou_vazio,
+    contexto_rede,
+    dados_rede_para_tela,
+    item_no_escopo,
+    limpar_rede_calculada,
+    segmentacao_efetiva,
+    segmentacao_escolhivel,
+)
+from chamados.services.validacao_rede_abertura import (
+    ResultadoGateRede,
+    validar_rede_abertura,
+)
 
 from .forms import ChamadoCreateForm, ChamadoDadosFiscaisForm
 from .models import (
@@ -58,6 +72,46 @@ from .models import (
     ItemConfiguracaoLog,
     StatusConfiguracao,
 )
+
+
+
+class ChamadoCreateAvulsoView(CapabilityRequiredMixin, View):
+    required_capability = "execucao.chamado.criar"
+    template_name = "execucao/chamado_abertura_avulso.html"
+
+    def get(self, request: HttpRequest) -> HttpResponse:
+        from chamados.forms import ChamadoAvulsoCreateForm
+        return render(request, self.template_name, {"form": ChamadoAvulsoCreateForm()})
+
+    @transaction.atomic
+    def post(self, request: HttpRequest) -> HttpResponse:
+        from chamados.forms import ChamadoAvulsoCreateForm
+        form = ChamadoAvulsoCreateForm(request.POST)
+        if not form.is_valid():
+            return render(request, self.template_name, {"form": form})
+
+        prioridade = form.cleaned_data.get("prioridade") or Chamado.Prioridade.PADRAO
+        chamado = Chamado(
+            loja=form.cleaned_data["loja"],
+            projeto=None,
+            subprojeto=None,
+            kit=None,
+            is_avulso=True,
+            status=Chamado.Status.EM_ABERTURA,
+            tipo=Chamado.Tipo.ENVIO,
+            prioridade=prioridade,
+        )
+        chamado.save()
+        messages.success(request, f"Chamado avulso {chamado.protocolo} criado.")
+        return redirect("execucao:chamado_setup_avulso", chamado_id=chamado.id)
+
+    
+# ================
+# sessao:chamado_selecao
+# ================
+class ChamadoSelecaoView(CapabilityRequiredMixin, TemplateView):
+    required_capability = "execucao.chamado.criar"
+    template_name = "execucao/chamado_selecao.html"
 
 
 # ================
@@ -139,6 +193,66 @@ class ChamadoCreateView(CapabilityRequiredMixin, View):
 
 
 # ================
+# sessao:gate_rede_abertura (ADR-071)
+# ================
+def _aplicar_rede_do_setup(request: HttpRequest, chamado: Chamado, itens) -> list[str]:
+    """
+    ADR-075: grava a segmentação do Chamado e recalcula no servidor os dados de rede de cada
+    item a partir do Nº. IP/máscara/gateway/hostname enviados pelo navegador são ignorados.
+    Trocar a segmentação recalcula todos os itens.
+    """
+    erros = aplicar_segmentacao(chamado, request.POST.get("segmentacao_rede"))
+    regras = carregar_regras_ou_vazio()
+    contexto = contexto_rede(chamado, regras)
+    for item in itens:
+        if item_no_escopo(item):
+            erros += aplicar_rede_no_item(
+                item, request.POST.get(f"numero_logico_{item.id}"), regras, contexto
+            )
+        else:
+            item.numero_logico = None
+            limpar_rede_calculada(item)
+        item.save(update_fields=["deve_configurar", *CAMPOS_REDE_ITEM])
+    return erros
+
+
+def _contexto_setup_rede(chamado: Chamado, itens) -> dict:
+    """Segmentação e dados de rede por item para a tela (o JS antecipa; o servidor decide)."""
+    dados = dados_rede_para_tela(chamado, itens, carregar_regras_ou_vazio())
+    efetiva = segmentacao_efetiva(chamado)
+    for item in itens:
+        # opções do Nº na segmentação atual (o JS troca ao mudar a segmentação)
+        item.numeros_rede = dados.get(item.id, {}).get("numeros", {}).get(efetiva, [])
+    return {
+        "segmentacao_escolhivel": segmentacao_escolhivel(chamado),
+        "segmentacao_efetiva": segmentacao_efetiva(chamado),
+        "segmentacao_opcoes": Chamado.SegmentacaoRede.choices,
+        "rede_itens": dados,
+        "rede_itens_json": json.dumps({str(k): v for k, v in dados.items()}),
+        "rede_itens_dados": {str(k): v for k, v in dados.items()},
+    }
+
+
+def _contexto_gate(gate: ResultadoGateRede) -> dict:
+    return {"bloqueios_rede": list(gate.bloqueios), "motivos_bloqueio": gate.mensagens()}
+
+
+def _promover_ou_bloquear(request: HttpRequest, chamado: Chamado, erros: list[str], rota_setup: str):
+    """Leva o Chamado para a fila só se não houver erro de formato e o gate liberar."""
+    gate = validar_rede_abertura(chamado)
+    if erros or not gate.liberado:
+        for msg in erros + gate.mensagens():
+            messages.error(request, msg)
+        messages.warning(request, "Dados salvos. O Chamado continua em abertura até a rede estar correta.")
+        return redirect(rota_setup, chamado_id=chamado.id)
+
+    chamado.status = Chamado.Status.ABERTO
+    chamado.save(update_fields=["status"])
+    messages.success(request, f"Chamado {chamado.protocolo} validado e enviado para a fila.")
+    return redirect("execucao:fila")
+
+
+# ================
 # sessao:chamado_setup
 # ================
 @method_decorator(ensure_csrf_cookie, name="dispatch")
@@ -151,18 +265,14 @@ class ChamadoSetupView(CapabilityRequiredMixin, View):
             Chamado.objects.select_related("loja", "projeto", "subprojeto", "kit"),
             pk=chamado_id,
         )
+                
         if chamado.status != Chamado.Status.EM_ABERTURA:
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         chamado.gerar_itens_de_instalacao()
         itens_qs = chamado.itens.select_related("equipamento").all().order_by("id")
 
-        motivos_bloqueio: list[str] = []
-        for item in itens_qs:
-            if not item.equipamento.configuravel or not item.deve_configurar:
-                continue
-            if not (item.ip or "").strip():
-                motivos_bloqueio.append(f"Item '{item.equipamento.nome}': informe o IP (configuração marcada).")
+        gate = validar_rede_abertura(chamado)
 
         config_total = itens_qs.filter(deve_configurar=True).count()
         config_done = (
@@ -171,180 +281,17 @@ class ChamadoSetupView(CapabilityRequiredMixin, View):
         )
         config_pct = int((config_done * 100) / config_total) if config_total else 0
 
+        itens = list(itens_qs)
         return render(request, self.template_name, {
             "chamado": chamado,
-            "itens": list(itens_qs),
+            "itens": itens,
             "config_total": config_total,
             "config_done": config_done,
             "config_pct": config_pct,
-            "motivos_bloqueio": motivos_bloqueio,
+            **_contexto_gate(gate),
+            **_contexto_setup_rede(chamado, itens),
             "is_setup": True,
         })
-
-
-# ================
-# sessao:fila_operacional
-# ================
-class ChamadoFilaView(CapabilityRequiredMixin, TemplateView):
-    template_name = "execucao/fila_operacional.html"
-    required_capability = "execucao.chamado.visualizar"
-
-    PRIO_MAP = {
-        "CRITICO": Chamado.Prioridade.CRITICA,
-        "ALTO": Chamado.Prioridade.ALTA,
-        "MEDIO": Chamado.Prioridade.MEDIA,
-        "BAIXO": Chamado.Prioridade.BAIXA,
-    }
-
-    def _url_with_query(self, **params: object) -> str:
-        q = QueryDict(mutable=True)
-        q.update(self.request.GET)
-        for k, v in params.items():
-            if v is None:
-                q.pop(k, None)
-            else:
-                q[k] = str(v)
-        encoded = q.urlencode()
-        return f"{self.request.path}?{encoded}" if encoded else self.request.path
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-
-        base_qs = (
-            Chamado.objects.filter(status__in=[
-                Chamado.Status.ABERTO,
-                Chamado.Status.EM_EXECUCAO,
-                Chamado.Status.AGUARDANDO_NF,
-                Chamado.Status.AGUARDANDO_COLETA,
-            ])
-            .select_related("loja", "projeto", "subprojeto", "kit")
-            .prefetch_related("itens")
-        )
-
-        counts = base_qs.aggregate(
-            total=Count("id"),
-            critico=Count("id", filter=Q(prioridade=Chamado.Prioridade.CRITICA)),
-            alto=Count("id", filter=Q(prioridade=Chamado.Prioridade.ALTA)),
-            medio=Count("id", filter=Q(prioridade=Chamado.Prioridade.MEDIA)),
-            baixo=Count("id", filter=Q(prioridade=Chamado.Prioridade.BAIXA)),
-        )
-
-        prio_key = (self.request.GET.get("prio") or "").strip().upper()
-        prio_value = self.PRIO_MAP.get(prio_key)
-
-        raw_projeto = (self.request.GET.get("projeto") or "").strip()
-        projeto_id: int | None = None
-        if raw_projeto:
-            try:
-                projeto_id = int(raw_projeto)
-            except ValueError:
-                projeto_id = None
-
-        qs = base_qs
-        if prio_value is not None:
-            qs = qs.filter(prioridade=prio_value)
-        if projeto_id is not None:
-            qs = qs.filter(projeto_id=projeto_id)
-
-        ctx["counts"] = counts
-        ctx["prio_selected"] = prio_key if prio_value is not None else None
-        ctx["projeto_selected"] = projeto_id
-        ctx["projeto_selected_label"] = None
-        if projeto_id is not None:
-            ctx["projeto_selected_label"] = (
-                base_qs.filter(projeto_id=projeto_id)
-                .values_list("projeto__nome", flat=True).first()
-            )
-
-        ctx["url_clear_prio"] = self._url_with_query(prio=None)
-        ctx["url_clear_projeto"] = self._url_with_query(projeto=None)
-        ctx["projects_reset_url"] = self._url_with_query(projeto=None)
-
-        proj_rows = base_qs.values("projeto_id").annotate(count=Count("id")).order_by("-count")
-        proj_ids = [r["projeto_id"] for r in proj_rows if r["projeto_id"] is not None]
-        proj_map = Projeto.objects.in_bulk(proj_ids)
-
-        projects: list[dict[str, object]] = []
-        for r in proj_rows:
-            pid = r["projeto_id"]
-            if pid is None:
-                continue
-            proj = proj_map.get(pid)
-            if not proj:
-                continue
-            projects.append({
-                "id": pid,
-                "projeto": proj,
-                "nome": proj.nome,
-                "count": r["count"],
-                "url": self._url_with_query(projeto=pid),
-                "active": projeto_id == pid,
-            })
-        ctx["projects"] = projects
-
-        chamados = qs.annotate(
-            status_rank=Case(
-                When(status=Chamado.Status.EM_EXECUCAO, then=Value(0)),
-                When(status=Chamado.Status.ABERTO, then=Value(1)),
-                When(status=Chamado.Status.AGUARDANDO_NF, then=Value(2)),
-                When(status=Chamado.Status.AGUARDANDO_COLETA, then=Value(3)),
-                default=Value(9),
-                output_field=IntegerField(),
-            ),
-            prio_rank=Case(
-                When(prioridade=Chamado.Prioridade.CRITICA, then=Value(0)),
-                When(prioridade=Chamado.Prioridade.ALTA, then=Value(1)),
-                When(prioridade=Chamado.Prioridade.MEDIA, then=Value(2)),
-                When(prioridade=Chamado.Prioridade.BAIXA, then=Value(3)),
-                When(prioridade=Chamado.Prioridade.PADRAO, then=Value(4)),
-                default=Value(4),
-                output_field=IntegerField(),
-            ),
-        ).order_by("status_rank", "prio_rank", "criado_em")
-
-        rows: list[dict[str, object]] = []
-        for ch in chamados:
-            itens = list(ch.itens.all())
-            rastreaveis = [i for i in itens if i.tem_ativo]
-            contaveis = [i for i in itens if not i.tem_ativo]
-            cfg = [i for i in itens if i.deve_configurar]
-            bipados = sum(1 for i in rastreaveis if (i.ativo or "").strip() and (i.numero_serie or "").strip())
-            checados = sum(1 for i in contaveis if i.confirmado)
-            cfg_done = sum(1 for i in cfg if i.status_configuracao == StatusConfiguracao.CONFIGURADO and i.ip)
-            rows.append({
-                "chamado": ch,
-                "pode_liberar_nf": ch.pode_liberar_nf(),
-                "bipados": bipados,
-                "bip_total": len(rastreaveis),
-                "checados": checados,
-                "check_total": len(contaveis),
-                "cfg_done": cfg_done,
-                "cfg_total": len(cfg),
-            })
-
-        ctx["chamados"] = rows
-        ctx["rows"] = rows
-
-        chamado_ids = [r["chamado"].id for r in rows]
-        active_sessions_by_chamado: dict[int, ExecutionSession] = {}
-        if chamado_ids:
-            now = timezone.now()
-            qs_sessions = (
-                ExecutionSession.objects.filter(
-                    chamado_id__in=chamado_ids,
-                    ended_at__isnull=True,
-                    expires_at__gt=now,
-                )
-                .select_related("usuario")
-                .order_by("chamado_id", "-started_at")
-            )
-            for s in qs_sessions:
-                if s.chamado_id not in active_sessions_by_chamado:
-                    active_sessions_by_chamado[s.chamado_id] = s
-
-        ctx["execucao_active_sessions_by_chamado"] = active_sessions_by_chamado
-        ctx["can_take_session"] = user_has_capability(self.request.user, CAP_EXECUCAO_SESSAO_TOMAR)
-        return ctx
 
 
 # ================
@@ -382,101 +329,6 @@ class HistoricoView(CapabilityRequiredMixin, TemplateView):
         ctx["chamados"] = chamados[:200]
         return ctx
 
-
-# ================
-# sessao:chamado_execucao (detalhe)
-# ================
-@method_decorator(ensure_csrf_cookie, name="dispatch")
-class ChamadoExecucaoView(CapabilityRequiredMixin, TemplateView):
-    template_name = "execucao/chamado_execucao.html"
-    required_capability = "execucao.chamado.visualizar"
-
-    def get(self, request: HttpRequest, *args, **kwargs) -> HttpResponse:
-        chamado_id = kwargs["chamado_id"]
-        chamado = get_object_or_404(Chamado, pk=chamado_id)
-        if chamado.status == Chamado.Status.EM_ABERTURA:
-            return redirect("execucao:chamado_setup", chamado_id=chamado.id)
-        return super().get(request, *args, **kwargs)
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        chamado_id = kwargs["chamado_id"]
-        chamado = get_object_or_404(
-            Chamado.objects.select_related("loja", "projeto", "subprojeto", "kit"),
-            pk=chamado_id,
-        )
-
-        sessao_ativa = usuario_tem_sessao_ativa_no_chamado(user=self.request.user, chamado=chamado)
-
-        can_edit_dados_fiscais = user_has_capability(self.request.user, CAP_EXECUCAO_CHAMADO_EDITAR) and sessao_ativa
-
-        is_envio = chamado.tipo == Chamado.Tipo.ENVIO
-        is_retorno = chamado.tipo == Chamado.Tipo.RETORNO
-        gate_contabil_ok = bool((chamado.contabilidade_numero or "").strip())
-        gate_nf_ok = bool((chamado.nf_saida_numero or "").strip())
-        gate_coleta_ok = chamado.coleta_confirmada_em is not None
-
-        can_confirmar_coleta = user_has_capability(self.request.user, CAP_EXECUCAO_CHAMADO_EDITAR) and sessao_ativa
-        can_finalizar = user_has_capability(self.request.user, CAP_EXECUCAO_CHAMADO_FINALIZAR) and sessao_ativa
-        can_execute_actions = bool(can_confirmar_coleta or can_finalizar)
-
-        pode_confirmar_coleta = (
-            can_confirmar_coleta
-            and is_envio
-            and chamado.status != Chamado.Status.FINALIZADO
-            and not gate_coleta_ok
-            and gate_nf_ok
-        )
-        pode_finalizar = False
-
-        has_session = bool(sessao_ativa)
-        can_edit = bool(sessao_ativa and chamado.status != Chamado.Status.FINALIZADO)
-        can_finalize = bool(pode_finalizar)
-
-        can_cancelar = (
-            user_has_capability(self.request.user, "execucao.chamado.cancelar")
-            and chamado.status not in {Chamado.Status.FINALIZADO, Chamado.Status.CANCELADO}
-        )
-
-        chamado.gerar_itens_de_instalacao()
-        itens_qs = chamado.itens.select_related("equipamento").all().order_by("id")
-
-        config_total = itens_qs.filter(deve_configurar=True).count()
-        config_done = (
-            itens_qs.filter(deve_configurar=True, status_configuracao=StatusConfiguracao.CONFIGURADO)
-            .exclude(ip__isnull=True).exclude(ip="").count()
-        )
-        config_pct = int((config_done * 100) / config_total) if config_total else 0
-
-        evidencias = EvidenciaChamado.objects.filter(chamado=chamado).order_by("-criado_em", "-id")
-        evidencia_tipos = list(EvidenciaChamado.Tipo.choices)
-
-        ctx.update({
-            "chamado": chamado,
-            "itens": list(itens_qs),
-            "evidencias": evidencias,
-            "evidencia_tipos": evidencia_tipos,
-            "config_total": config_total,
-            "config_done": config_done,
-            "config_pct": config_pct,
-            "pode_liberar_nf": chamado.pode_liberar_nf(),
-            "is_envio": is_envio,
-            "is_retorno": is_retorno,
-            "gate_contabil_ok": gate_contabil_ok,
-            "gate_nf_ok": gate_nf_ok,
-            "gate_coleta_ok": gate_coleta_ok,
-            "is_setup": False,
-            "can_edit_dados_fiscais": can_edit_dados_fiscais,
-            "dados_fiscais_form": ChamadoDadosFiscaisForm(instance=chamado),
-            "can_execute_actions": can_execute_actions,
-            "pode_confirmar_coleta": pode_confirmar_coleta,
-            "pode_finalizar": pode_finalizar,
-            "has_session": has_session,
-            "can_edit": can_edit,
-            "can_finalize": can_finalize,
-            "can_cancelar": can_cancelar,
-        })
-        return ctx
 
 
 # ================
@@ -562,10 +414,9 @@ class ChamadoConfirmarColetaView(CapabilityRequiredMixin, View):
 
     @transaction.atomic
     def post(self, request: HttpRequest, chamado_id: int, *args, **kwargs) -> HttpResponse:
-        chamado = (
-            Chamado.objects.select_for_update()
-            .select_related("loja", "projeto", "subprojeto", "kit")
-            .get(pk=chamado_id)
+        chamado = get_object_or_404(
+            Chamado.objects.select_for_update(of=("self",)),
+            pk=chamado_id,
         )
 
         if chamado.status == Chamado.Status.FINALIZADO:
@@ -620,29 +471,15 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         # MODO SETUP (EM_ABERTURA)
+        # ADR-071: salva o que foi informado e só promove se o gate de rede liberar.
         if chamado.status == Chamado.Status.EM_ABERTURA:
             for item in itens:
-                update_fields: list[str] = []
-                deve_configurar = request.POST.get(f"deve_configurar_{item.id}") == "on"
-                ip_raw = (request.POST.get(f"ip_{item.id}") or "").strip()
-
-                if not item.equipamento.configuravel:
-                    deve_configurar = False
-                    ip_raw = ""
-
-                if deve_configurar and not ip_raw:
-                    messages.error(request, f"Informe o IP do item '{item.equipamento.nome}' (configuração marcada).")
-                    return redirect("execucao:chamado_setup", chamado_id=chamado.id)
-
-                item.deve_configurar = deve_configurar
-                item.ip = ip_raw or None
-                update_fields += ["deve_configurar", "ip"]
-                item.save(update_fields=update_fields)
-
-            chamado.status = Chamado.Status.ABERTO
-            chamado.save(update_fields=["status"])
-            messages.success(request, "Setup salvo. Chamado promovido para ABERTO e enviado para a fila.")
-            return redirect("execucao:fila")
+                item.deve_configurar = (
+                    item.equipamento_configuravel
+                    and request.POST.get(f"deve_configurar_{item.id}") == "on"
+                )
+            erros = _aplicar_rede_do_setup(request, chamado, itens)
+            return _promover_ou_bloquear(request, chamado, erros, "execucao:chamado_setup")
 
         # MODO OPERACIONAL (ABERTO+)
         for item in itens:
@@ -650,7 +487,7 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
             deve_configurar = request.POST.get(f"deve_configurar_{item.id}") == "on"
             ip_raw = (request.POST.get(f"ip_{item.id}") or "").strip()
 
-            if not item.equipamento.configuravel:
+            if not item.equipamento_configuravel:
                 deve_configurar = False
                 ip_raw = ""
 
@@ -703,55 +540,6 @@ class ChamadoSalvarDadosFiscaisView(View):
         obj.save(update_fields=["contabilidade_numero", "nf_saida_numero"])
         messages.success(request, "Dados salvos com sucesso.")
         return redirect("execucao:chamado_setup", chamado_id=chamado.id)
-
-
-class ChamadoSalvarExecucaoView(CapabilityRequiredMixin, View):
-    required_capability = "execucao.chamado_editar"
-
-    @transaction.atomic
-    def post(self, request, chamado_id: int, *args, **kwargs):
-        chamado = get_object_or_404(Chamado, pk=chamado_id)
-
-        if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
-            raise PermissionDenied
-
-        itens = list(chamado.itens.all())
-        for item in itens:
-            changed_fields: list[str] = []
-            if f"ativo_{item.id}" in request.POST:
-                item.ativo = (request.POST.get(f"ativo_{item.id}") or "").strip()
-                changed_fields.append("ativo")
-            if f"serie_{item.id}" in request.POST:
-                item.numero_serie = (request.POST.get(f"serie_{item.id}") or "").strip()
-                changed_fields.append("numero_serie")
-            if f"confirmado_{item.id}" in request.POST:
-                item.confirmado = True
-                changed_fields.append("confirmado")
-            if changed_fields:
-                item.save(update_fields=changed_fields)
-
-        form = ChamadoDadosFiscaisForm(request.POST, instance=chamado)
-        if form.is_valid():
-            form.save()
-        else:
-            messages.error(request, "Dados fiscais inválidos. Verifique os campos.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
-
-        novo_status = recalcular_status(chamado)
-        if novo_status != chamado.status:
-            chamado.status = novo_status
-            chamado.save(update_fields=["status"])
-
-        end_session_save(chamado=chamado, actor=request.user)
-
-        hora = timezone.localtime().strftime("%H:%M")
-        msg = f"Salvo por {request.user} às {hora}"
-        messages.success(request, msg)
-
-        if request.headers.get("x-requested-with") == "XMLHttpRequest":
-            return JsonResponse({"ok": True, "saved_at": hora, "message": msg})
-
-        return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
 
 # ================
@@ -847,7 +635,7 @@ class ChamadoFinalizarView(CapabilityRequiredMixin, View):
     @transaction.atomic
     def post(self, request: HttpRequest, chamado_id: int, *args, **kwargs) -> HttpResponse:
         chamado = get_object_or_404(
-            Chamado.objects.select_for_update().select_related("loja", "projeto", "subprojeto", "kit"),
+            Chamado.objects.select_for_update(of=("self",)),
             pk=chamado_id,
         )
 
@@ -908,7 +696,7 @@ class ChamadoCancelarView(CapabilityRequiredMixin, View):
 
     @transaction.atomic
     def post(self, request: HttpRequest, chamado_id: int, *args, **kwargs) -> HttpResponse:
-        chamado = get_object_or_404(Chamado.objects.select_for_update(), pk=chamado_id)
+        chamado = get_object_or_404(Chamado.objects.select_for_update(of=("self",)), pk=chamado_id)
         motivo = (request.POST.get("motivo") or "").strip()
 
         try:
@@ -961,3 +749,89 @@ class EvidenciaRemoverView(CapabilityRequiredMixin, View):
         ev.delete()
         messages.success(request, "Evidência removida.")
         return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+
+
+
+# ================
+# sessao:chamado_setup_avulso
+# ================
+class ChamadoSetupAvulsoView(CapabilityRequiredMixin, View):
+    required_capability = "execucao.chamado.criar"
+    template_name = "execucao/chamado_setup_avulso.html"
+
+    def get(self, request: HttpRequest, chamado_id: int) -> HttpResponse:
+        from cadastro.models import Equipamento, TipoEquipamento
+        chamado = get_object_or_404(Chamado, pk=chamado_id, is_avulso=True)
+        if chamado.status != Chamado.Status.EM_ABERTURA:
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+        itens = list(chamado.itens.select_related("equipamento").all().order_by("id"))
+        return render(request, self.template_name, {
+            "chamado": chamado,
+            "itens": itens,
+            "equipamentos": Equipamento.objects.order_by("nome"),
+            **_contexto_gate(validar_rede_abertura(chamado)),
+            **_contexto_setup_rede(chamado, itens),
+        })
+
+    @transaction.atomic
+    def post(self, request: HttpRequest, chamado_id: int) -> HttpResponse:
+        from cadastro.models import Equipamento, TipoEquipamento
+        chamado = get_object_or_404(Chamado, pk=chamado_id, is_avulso=True)
+
+        if chamado.status != Chamado.Status.EM_ABERTURA:
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+
+        # salvar → grava a rede dos itens configuráveis e promove só se o gate liberar (ADR-071)
+        if request.POST.get("acao") == "salvar":
+            itens = list(chamado.itens.all().order_by("id"))
+            erros = _aplicar_rede_do_setup(request, chamado, itens)
+            return _promover_ou_bloquear(request, chamado, erros, "execucao:chamado_setup_avulso")
+
+        # adicionar item
+        eq_id = request.POST.get("equipamento")
+        tipo_id = request.POST.get("tipo")
+        quantidade = request.POST.get("quantidade", 1)
+
+        try:
+            equipamento = Equipamento.objects.get(pk=eq_id)
+            tipo = TipoEquipamento.objects.get(pk=tipo_id)
+            quantidade = int(quantidade)
+            if quantidade < 1:
+                raise ValueError
+        except (Equipamento.DoesNotExist, TipoEquipamento.DoesNotExist, ValueError, TypeError):
+            messages.error(request, "Equipamento, tipo ou quantidade inválidos.")
+            return redirect("execucao:chamado_setup_avulso", chamado_id=chamado.id)
+
+        # O tipo precisa ser da categoria do equipamento e estar disponível
+        # (mesma regra do endpoint de tipos por equipamento usado pela tela).
+        if tipo.categoria_id != equipamento.categoria_id or not tipo.disponivel:
+            messages.error(
+                request,
+                f"O tipo '{tipo.nome}' não pertence ao equipamento '{equipamento.nome}'. Escolha um tipo da lista.",
+            )
+            return redirect("execucao:chamado_setup_avulso", chamado_id=chamado.id)
+
+        if equipamento.tem_ativo:
+            for _ in range(quantidade):
+                InstalacaoItem.objects.create(
+                    chamado=chamado,
+                    equipamento=equipamento,
+                    tipo=str(tipo),
+                    chave_item_rede=tipo.chave_item_rede,
+                    quantidade=1,
+                    tem_ativo=True,
+                    deve_configurar=equipamento.configuravel,
+                    requer_configuracao=equipamento.configuravel,
+                )
+        else:
+            InstalacaoItem.objects.create(
+                chamado=chamado,
+                equipamento=equipamento,
+                tipo=str(tipo),
+                chave_item_rede=tipo.chave_item_rede,
+                quantidade=quantidade,
+                tem_ativo=False,
+            )
+
+        messages.success(request, f"Item '{equipamento.nome}' adicionado.")
+        return redirect("execucao:chamado_setup_avulso", chamado_id=chamado.id)

@@ -12,7 +12,8 @@ Um **Grupo de Rede** representa um conjunto lógico de equipamentos que:
 - possuem padrões previsíveis de hostname
 - são validados de forma consistente e testável
 
-O grupo **RETAGUARDA_LOJA** é o **primeiro grupo oficial**
+Os grupos oficiais e seus valores ficam **fora do repositório** (planilha privada e arquivo local — ADR-068).
+O primeiro grupo oficial
 e serve como **referência prática** deste template.
 
 ---
@@ -59,7 +60,7 @@ Para **cada item**, devem ser definidos:
 
 | Campo | Descrição |
 |-----|----------|
-| **Nome do item** | Ex.: Banco12, Gerência, RH |
+| **Nome do item** | Ex.: Item A, Item B |
 | **Perfil aplicável** | LEGACY / SEGMENTADO / ambos |
 | **Regra de IP** | OFFSET_FIXO \| FAIXA \| SEQUENCIAL |
 | **Parâmetros de IP** | Offset / Faixa / Base |
@@ -82,7 +83,7 @@ Para **cada item**, devem ser definidos:
 
 ## Referência Oficial
 
-- **Grupo exemplo:** `RETAGUARDA_LOJA`
+- **Grupo exemplo:** definido na planilha privada (não versionado)
 - **Status:** Grupo oficial fechado
 - **Uso:** Base obrigatória para criação de novos grupos
 

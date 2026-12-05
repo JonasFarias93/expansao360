@@ -52,11 +52,26 @@ class Chamado(models.Model):
         CRITICA = "CRITICA", "Crítica"
 
     loja = models.ForeignKey(Loja, on_delete=models.PROTECT)
-    projeto = models.ForeignKey(Projeto, on_delete=models.PROTECT)
-    subprojeto = models.ForeignKey(Subprojeto, on_delete=models.PROTECT)
-    kit = models.ForeignKey(Kit, on_delete=models.PROTECT)
+    projeto = models.ForeignKey(Projeto, on_delete=models.PROTECT, null=True, blank=True)
+    subprojeto = models.ForeignKey(Subprojeto, on_delete=models.PROTECT, null=True, blank=True)
+    kit = models.ForeignKey(Kit, on_delete=models.PROTECT, null=True, blank=True)
+    is_avulso = models.BooleanField(default=False)
 
     tipo = models.CharField(max_length=20, choices=Tipo.choices, default=Tipo.ENVIO)
+
+    class SegmentacaoRede(models.TextChoices):
+        # ADR-075: segmentação usada neste Chamado (cópia da loja ou escolha quando a loja é Padrão).
+        SEGMENTADO = "SEGMENTADO", "Segmentada"
+        NAO_SEGMENTADO = "NAO_SEGMENTADO", "Não segmentada"
+
+    segmentacao_rede = models.CharField(
+        "Segmentação de rede",
+        max_length=20,
+        choices=SegmentacaoRede.choices,
+        blank=True,
+        default="",
+        help_text="Definida no setup; não altera o cadastro da loja (ADR-075).",
+    )
 
     chamado_origem = models.ForeignKey(
         "self",
@@ -126,6 +141,14 @@ class Chamado(models.Model):
 
     def clean(self) -> None:
         super().clean()
+        
+        if not self.is_avulso:
+            if not self.projeto_id:
+                raise ValidationError({"projeto": "Chamado com projeto exige projeto."})
+            if not self.subprojeto_id:
+                raise ValidationError({"subprojeto": "Chamado com projeto exige subprojeto."})
+            if not self.kit_id:
+                raise ValidationError({"kit": "Chamado com projeto exige kit."})
         # =========================
         # Contabilidade + NF Saída (MVP)
         # =========================
@@ -189,10 +212,12 @@ class Chamado(models.Model):
 
         Deve ser idempotente: se já existem itens, não cria novamente.
         """
+        if self.kit is None:
+            return
         if self.itens.exists():
             return
 
-        for item_kit in self.kit.itens.select_related("equipamento").all():
+        for item_kit in self.kit.itens.select_related("equipamento", "tipo").all():
             eq = item_kit.equipamento
 
             if eq.tem_ativo:
@@ -201,6 +226,7 @@ class Chamado(models.Model):
                         chamado=self,
                         equipamento=eq,
                         tipo=str(item_kit.tipo),
+                        chave_item_rede=item_kit.tipo.chave_item_rede,
                         quantidade=1,
                         tem_ativo=True,
                         requer_configuracao=item_kit.requer_configuracao,
@@ -211,6 +237,7 @@ class Chamado(models.Model):
                     chamado=self,
                     equipamento=eq,
                     tipo=str(item_kit.tipo),
+                    chave_item_rede=item_kit.tipo.chave_item_rede,
                     quantidade=item_kit.quantidade,
                     tem_ativo=False,
                     requer_configuracao=item_kit.requer_configuracao,
@@ -293,13 +320,13 @@ class Chamado(models.Model):
                     if item.status_configuracao != StatusConfiguracao.CONFIGURADO:
                         erros.append(
                             "Não é possível finalizar: "
-                            f"'{item.equipamento.nome} {item.tipo}' ainda não foi marcado como "
+                            f"'{item.equipamento_nome} {item.tipo}' ainda não foi marcado como "
                             "CONFIGURADO."
                         )
                     if not item.ip:
                         erros.append(
                             "Não é possível finalizar: "
-                            f"'{item.equipamento.nome} {item.tipo}' exige IP (configuração)."
+                            f"'{item.equipamento_nome} {item.tipo}' exige IP (configuração)."
                         )
 
                 if item.tem_ativo:
@@ -309,13 +336,13 @@ class Chamado(models.Model):
                     ):
                         erros.append(
                             "Item rastreável "
-                            f"'{item.equipamento.nome} {item.tipo}' "
+                            f"'{item.equipamento_nome} {item.tipo}' "
                             "exige Ativo e Número de Série."
                         )
                 else:
                     if not item.confirmado:
                         erros.append(
-                            f"Item contável '{item.equipamento.nome} {item.tipo}' "
+                            f"Item contável '{item.equipamento_nome} {item.tipo}' "
                             "precisa ser confirmado."
                         )
 
@@ -326,7 +353,7 @@ class Chamado(models.Model):
             for item in itens:
                 if not item.status_retorno:
                     erros.append(
-                        f"Defina o desfecho de retorno para '{item.equipamento.nome} {item.tipo}'."
+                        f"Defina o desfecho de retorno para '{item.equipamento_nome} {item.tipo}'."
                     )
                     continue
 
@@ -334,7 +361,7 @@ class Chamado(models.Model):
                     if not (item.motivo_nao_retorno or "").strip():
                         erros.append(
                             "Informe o motivo do não retorno para "
-                            f"'{item.equipamento.nome} {item.tipo}'."
+                            f"'{item.equipamento_nome} {item.tipo}'."
                         )
                     continue
 
@@ -346,7 +373,7 @@ class Chamado(models.Model):
                         ):
                             erros.append(
                                 "Item rastreável retornado "
-                                f"'{item.equipamento.nome} {item.tipo}' "
+                                f"'{item.equipamento_nome} {item.tipo}' "
                                 "exige Ativo e Número de Série."
                             )
 
@@ -393,6 +420,23 @@ class InstalacaoItem(models.Model):
     chamado = models.ForeignKey(Chamado, on_delete=models.CASCADE, related_name="itens")
     equipamento = models.ForeignKey(Equipamento, on_delete=models.PROTECT)
 
+    # Snapshot do Equipamento no momento da criação do item (ADR-064).
+    # Consumidores do Chamado leem estes campos, nunca o Equipamento atual via FK.
+    equipamento_nome = models.CharField(
+        max_length=120,
+        blank=True,
+        default="",
+        help_text="Nome do equipamento no momento da criação do item (snapshot).",
+    )
+    equipamento_configuravel = models.BooleanField(
+        default=False,
+        help_text="Equipamento.configuravel no momento da criação do item (snapshot).",
+    )
+    snapshot_aproximado = models.BooleanField(
+        default=False,
+        help_text="True quando o snapshot foi preenchido retroativamente (sem garantia de valor original).",
+    )
+
     tipo = models.CharField(max_length=80)
     quantidade = models.PositiveIntegerField()
 
@@ -411,8 +455,30 @@ class InstalacaoItem(models.Model):
         help_text="Decisão do chamado: este item deve ser configurado?",
     )
 
-    # IP (somente quando deve_configurar=True)
+    # Dados de rede (somente quando deve_configurar=True). Validados pelo gate de
+    # rede na abertura (ADR-071); máscara, gateway e hostname ficam como texto e o
+    # formato é conferido pelo motor de `redes`.
     ip = models.GenericIPAddressField(null=True, blank=True)
+    numero_logico = models.PositiveSmallIntegerField(
+        null=True,
+        blank=True,
+        help_text="Número do item na loja (ex.: PDV 3). Obrigatório para itens numerados.",
+    )
+    mascara = models.CharField(max_length=18, blank=True, default="")
+    gateway = models.CharField(max_length=45, blank=True, default="")
+    hostname = models.CharField(max_length=63, blank=True, default="")
+
+    # Snapshot de TipoEquipamento.chave_item_rede (ADR-070/071): `tipo` é texto,
+    # sem FK, então a chave é copiada na criação do item.
+    chave_item_rede = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        help_text="Chave do item de rede no momento da criação do item (snapshot).",
+    )
+    # ADR-075: origem da configuração calculada (linha da regra e versão do arquivo de regras)
+    regra_rede = models.CharField(max_length=40, blank=True, default="")
+    versao_regras_rede = models.CharField(max_length=120, blank=True, default="")
 
     status_configuracao = models.CharField(
         max_length=20,
@@ -458,8 +524,16 @@ class InstalacaoItem(models.Model):
         verbose_name = "Item de Instalação"
         verbose_name_plural = "Itens de Instalação"
 
+    def save(self, *args, **kwargs):  # type: ignore[override]
+        # ADR-064: captura o snapshot apenas na criação e somente se não foi informado
+        # (ex.: importação legada pode informar os valores de origem).
+        if self._state.adding and not self.equipamento_nome:
+            self.equipamento_nome = self.equipamento.nome
+            self.equipamento_configuravel = self.equipamento.configuravel
+        return super().save(*args, **kwargs)
+
     def __str__(self) -> str:
-        return f"{self.equipamento.nome} {self.tipo} ({self.quantidade})"
+        return f"{self.equipamento_nome} {self.tipo} ({self.quantidade})"
 
 
 class ItemConfiguracaoLog(models.Model):

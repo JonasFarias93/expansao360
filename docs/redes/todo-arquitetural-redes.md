@@ -2,7 +2,7 @@
 
 > ⚠️ Este documento não é contrato ativo.
 > Representa decisões já tomadas + roadmap técnico futuro.
-> A fonte da verdade atual é o service em `web/redes/services/validacao.py`.
+> A fonte da verdade atual é o motor `web/redes/services/validacao_rede.py` com regras locais (ADR-066/067/068).
 
 Este documento registra **passos futuros já decididos**, evitando rediscussão
 e garantindo evolução consistente do domínio de redes.
@@ -50,7 +50,7 @@ Decisão:
 ### Fase futura
 - Quando `TipoEquipamento` estiver ligado a `RegraRedeEquipamento`:
   - IP inválido para regra → **ERROR bloqueante**
-  - Typo (`.111` vs `.11`) pode continuar como WARN
+  - Typo (dígito repetido a mais, ADR-050) pode continuar como aviso
 - O ponto de bloqueio será:
   - setup do chamado
   - ou validação final antes de concluir execução

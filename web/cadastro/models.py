@@ -2,6 +2,7 @@
 import re
 
 from django.core.exceptions import ValidationError
+from django.core.validators import RegexValidator
 from django.db import models
 
 from cadastro.services.codes import generate_code
@@ -28,6 +29,9 @@ class Categoria(models.Model):
     codigo = models.CharField(max_length=50, unique=True, blank=True)
     nome = models.CharField(max_length=80, unique=True)
     disponivel = models.BooleanField(default=True)
+
+    def __str__(self) -> str:
+        return self.nome
 
     def clean(self):
         super().clean()
@@ -78,9 +82,16 @@ class Equipamento(models.Model):
         verbose_name = "Equipamento"
         verbose_name_plural = "Equipamentos"
 
+    MSG_CATEGORIA_PROTEGIDA = (
+        "A categoria não pode ser alterada: o equipamento já está vinculado "
+        "a kits ou chamados."
+    )
+
     def clean(self):
         super().clean()
         self.nome = (self.nome or "").strip()
+
+        erros: dict[str, str] = {}
 
         # imutabilidade do codigo após criação
         if self.pk:
@@ -90,9 +101,50 @@ class Equipamento(models.Model):
                 .first()
             )
             if old is not None and (self.codigo or "") != old:
-                raise ValidationError({"codigo": "Código é imutável após criação."})
+                erros["codigo"] = "Código é imutável após criação."
+
+        # ADR-065: categoria protegida quando há vínculos
+        if self._categoria_alterada_com_vinculos():
+            erros["categoria"] = self.MSG_CATEGORIA_PROTEGIDA
+
+        if erros:
+            raise ValidationError(erros)
+
+    def _categoria_alterada(self) -> bool:
+        if not self.pk:
+            return False
+        categoria_atual = (
+            Equipamento.objects.filter(pk=self.pk)
+            .values_list("categoria_id", flat=True)
+            .first()
+        )
+        return categoria_atual is not None and categoria_atual != self.categoria_id
+
+    def possui_vinculos(self) -> bool:
+        """
+        True se algum registro referencia este Equipamento (ex.: ItemKit, InstalacaoItem).
+
+        Verificação genérica pelas relações reversas: `cadastro/` não importa os apps
+        que o consomem (Registry não conhece Operation) — ADR-065.
+        """
+        if not self.pk:
+            return False
+        for relacao in self._meta.related_objects:
+            if not (relacao.one_to_many or relacao.one_to_one):
+                continue
+            filtro = {relacao.field.name: self.pk}
+            if relacao.related_model._default_manager.filter(**filtro).exists():
+                return True
+        return False
+
+    def _categoria_alterada_com_vinculos(self) -> bool:
+        return self._categoria_alterada() and self.possui_vinculos()
 
     def save(self, *args, **kwargs):  # type: ignore[override]
+        # ADR-065: a regra vale também fora de formulários (scripts, comandos, serviços)
+        if self._categoria_alterada_com_vinculos():
+            raise ValidationError({"categoria": self.MSG_CATEGORIA_PROTEGIDA})
+
         self.nome = (self.nome or "").strip()
 
         if not (self.codigo or "").strip():
@@ -116,6 +168,19 @@ class TipoEquipamento(models.Model):
     codigo = models.CharField(max_length=50, blank=True)
     nome = models.CharField(max_length=80)
     disponivel = models.BooleanField(default=True)
+    # ADR-070/072: item de rede deste tipo (texto no banco; no form, dropdown das regras). Vazio = sem regra.
+    chave_item_rede = models.CharField(
+        max_length=40,
+        blank=True,
+        default="",
+        validators=[
+            RegexValidator(
+                r"^[A-Za-z0-9_-]*$",
+                "Use letras sem acento, dígitos, _ ou - (ex.: ITEM).",
+            )
+        ],
+        help_text="Chave do item nas regras de rede (ex.: a sigla do hostname). Vazio = sem regra.",
+    )
 
     class Meta:
         verbose_name = "Tipo de Equipamento"
@@ -131,9 +196,11 @@ class TipoEquipamento(models.Model):
         # normalização simples, sem bater no banco
         self.codigo = (self.codigo or "").strip().upper()
         self.nome = (self.nome or "").strip()
+        self.chave_item_rede = (self.chave_item_rede or "").strip().upper()
 
     def save(self, *args, **kwargs):  # type: ignore[override]
         self.nome = (self.nome or "").strip()
+        self.chave_item_rede = (self.chave_item_rede or "").strip().upper()
 
         # gera código se vazio
         if not (self.codigo or "").strip():
@@ -161,6 +228,13 @@ class TipoEquipamento(models.Model):
 
 
 class Loja(models.Model):
+    class Segmentacao(models.TextChoices):
+        # ADR-074: característica estrutural da loja. "Padrão" = sem definição específica
+        # (a configuração de rede é escolhida no Chamado). Cadastro não conhece quem consome.
+        PADRAO = "PADRAO", "Padrão"
+        SEGMENTADO = "SEGMENTADO", "Segmentada"
+        NAO_SEGMENTADO = "NAO_SEGMENTADO", "Não segmentada"
+
     codigo = models.CharField(max_length=50, unique=True)  # UI: "Java"
     nome = models.CharField(max_length=120)  # UI: "Nome loja"
 
@@ -172,6 +246,13 @@ class Loja(models.Model):
     logomarca = models.CharField(max_length=80, blank=True, default="")
     telefone = models.CharField(max_length=60, blank=True, default="")
     ip_banco_12 = models.GenericIPAddressField(null=True, blank=True)
+    segmentacao = models.CharField(
+        "Segmentação da loja",
+        max_length=20,
+        choices=Segmentacao.choices,
+        default=Segmentacao.PADRAO,
+        help_text="Selecione a situação atual da loja.",
+    )
 
     class Meta:
         verbose_name = "Loja"
@@ -209,6 +290,11 @@ class Loja(models.Model):
 class Projeto(models.Model):
     codigo = models.CharField(max_length=50, unique=True, blank=True)
     nome = models.CharField(max_length=120)
+    # ADR-073: planejamento do rollout (opcionais: projetos antigos não têm esses dados)
+    data = models.DateField(null=True, blank=True, help_text="Data prevista ou de início do rollout.")
+    maquinas_esperadas = models.PositiveIntegerField(
+        null=True, blank=True, help_text="Total de máquinas/equipamentos previstos."
+    )
 
     class Cor(models.TextChoices):
         SLATE = "SLATE", "Cinza"
@@ -299,6 +385,22 @@ class Subprojeto(models.Model):
 
     def __str__(self) -> str:
         return f"{self.projeto.codigo}/{self.codigo} - {self.nome}"
+
+    def possui_vinculos(self) -> bool:
+        """
+        True se algum registro referencia este Subprojeto (ex.: Chamado).
+
+        Verificação genérica pelas relações reversas, sem importar quem consome
+        o cadastro (mesmo padrão do ADR-065) — ADR-073.
+        """
+        if not self.pk:
+            return False
+        for relacao in self._meta.related_objects:
+            if not (relacao.one_to_many or relacao.one_to_one):
+                continue
+            if relacao.related_model._default_manager.filter(**{relacao.field.name: self.pk}).exists():
+                return True
+        return False
 
 
 class Kit(models.Model):

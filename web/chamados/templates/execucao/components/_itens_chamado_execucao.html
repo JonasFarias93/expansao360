@@ -36,7 +36,7 @@
         >
           <div class="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
             <div class="font-medium">
-              {{ item.equipamento.nome }} — {{ item.tipo }}
+              {{ item.equipamento_nome }} — {{ item.tipo }}
             </div>
 
             <div class="flex items-center gap-3">
@@ -49,7 +49,7 @@
                   <span class="ml-2 inline-flex items-center px-2 py-0.5 text-xs rounded bg-sky-100 text-sky-800 font-medium">Contável</span>
                 {% endif %}
 
-                {% if item.equipamento.configuravel %}
+                {% if item.equipamento_configuravel %}
                   <span class="ml-2 inline-flex items-center px-2 py-0.5 text-xs rounded bg-violet-100 text-violet-800 font-medium">Configurável</span>
                 {% else %}
                   <span class="ml-2 inline-flex items-center px-2 py-0.5 text-xs rounded bg-slate-100 text-slate-600 font-medium">Não configurável</span>
@@ -83,7 +83,7 @@
             </div>
           </div>
 
-          {% if item.equipamento.configuravel %}
+          {% if item.equipamento_configuravel %}
             <input
               type="hidden"
               name="deve_configurar_{{ item.id }}"
@@ -92,7 +92,7 @@
           {% endif %}
 
           {# ✅ visibilidade do "planejado no setup" #}
-          {% if item.equipamento.configuravel %}
+          {% if item.equipamento_configuravel %}
             <div class="mt-2 text-xs">
               {% if item.deve_configurar %}
                 <span class="inline-flex items-center px-2 py-0.5 rounded bg-violet-50 text-violet-800 border border-violet-200">
@@ -140,7 +140,7 @@
             </div>
           {% endif %}
 
-          {% if item.equipamento.configuravel and item.deve_configurar %}
+          {% if item.equipamento_configuravel and item.deve_configurar %}
             <div class="mt-3 border-t pt-3">
               <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div data-skip-readonly>
@@ -251,7 +251,7 @@
 
   {# forms de status fora do form-itens #}
   {% for item in itens %}
-    {% if item.equipamento.configuravel and item.deve_configurar %}
+    {% if item.equipamento_configuravel and item.deve_configurar %}
       <form
         id="form-status-{{ item.id }}-AGUARDANDO"
         method="post"
