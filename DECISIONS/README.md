@@ -52,6 +52,8 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-011 | Status EM_ABERTURA | 2026-02-05 | Aceito |
 | ADR-033 | Padronização de códigos (internos vs externos) | 2026-02-03 | Proposto |
 | ADR-058 | Separação do Domínio Chamado do App Execucao | 2026-02-11 | Aceito |
+| ADR-064 | Snapshot completo do Equipamento no InstalacaoItem | 2026-12-04 | Proposto |
+| ADR-065 | Categoria do Equipamento protegida quando há vínculos | 2026-12-04 | Proposto |
 
 ---
 
