@@ -7,23 +7,6 @@ O versionamento segue o padrão **SemVer**.
 
 ## [Não lançado]
 
----
-
-## [v0.7.0] — 2026-12-05
-
-### 📝 Documentação e decisões (sem mudança de comportamento)
-
-* **Sincronização Project ↔ repositório:** `REQUIREMENTS.md` e `ARCHITECTURE.md` do repositório passam a ser
-  cópia da versão oficial do Project, atualizada pelo código real da `dev` (mapa da numeração antiga em
-  `docs/execucao/coleta-mac.md`)
-* REQUIREMENTS: resíduos de conversa e RF-05 duplicado removidos; RF-01 (item de rede, planejamento do
-  Projeto, divergências abertas), RF-02 (setup de rede, ticket externo único), RF-05 (coleta de MAC),
-  RF-06 (gate de abertura; MAC não bloqueia o Gate 2) e RF-11 (identificação do ativo e MAC)
-* ARCHITECTURE: `users/` e `historico/` existentes; `redes/` como é hoje; dependências `cadastro → redes`
-  e `chamados → redes`; responsabilidades do MAC por app; ferramentas (ruff via pre-commit)
-* **ADR-076 (aceito):** coleta de MAC de ativos com IP manual (NAC)
-* ADRs desta rodada: 071 a 076
-
 ### Execução — coleta de MAC (ADR-076)
 
 #### ✨ Features
@@ -39,6 +22,23 @@ O versionamento segue o padrão **SemVer**.
 #### 🛠️ Técnico
 * Serviço único `chamados/services/mac_ativo.py` para os dois caminhos de gravação da execução
 * Migrations `chamados/0007_mac_ativo` e `historico/0003_mac_ativo`
+
+---
+
+## [v0.7.0] — 2026-12-05
+
+### 📝 Documentação e decisões (sem mudança de comportamento)
+
+* **Sincronização Project ↔ repositório:** `REQUIREMENTS.md` e `ARCHITECTURE.md` do repositório passam a ser
+  cópia da versão oficial do Project, atualizada pelo código real da `dev` (mapa da numeração antiga em
+  `docs/execucao/coleta-mac.md`)
+* REQUIREMENTS: resíduos de conversa e RF-05 duplicado removidos; RF-01 (item de rede, planejamento do
+  Projeto, divergências abertas), RF-02 (setup de rede, ticket externo único), RF-05 (coleta de MAC),
+  RF-06 (gate de abertura; MAC não bloqueia o Gate 2) e RF-11 (identificação do ativo e MAC)
+* ARCHITECTURE: `users/` e `historico/` existentes; `redes/` como é hoje; dependências `cadastro → redes`
+  e `chamados → redes`; responsabilidades do MAC por app; ferramentas (ruff via pre-commit)
+* **ADR-076 (aceito):** coleta de MAC de ativos com IP manual (NAC) — implementação pendente
+* ADRs desta rodada: 071 a 076
 
 ### Chamados — gate de rede na abertura (ADR-071)
 
