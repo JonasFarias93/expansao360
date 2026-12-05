@@ -81,6 +81,16 @@ Dígito **omitido** (ex. `.1` vs `.17`) é `DIVERGENTE`, não aviso: costuma ser
 - `ConjuntoRegras.regra(item_id)` → `RegraEndereco` (máscara/gateway herdados do grupo, sobrescrevíveis no item;
   origem `planilha (versão)/Endereçamento/ID`).
 - `ConjuntoRegras.rede_base(bandeira, codigo)` → rede /24 da loja, para `ContextoLoja.rede_base`.
+- `ConjuntoRegras.contexto_loja(perfil=, bandeira=, codigo_historico=)` → `ContextoLoja` a partir dos dados do cadastro:
+
+  | Contexto | Origem no cadastro (`cadastro.Loja`) |
+  |---|---|
+  | bandeira | `logomarca` (salvo em maiúsculas) |
+  | código histórico | `hist` (texto; aceita só dígitos) |
+  | perfil | ainda sem campo na `Loja` [CONFIRMAR] |
+
+  O Java (`Loja.codigo`) não entra na rede nem no hostname. Quem chama (consumidor) lê a `Loja`;
+  `redes` não importa `cadastro`. Segundo a operação, o `ip_banco_12` não diverge da rede calculada.
 - Item com governança `Pendência` → todos os campos `REGRA_INEXISTENTE`, motivo `REGRA_PENDENTE`, sugestão citando a pendência.
 - Formato e configuração: `web/redes/regras/README.md`. Exemplo fictício: `web/redes/regras/regras-rede.example.json`.
 
