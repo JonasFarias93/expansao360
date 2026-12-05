@@ -21,6 +21,7 @@ def gerar_historico_execucao(chamado: Chamado, finalizado_por=None) -> Historico
             "tem_ativo": item.tem_ativo,
             "ativo": item.ativo or "",
             "numero_serie": item.numero_serie or "",
+            "mac": item.mac or "",
             "confirmado": item.confirmado,
             "deve_configurar": item.deve_configurar,
             "ip": str(item.ip) if item.ip else "",
@@ -97,6 +98,7 @@ def _gerar_timeline_ativos(chamado: Chamado, itens: list) -> None:
             chamado_id=chamado.pk,
             defaults={
                 "numero_serie": item.numero_serie or "",
+                "mac": item.mac or "",
                 "tipo_evento": tipo_evento,
                 "loja_codigo": chamado.loja.codigo,
                 "loja_nome": chamado.loja.nome,

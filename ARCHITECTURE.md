@@ -115,7 +115,7 @@ o snapshot de itens e as evidências.
   **segmentação de rede usada** (ADR-075)
 - `InstalacaoItem` — item do chamado (snapshot do equipamento e da chave de rede;
   Ativo, Nº de série, dados de rede calculados, regra e versão das regras;
-  **MAC** — ADR-076, planejado)
+  **MAC** — ADR-076)
 - `EvidenciaChamado` — documento PDF vinculado ao chamado
 - `StatusConfiguracao` — status de configuração do item
 - `ItemConfiguracaoLog` — log de alterações de configuração de item
@@ -126,7 +126,8 @@ o snapshot de itens e as evidências.
 - Dono das regras de transição de status (gates)
 - Geração do snapshot de itens no momento da abertura
 - Setup de rede: segmentação do Chamado, Nº do item e rede calculada pelo `redes/` (ADR-075)
-- Registro do MAC no item e verificação de conflito entre ativos (ADR-076, planejado)
+- Registro do MAC no item e verificação de conflito entre ativos (ADR-076,
+  serviço único `chamados/services/mac_ativo.py`, usado pelos dois caminhos de gravação da execução)
 - Validação de integridade (retorno só de envio finalizado, etc.)
 
 **Gates implementados aqui:**
@@ -166,7 +167,7 @@ e apresenta a fila de chamados disponíveis.
 - Registrar no log quem trabalhou, quando e como saiu (manual ou expiração)
 - Apresentar a fila operacional (chamados ABERTO+)
 - Apresentar Ativo, Nº de série e — para itens com IP manual — o **MAC**, mostrando o já
-  registrado; a gravação e as regras do MAC ficam em `chamados/` (ADR-076, planejado)
+  registrado; a gravação e as regras do MAC ficam em `chamados/` (ADR-076)
 
 **Sobre a Fila Operacional:**
 
@@ -290,9 +291,9 @@ com rastreabilidade por Loja e por Ativo.
 **Hoje:** projeção **materializada**, gerada por signal quando o Chamado é finalizado
 ou cancelado:
 
-- `HistoricoExecucao` — retrato do Chamado (itens e evidências)
-- `HistoricoAtivoTimeline` — linha do tempo por Ativo (código + Nº de série);
-  passará a levar o MAC (ADR-076)
+- `HistoricoExecucao` — retrato do Chamado (itens, com o MAC de cada item, e evidências)
+- `HistoricoAtivoTimeline` — linha do tempo por Ativo (código, Nº de série e MAC no
+  momento do evento — cópia, não cadastro de MAC; ADR-076)
 
 **Princípio fundamental:**
 

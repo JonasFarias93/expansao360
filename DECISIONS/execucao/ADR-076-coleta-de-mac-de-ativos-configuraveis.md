@@ -1,7 +1,7 @@
 # ADR-076 — Coleta de MAC de ativos com IP manual (NAC)
 
 - **Data:** 2026-12-05
-- **Status:** Aceito (implementação pendente)
+- **Status:** Aceito (implementado na branch `feature/coleta-mac`)
 - **Relacionados:** ADR-064 (snapshot), ADR-070 (chave do item de rede), ADR-071, ADR-075
 
 ## Contexto

@@ -80,6 +80,8 @@ class HistoricoAtivoTimeline(models.Model):
 
     ativo = models.CharField(max_length=80, db_index=True)
     numero_serie = models.CharField(max_length=120, blank=True, default="")
+    # ADR-076: cópia do MAC do item no momento do evento (projeção, não cadastro de MAC)
+    mac = models.CharField(max_length=17, blank=True, default="")
 
     tipo_evento = models.CharField(max_length=20, choices=TipoEvento.choices)
 

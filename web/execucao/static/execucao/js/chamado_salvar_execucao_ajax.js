@@ -46,6 +46,7 @@
     // Contrato do payload:
     // - Sempre: contabilidade_numero, nf_saida_numero
     // - Quando existirem inputs de itens no DOM: ativo_<id>, serie_<id>, confirmado_<id> (se marcado)
+    // - mac_<id> só existe nos itens com IP manual (ADR-076)
     const cont =
       document.querySelector('input[name="contabilidade_numero"]')?.value ?? "";
     const nf =
@@ -63,6 +64,12 @@
     });
 
     document.querySelectorAll('input[name^="serie_"]').forEach((el) => {
+      const name = el.getAttribute("name");
+      if (!name) return;
+      formData.append(name, el.value ?? "");
+    });
+
+    document.querySelectorAll('input[name^="mac_"]').forEach((el) => {
       const name = el.getAttribute("name");
       if (!name) return;
       formData.append(name, el.value ?? "");
@@ -101,8 +108,15 @@
     });
 
     if (!resp.ok) {
-      // 403 => sem sessão/cap, 400 => form inválido etc.
-      throw new Error(`Falha ao salvar (${resp.status})`);
+      // 403 => sem sessão/cap, 400 => form inválido ou MAC recusado (ADR-076)
+      const erro = new Error(`Falha ao salvar (${resp.status})`);
+      try {
+        const body = await resp.json();
+        if (body && Array.isArray(body.erros)) erro.erros = body.erros;
+      } catch (_) {
+        // resposta sem JSON: mantém o aviso genérico
+      }
+      throw erro;
     }
 
     const data = await resp.json();
@@ -147,7 +161,12 @@
     } catch (err) {
       btn.disabled = false;
       btn.textContent = LABEL_DEFAULT;
-      setStatus("Erro ao salvar. Tente novamente.");
+      // Nada foi gravado e a sessão continua: mostra o motivo quando o servidor informar.
+      setStatus(
+        err && err.erros && err.erros.length
+          ? err.erros.join(" ")
+          : "Erro ao salvar. Tente novamente.",
+      );
       // console.error(err);
     }
   });

@@ -19,6 +19,11 @@ from django.views import View
 from django.views.generic import TemplateView
 
 from chamados.services.chamado_status import recalcular_status
+from chamados.services.mac_ativo import (
+    anotar_coleta_mac,
+    item_coleta_mac,
+    preparar_dados_ativo,
+)
 
 from cadastro.models import Projeto
 from chamados.forms import ChamadoDadosFiscaisForm
@@ -335,13 +340,15 @@ class ChamadoExecucaoView(CapabilityRequiredMixin, TemplateView):
             .exclude(ip__isnull=True).exclude(ip="").count()
         )
         config_pct = int((config_done * 100) / config_total) if config_total else 0
+        itens = list(itens_qs)
+        anotar_coleta_mac(itens)  # ADR-076: campo MAC e MAC já registrado do mesmo Ativo
 
         evidencias = EvidenciaChamado.objects.filter(chamado=chamado).order_by("-criado_em", "-id")
         evidencia_tipos = list(EvidenciaChamado.Tipo.choices)
 
         ctx.update({
             "chamado": chamado,
-            "itens": list(itens_qs),
+            "itens": itens,
             "evidencias": evidencias,
             "evidencia_tipos": evidencia_tipos,
             "config_total": config_total,
@@ -379,18 +386,38 @@ class ChamadoSalvarExecucaoView(CapabilityRequiredMixin, View):
         if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
             raise PermissionDenied
 
+        # ADR-076: Ativo/Série/MAC passam pelo serviço de chamados; se algum falhar
+        # (MAC inválido ou de outro ativo), nada é gravado e a sessão continua.
         itens = list(chamado.itens.all())
+        erros: list[str] = []
+        alteracoes: list[tuple] = []
         for item in itens:
             changed_fields: list[str] = []
-            if f"ativo_{item.id}" in request.POST:
-                item.ativo = (request.POST.get(f"ativo_{item.id}") or "").strip()
+            campos = {
+                campo: request.POST.get(f"{campo}_{item.id}")
+                for campo in ("ativo", "serie", "mac")
+                if f"{campo}_{item.id}" in request.POST
+            }
+            erros += preparar_dados_ativo(item, **campos)
+            if "ativo" in campos:
                 changed_fields.append("ativo")
-            if f"serie_{item.id}" in request.POST:
-                item.numero_serie = (request.POST.get(f"serie_{item.id}") or "").strip()
+            if "serie" in campos:
                 changed_fields.append("numero_serie")
+            if "mac" in campos and item_coleta_mac(item):
+                changed_fields.append("mac")
             if f"confirmado_{item.id}" in request.POST:
                 item.confirmado = True
                 changed_fields.append("confirmado")
+            alteracoes.append((item, changed_fields))
+
+        if erros:
+            if request.headers.get("x-requested-with") == "XMLHttpRequest":
+                return JsonResponse({"ok": False, "erros": erros}, status=400)
+            for msg in erros:
+                messages.error(request, msg)
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+
+        for item, changed_fields in alteracoes:
             if changed_fields:
                 item.save(update_fields=changed_fields)
 

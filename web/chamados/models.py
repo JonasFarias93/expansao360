@@ -503,6 +503,9 @@ class InstalacaoItem(models.Model):
 
     ativo = models.CharField(max_length=80, blank=True, default="")
     numero_serie = models.CharField(max_length=120, blank=True, default="")
+    # ADR-076: MAC da interface de rede (itens com IP manual, monitorados via NAC).
+    # Opcional; normalizado AA:BB:CC:DD:EE:FF; regras em chamados.services.mac_ativo.
+    mac = models.CharField("MAC", max_length=17, blank=True, default="", db_index=True)
 
     status_retorno = models.CharField(
         max_length=20,
