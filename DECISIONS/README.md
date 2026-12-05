@@ -136,6 +136,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-066 | Resultado estruturado da validação de rede (IP, Máscara, Gateway) | 2026-12-04 | Aceito |
 | ADR-067 | Regras de rede como dados, com origem rastreável na planilha | 2026-12-04 | Proposto |
 | ADR-068 | Regras de rede reais fora do repositório (arquivo local, padrão .env) | 2026-12-04 | Aceito |
+| ADR-069 | Perfil de rede da Loja: preenchido à mão e transitório | 2026-12-05 | Aceito |
 ---
 
 # 📌 Observações

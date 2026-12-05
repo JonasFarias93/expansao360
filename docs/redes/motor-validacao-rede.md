@@ -50,7 +50,7 @@ será construída junto com os modelos, a partir da primeira aba real da planilh
 | Situação | Status | Motivo |
 |---|---|---|
 | Sem regra | todos `REGRA_INEXISTENTE` | `SEM_REGRA` |
-| Loja sem perfil | todos `REGRA_INEXISTENTE` | `PERFIL_LOJA_NAO_DEFINIDO` |
+| Loja sem perfil (com ou sem regra encontrada) | todos `REGRA_INEXISTENTE` | `PERFIL_LOJA_NAO_DEFINIDO` |
 | Regra de outro perfil (loja segmentada só segue segmentação, e vice-versa) | todos `REGRA_INEXISTENTE` | `REGRA_DE_OUTRO_PERFIL` |
 | Rede base da loja ausente/inválida | IP e Gateway `REGRA_INEXISTENTE` | `REDE_BASE_NAO_DEFINIDA` |
 | Regra sem dado para o campo (ex.: sem máscara) | campo `REGRA_INEXISTENTE` | `SEM_REGRA_PARA_CAMPO` |
@@ -87,7 +87,7 @@ Dígito **omitido** (ex. `.1` vs `.17`) é `DIVERGENTE`, não aviso: costuma ser
   |---|---|
   | bandeira | `logomarca` (salvo em maiúsculas) |
   | código histórico | `hist` (texto; aceita só dígitos) |
-  | perfil | ainda sem campo na `Loja` [CONFIRMAR] |
+  | perfil | `perfil_rede` — marcado à mão, transitório (ADR-069); vazio = não definido |
 
   O Java (`Loja.codigo`) não entra na rede nem no hostname. Quem chama (consumidor) lê a `Loja`;
   `redes` não importa `cadastro`. Segundo a operação, o `ip_banco_12` não diverge da rede calculada.
@@ -98,6 +98,5 @@ Dígito **omitido** (ex. `.1` vs `.17`) é `DIVERGENTE`, não aviso: costuma ser
 
 - Busca da regra e modelos de dados (grupos, itens, reservas, exceções, origem) — a partir da planilha.
 - Importação da planilha.
-- Perfil de rede, bandeira e código na `Loja` (a rede base já é calculável pelo `ConjuntoRegras`).
 - Máscara/gateway informados no item do Chamado e consumo no setup/finalização (ADR-056).
 - CIDR como campo validado.
