@@ -196,10 +196,10 @@ class ChamadoSetupView(CapabilityRequiredMixin, View):
 
         motivos_bloqueio: list[str] = []
         for item in itens_qs:
-            if not item.equipamento.configuravel or not item.deve_configurar:
+            if not item.equipamento_configuravel or not item.deve_configurar:
                 continue
             if not (item.ip or "").strip():
-                motivos_bloqueio.append(f"Item '{item.equipamento.nome}': informe o IP (configuração marcada).")
+                motivos_bloqueio.append(f"Item '{item.equipamento_nome}': informe o IP (configuração marcada).")
 
         config_total = itens_qs.filter(deve_configurar=True).count()
         config_done = (
@@ -402,12 +402,12 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
                 deve_configurar = request.POST.get(f"deve_configurar_{item.id}") == "on"
                 ip_raw = (request.POST.get(f"ip_{item.id}") or "").strip()
 
-                if not item.equipamento.configuravel:
+                if not item.equipamento_configuravel:
                     deve_configurar = False
                     ip_raw = ""
 
                 if deve_configurar and not ip_raw:
-                    messages.error(request, f"Informe o IP do item '{item.equipamento.nome}' (configuração marcada).")
+                    messages.error(request, f"Informe o IP do item '{item.equipamento_nome}' (configuração marcada).")
                     return redirect("execucao:chamado_setup", chamado_id=chamado.id)
 
                 item.deve_configurar = deve_configurar
@@ -426,7 +426,7 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
             deve_configurar = request.POST.get(f"deve_configurar_{item.id}") == "on"
             ip_raw = (request.POST.get(f"ip_{item.id}") or "").strip()
 
-            if not item.equipamento.configuravel:
+            if not item.equipamento_configuravel:
                 deve_configurar = False
                 ip_raw = ""
 

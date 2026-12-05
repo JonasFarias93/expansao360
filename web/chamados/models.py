@@ -304,13 +304,13 @@ class Chamado(models.Model):
                     if item.status_configuracao != StatusConfiguracao.CONFIGURADO:
                         erros.append(
                             "Não é possível finalizar: "
-                            f"'{item.equipamento.nome} {item.tipo}' ainda não foi marcado como "
+                            f"'{item.equipamento_nome} {item.tipo}' ainda não foi marcado como "
                             "CONFIGURADO."
                         )
                     if not item.ip:
                         erros.append(
                             "Não é possível finalizar: "
-                            f"'{item.equipamento.nome} {item.tipo}' exige IP (configuração)."
+                            f"'{item.equipamento_nome} {item.tipo}' exige IP (configuração)."
                         )
 
                 if item.tem_ativo:
@@ -320,13 +320,13 @@ class Chamado(models.Model):
                     ):
                         erros.append(
                             "Item rastreável "
-                            f"'{item.equipamento.nome} {item.tipo}' "
+                            f"'{item.equipamento_nome} {item.tipo}' "
                             "exige Ativo e Número de Série."
                         )
                 else:
                     if not item.confirmado:
                         erros.append(
-                            f"Item contável '{item.equipamento.nome} {item.tipo}' "
+                            f"Item contável '{item.equipamento_nome} {item.tipo}' "
                             "precisa ser confirmado."
                         )
 
@@ -337,7 +337,7 @@ class Chamado(models.Model):
             for item in itens:
                 if not item.status_retorno:
                     erros.append(
-                        f"Defina o desfecho de retorno para '{item.equipamento.nome} {item.tipo}'."
+                        f"Defina o desfecho de retorno para '{item.equipamento_nome} {item.tipo}'."
                     )
                     continue
 
@@ -345,7 +345,7 @@ class Chamado(models.Model):
                     if not (item.motivo_nao_retorno or "").strip():
                         erros.append(
                             "Informe o motivo do não retorno para "
-                            f"'{item.equipamento.nome} {item.tipo}'."
+                            f"'{item.equipamento_nome} {item.tipo}'."
                         )
                     continue
 
@@ -357,7 +357,7 @@ class Chamado(models.Model):
                         ):
                             erros.append(
                                 "Item rastreável retornado "
-                                f"'{item.equipamento.nome} {item.tipo}' "
+                                f"'{item.equipamento_nome} {item.tipo}' "
                                 "exige Ativo e Número de Série."
                             )
 

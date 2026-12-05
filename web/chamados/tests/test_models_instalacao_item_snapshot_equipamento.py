@@ -6,16 +6,11 @@ Bloco A (domínio): T-A1, T-A3, T-A4, T-A6.
 """
 from __future__ import annotations
 
-import pytest
 from cadastro.models import Equipamento, ItemKit, TipoEquipamento
 from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import ChamadoBaseTestCase
 from django.core.exceptions import ValidationError
 
-PENDENTE_CONSUMIDORES = pytest.mark.xfail(
-    strict=True,
-    reason="ADR-064 pendente — Etapa 04 (A-S4) da edição de Equipamentos",
-)
 
 
 class SnapshotEquipamentoBase(ChamadoBaseTestCase):
@@ -136,7 +131,6 @@ class TestSnapshotImuneAEdicaoDoCadastro(SnapshotEquipamentoBase):
         self.assertNotIn("MicroComputador", str(item))
 
 
-@PENDENTE_CONSUMIDORES
 class TestMensagensDeValidacaoUsamSnapshot(SnapshotEquipamentoBase):
     """T-A6 — mensagens de finalização citam o nome do snapshot."""
 
@@ -149,6 +143,7 @@ class TestMensagensDeValidacaoUsamSnapshot(SnapshotEquipamentoBase):
         with self.assertRaises(ValidationError) as ctx:
             self.chamado.finalizar()
 
+        item = self.chamado.itens.filter(equipamento=self.eq_rastreavel).first()
         mensagens = " ".join(ctx.exception.messages)
-        self.assertIn("'Micro PDV'", mensagens)
+        self.assertIn(f"'Micro {item.tipo}'", mensagens)
         self.assertNotIn("MicroComputador", mensagens)

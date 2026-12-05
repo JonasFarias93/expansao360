@@ -14,7 +14,7 @@ from django.urls import reverse
 
 PENDENTE_CONSUMIDORES = pytest.mark.xfail(
     strict=True,
-    reason="ADR-064 pendente — Etapa 04 (A-S4/A-S5) da edição de Equipamentos",
+    reason="ADR-064 pendente — Etapa 04 (A-S5) da edição de Equipamentos",
 )
 
 
@@ -78,7 +78,6 @@ class SnapshotViewsBase(WebAuthBaseTestCase):
         self.eq.save()
 
 
-@PENDENTE_CONSUMIDORES
 class TestSetupUsaSnapshot(SnapshotViewsBase):
     """T-A5 / T-A6 — bloqueios do setup usam configuração e nome do snapshot."""
 
