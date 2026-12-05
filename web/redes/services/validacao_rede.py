@@ -189,12 +189,14 @@ def validar_configuracao_rede(
     }
 
     perfil_loja = (contexto.perfil or "").strip().upper()
-    if regra is None:
-        return _todos_sem_regra(valores, "—", MOTIVO_SEM_REGRA)
     if not perfil_loja:
         return _todos_sem_regra(
-            valores, regra.descricao(), MOTIVO_PERFIL_LOJA_NAO_DEFINIDO
+            valores,
+            regra.descricao() if regra else "—",
+            MOTIVO_PERFIL_LOJA_NAO_DEFINIDO,
         )
+    if regra is None:
+        return _todos_sem_regra(valores, "—", MOTIVO_SEM_REGRA)
     if regra.perfil.strip().upper() != perfil_loja:
         return _todos_sem_regra(
             valores, regra.descricao(), MOTIVO_REGRA_DE_OUTRO_PERFIL

@@ -131,3 +131,13 @@ def test_quando_regra_pendente_entao_regra_inexistente_citando_a_pendencia() -> 
     for campo in resultado.campos:
         assert campo.motivo == "REGRA_PENDENTE"
         assert "PEN-001" in (campo.sugestao or "")
+
+
+def test_quando_loja_sem_perfil_e_sem_regra_entao_motivo_e_perfil_nao_definido() -> (
+    None
+):
+    # Sem perfil, a busca da regra não acha nada; o motivo útil é o perfil (ADR-069)
+    resultado = validar_configuracao_rede(LOJA_SEM_PERFIL, None, INFORMADO_OK)
+
+    assert resultado.status_geral == StatusCampo.REGRA_INEXISTENTE
+    assert resultado.campo(Campo.IP).motivo == "PERFIL_LOJA_NAO_DEFINIDO"
