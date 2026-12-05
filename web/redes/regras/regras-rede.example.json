@@ -41,6 +41,7 @@
   "itens": [
     {
       "id": "END-001",
+      "chave": "SRV",
       "grupo": "GRP-001",
       "item": "Servidor Exemplo",
       "politica": "OFFSET_FIXO",
@@ -50,6 +51,7 @@
     },
     {
       "id": "END-002",
+      "chave": "EST",
       "grupo": "GRP-001",
       "item": "Estação Exemplo",
       "politica": "SEQUENCIAL",
@@ -63,6 +65,7 @@
     },
     {
       "id": "END-003",
+      "chave": "PERIF",
       "grupo": "GRP-002",
       "item": "Periférico Exemplo",
       "politica": "FAIXA",
@@ -72,6 +75,7 @@
     },
     {
       "id": "END-004",
+      "chave": "PEND",
       "grupo": "GRP-002",
       "item": "Item Pendente",
       "politica": "OFFSET_FIXO",
@@ -82,6 +86,7 @@
     },
     {
       "id": "END-005",
+      "chave": "EST",
       "grupo": "GRP-001",
       "item": "Estação Exemplo",
       "politica": "SEQUENCIAL",
@@ -90,6 +95,17 @@
       "faixa_fim": 39,
       "governanca": "Regra oficial",
       "hostname": "EST{nn}"
+    },
+    {
+      "id": "END-006",
+      "chave": "SRV",
+      "grupo": "GRP-001",
+      "item": "Servidor Exemplo 2",
+      "politica": "OFFSET_FIXO",
+      "numero_logico_inicial": 2,
+      "final": 6,
+      "hostname": "SRV02",
+      "governanca": "Regra oficial"
     }
   ]
 }

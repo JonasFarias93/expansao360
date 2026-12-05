@@ -178,35 +178,79 @@ def test_quando_variavel_aponta_arquivo_ausente_entao_erro(settings, tmp_path) -
 def test_quando_item_tem_duas_faixas_entao_escolhe_pela_instancia() -> None:
     regras = carregar_regras(EXEMPLO)
 
-    primeira = regras.regra_para("Estação Exemplo", "SEGMENTADO", 3)
-    segunda = regras.regra_para("Estação Exemplo", "SEGMENTADO", 11)
+    primeira = regras.regra_para("EST", "SEGMENTADO", 3)
+    segunda = regras.regra_para("EST", "SEGMENTADO", 11)
 
     assert primeira.origem.linha_id == "END-002"
     assert segunda.origem.linha_id == "END-005"
     assert segunda.numero_logico_inicial == 11
 
 
-@pytest.mark.parametrize("numero_logico", [0, 21, None])
+@pytest.mark.parametrize("numero_logico", [0, 21])
 def test_quando_numero_logico_fora_de_todas_as_faixas_entao_none(numero_logico) -> None:
     regras = carregar_regras(EXEMPLO)
 
-    assert regras.regra_para("Estação Exemplo", "SEGMENTADO", numero_logico) is None
+    assert regras.regra_para("EST", "SEGMENTADO", numero_logico) is None
 
 
-def test_quando_item_de_final_fixo_entao_regra_para_ignora_numero_logico() -> None:
+def test_quando_item_numerado_sem_numero_entao_devolve_a_primeira_linha() -> None:
+    # A validação acusa NUMERO_LOGICO_AUSENTE em vez de "sem regra" (ADR-070)
+    regra = carregar_regras(EXEMPLO).regra_para("EST", "SEGMENTADO", None)
+
+    assert regra.origem.linha_id == "END-002"
+
+
+@pytest.mark.parametrize(
+    "numero_logico,linha", [(None, "END-001"), (1, "END-001"), (2, "END-006")]
+)
+def test_quando_item_fixo_com_varias_unidades_entao_escolhe_pela_instancia(
+    numero_logico, linha
+) -> None:
     regras = carregar_regras(EXEMPLO)
 
     assert (
-        regras.regra_para("Servidor Exemplo", "SEGMENTADO", None).origem.linha_id
-        == "END-001"
+        regras.regra_para("SRV", "SEGMENTADO", numero_logico).origem.linha_id == linha
     )
+
+
+def test_quando_item_fixo_sem_a_instancia_pedida_entao_none() -> None:
+    assert carregar_regras(EXEMPLO).regra_para("SRV", "SEGMENTADO", 3) is None
+
+
+def test_quando_chave_em_caixa_diferente_entao_encontra() -> None:
+    regra = carregar_regras(EXEMPLO).regra_para(" srv ", "segmentado", None)
+
+    assert regra.origem.linha_id == "END-001"
 
 
 def test_quando_item_de_outro_perfil_entao_none() -> None:
-    assert (
-        carregar_regras(EXEMPLO).regra_para("Servidor Exemplo", "LEGACY_FLAT", None)
-        is None
+    assert carregar_regras(EXEMPLO).regra_para("SRV", "LEGACY_FLAT", None) is None
+
+
+@pytest.mark.parametrize("chave", [None, "", "S R V", "SRV!"])
+def test_quando_chave_ausente_ou_invalida_entao_erro(tmp_path, chave) -> None:
+    dados = _base_valida()
+    if chave is None:
+        del dados["itens"][0]["chave"]
+    else:
+        dados["itens"][0]["chave"] = chave
+
+    with pytest.raises(RegrasRedeInvalidas) as erro:
+        carregar_regras(_escrever(tmp_path, dados))
+
+    assert any("END-001" in m and "chave" in m for m in erro.value.problemas)
+
+
+def test_quando_duas_linhas_fixas_cobrem_a_mesma_instancia_entao_erro(tmp_path) -> None:
+    dados = _base_valida()
+    dados["itens"][5]["numero_logico_inicial"] = (
+        1  # END-006 passa a cobrir a mesma do END-001
     )
+
+    with pytest.raises(RegrasRedeInvalidas) as erro:
+        carregar_regras(_escrever(tmp_path, dados))
+
+    assert any("END-006" in m and "sobrep" in m for m in erro.value.problemas)
 
 
 def test_quando_faixas_do_mesmo_item_se_sobrepoem_entao_erro(tmp_path) -> None:

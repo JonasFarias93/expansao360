@@ -27,13 +27,18 @@ Antes de commitar, confira: `git status` não pode listar nenhum arquivo desta p
 | `planilha`, `versao` | — | identificam a origem (entram no resultado da validação) |
 | `rede_base[]` | Rede base | `id`, `bandeira`, `octeto1`, `octeto2_inicial`, `codigos_por_bloco`, `octeto2_limite` |
 | `grupos[]` | Grupos (VLANs) | `id`, `perfil`, `vlan`, `nome`, `prefixo`, `gateway_final` |
-| `itens[]` | Endereçamento | `id`, `grupo`, `item`, `politica`, `final` ou `faixa_inicio`/`faixa_fim`, `numero_logico_inicial` (SEQUENCIAL, padrão 1), `hostname`, `reservados`, `prefixo`/`gateway_final` (opcionais, sobrescrevem o grupo), `governanca`, `pendencia` |
+| `itens[]` | Endereçamento | `id`, `chave`, `grupo`, `item`, `politica`, `final` ou `faixa_inicio`/`faixa_fim`, `numero_logico_inicial` (SEQUENCIAL, padrão 1), `hostname`, `reservados`, `prefixo`/`gateway_final` (opcionais, sobrescrevem o grupo), `governanca`, `pendencia` |
 
 Rede base: `octeto2 = octeto2_inicial + (código − 1) // codigos_por_bloco`; `octeto3 = código % codigos_por_bloco`.
 
+`chave` (obrigatória): o item de rede da linha — o mesmo texto do campo `chave_item_rede` do tipo de equipamento
+no cadastro (ADR-070). Letras, dígitos, `_` ou `-`; sem diferenciar maiúsculas.
+`numero_logico_inicial`: em linha fixa, é a instância da linha (padrão 1) — ex.: duas unidades do mesmo item,
+cada uma com seu final; em linha SEQUENCIAL, é a primeira instância da faixa.
+
 Um mesmo item pode ter **várias linhas SEQUENCIAIS**, cada uma cobrindo um intervalo de números lógicos
 (ex.: instâncias 1–10 numa faixa, 11–20 em outra). Final esperado = `faixa_inicio + (número lógico − numero_logico_inicial)`.
-Linhas do mesmo item que cobrem a mesma instância são recusadas no carregamento.
+Linhas da mesma chave que cobrem a mesma instância são recusadas no carregamento.
 
 `hostname`: sigla do tipo + número com 2 dígitos, igual para todas as bandeiras. Item fixo usa o literal
 (ex.: `SRV01`); item SEQUENCIAL usa `{nn}`, substituído pelo número lógico (ex.: `EST{nn}` → `EST03`).

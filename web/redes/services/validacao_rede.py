@@ -104,12 +104,13 @@ class RegraEndereco:
     final: int | None = None  # OFFSET_FIXO
     faixa_inicio: int | None = None  # FAIXA / SEQUENCIAL
     faixa_fim: int | None = None  # FAIXA / SEQUENCIAL
-    numero_logico_inicial: int = 1  # SEQUENCIAL: instância que recebe faixa_inicio
+    numero_logico_inicial: int = 1  # 1ª instância coberta (fixo: a instância da linha)
     hostname: str | None = None  # modelo: literal ("ITEM01") ou com "{nn}" ("ITEM{nn}")
     prefixo_mascara: int | None = None  # ex.: 26 para /26
     gateway_final: int | None = None  # último octeto do gateway
     reservados: frozenset[int] = field(default_factory=frozenset)
     pendencia: str | None = None  # ID da pendência (governança "Pendência", ADR-067)
+    chave: str = ""  # item de rede (ADR-070): liga TipoEquipamento.chave_item_rede
 
     def descricao(self) -> str:
         return (
