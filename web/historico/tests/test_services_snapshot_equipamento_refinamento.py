@@ -16,18 +16,11 @@ Contrato:
 """
 from __future__ import annotations
 
-import pytest
 from cadastro.models import Equipamento
 from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import ChamadoBaseTestCase
 from django.utils import timezone
 from historico.models import HistoricoExecucao
-
-pytestmark = pytest.mark.xfail(
-    strict=True,
-    reason="ADR-064 pendente — Etapa 04 (A-S3) da edição de Equipamentos",
-)
-
 
 def _refinar() -> int:
     from historico.services.snapshot_equipamento import refinar_nome_snapshot_equipamento
