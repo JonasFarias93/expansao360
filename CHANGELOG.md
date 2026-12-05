@@ -17,8 +17,24 @@ O versionamento segue o padrão **SemVer**.
   RF-06 (gate de abertura; MAC não bloqueia o Gate 2) e RF-11 (identificação do ativo e MAC)
 * ARCHITECTURE: `users/` e `historico/` existentes; `redes/` como é hoje; dependências `cadastro → redes`
   e `chamados → redes`; responsabilidades do MAC por app; ferramentas (ruff via pre-commit)
-* **ADR-076 (aceito):** coleta de MAC de ativos com IP manual (NAC) — implementação pendente
+* **ADR-076 (aceito):** coleta de MAC de ativos com IP manual (NAC)
 * ADRs desta rodada: 071 a 076
+
+### Execução — coleta de MAC (ADR-076)
+
+#### ✨ Features
+* Item com IP manual (rastreável, configuração marcada e item de rede no snapshot) ganha o campo **MAC**,
+  opcional, ao lado de Ativo e Nº de série
+* MAC aceito com `:`, `-`, `.` ou sem separador e gravado como `AA:BB:CC:DD:EE:FF`
+* MAC já registrado para **outro** Ativo é recusado com a mensagem do ativo e do Chamado; nada é gravado
+  e a sessão continua
+* MAC diferente para o **mesmo** Ativo é aceito; a tela mostra o MAC já registrado e o Chamado de origem
+* Histórico leva o MAC no retrato dos itens e na timeline do Ativo
+* MAC não bloqueia a liberação de NF (Gate 2)
+
+#### 🛠️ Técnico
+* Serviço único `chamados/services/mac_ativo.py` para os dois caminhos de gravação da execução
+* Migrations `chamados/0007_mac_ativo` e `historico/0003_mac_ativo`
 
 ### Chamados — gate de rede na abertura (ADR-071)
 

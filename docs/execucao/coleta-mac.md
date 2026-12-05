@@ -57,7 +57,42 @@ Fluxo: Verificar → Documentar → Testar → Aplicar → Validar.
 | RNF-01 Separação arquitetural | ARCHITECTURE §1, §2, §7 |
 | RNF-02/03 Ferramentas | ARCHITECTURE §9 |
 
-## ETAPAS 03–05 — pendentes
+## ETAPA 03 — Testes ✅
+
+Escritos antes do código (xfail strict), na branch `feature/coleta-mac`:
+
+| Arquivo | Cobre |
+|---|---|
+| `web/chamados/tests/test_services_mac_ativo.py` | normalização, quem coleta, MAC anterior do mesmo Ativo, conflito com outro Ativo, MAC sem Ativo |
+| `web/execucao/tests/test_views_execucao_coleta_mac.py` | campo só no item com IP manual, MAC anterior na tela, gravação pelos dois caminhos, recusa sem gravar nada e sessão mantida |
+| `web/historico/tests/test_services_projecao_mac.py` | MAC no retrato do Chamado e na timeline do Ativo |
+| `web/execucao/static/execucao/__tests__/execucao_salvar_mac.test.js` | `mac_<id>` no payload e mensagem do servidor na recusa |
+
+## ETAPA 04 — Implementação ✅
+
+- `InstalacaoItem.mac` (17, opcional, indexado) — migration `chamados/0007_mac_ativo`
+- `chamados/services/mac_ativo.py` — `normalizar_mac`, `item_coleta_mac`, `mac_registrado`,
+  `preparar_dados_ativo` (aplica Ativo/Série/MAC sem salvar e devolve erros), `anotar_coleta_mac` (tela)
+- "Mesmo ativo" compara `UPPER(TRIM(ativo))` no banco
+- Execução (`ChamadoSalvarExecucaoView`, AJAX) e modo operacional (`ChamadoAtualizarItensView`) usam o
+  serviço: valida todos os itens primeiro; com erro, **nada é gravado** (AJAX devolve 400 com `erros`; o
+  modo operacional mostra a mensagem e volta para a tela). A sessão não é encerrada.
+- Tela: campo MAC (opcional) só no item com IP manual e aviso do MAC já registrado para o mesmo Ativo,
+  com o Chamado de origem
+- JS: envia `mac_<id>` e mostra a mensagem do servidor quando o MAC é recusado
+- Histórico: `mac` no retrato dos itens e `HistoricoAtivoTimeline.mac` — migration `historico/0003_mac_ativo`
+
+## ETAPA 05 — Validação ✅
+
+- pytest SQLite e PostgreSQL: 528 passed, 1 skipped; Jest: 26 passed; `makemigrations --check` limpo
+- Navegador (Chrome + PostgreSQL): MAC de outro ativo recusado com a mensagem e sessão mantida; MAC
+  corrigido gravado normalizado (`00-11-22-33-44-55` → `00:11:22:33:44:55`); aviso do MAC anterior exibido
+
+### Pontos para o Jonas [CONFIRMAR]
+
+- O aviso do MAC anterior é calculado pelo servidor: aparece ao abrir a tela (ou depois de salvar),
+  não enquanto o técnico digita o Ativo.
+- Item já bipado fica travado como hoje: para incluir o MAC depois, o técnico usa "Editar item".
 
 ## Versionamento (recomendação do Jonas)
 
