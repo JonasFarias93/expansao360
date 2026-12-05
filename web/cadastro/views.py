@@ -273,6 +273,12 @@ class EquipamentoUpdateView(CapabilityRequiredMixin, UpdateView):
     success_url = reverse_lazy("registry:equipamento_list")
     required_capability = "cadastro.editar"
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        # Informativo para a UI; a regra é garantida no domínio (ADR-065).
+        ctx["categoria_protegida"] = self.object.possui_vinculos()
+        return ctx
+
     def form_valid(self, form):
         messages.success(self.request, "Equipamento atualizado com sucesso.")
         return super().form_valid(form)

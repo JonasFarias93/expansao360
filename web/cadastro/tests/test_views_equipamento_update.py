@@ -3,24 +3,16 @@
 Edição de Equipamento pela interface (RF-01).
 
 Bloco C: T01–T09b.
-Testes marcados PENDENTE dependem do template `equipamentos_form.html` (A01)
-ou da regra de categoria protegida (ADR-065, A-C1). Os demais já passam e
-funcionam como guarda de regressão do fluxo existente.
+Cobre o template `equipamentos_form.html` (A01), a regra de categoria protegida
+(ADR-065) exposta na tela e as guardas do fluxo de persistência existente.
 """
 from __future__ import annotations
 
-import pytest
 from cadastro.models import Categoria, Equipamento, ItemKit, Kit, TipoEquipamento
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from iam.models import Capability, UserCapability
-
-PENDENTE = pytest.mark.xfail(
-    strict=True,
-    reason="Pendente — Etapa 04 (A01 template / A-C1 ADR-065) da edição de Equipamentos",
-)
-
 
 def grant_cap(user, code: str) -> None:
     cap, _ = Capability.objects.get_or_create(code=code)
@@ -61,14 +53,12 @@ class EquipamentoUpdateBase(TestCase):
 class TestEquipamentoUpdateGet(EquipamentoUpdateBase):
     """T01 / T02 — acesso e carregamento dos dados atuais."""
 
-    @PENDENTE
     def test_quando_usuario_com_cadastro_editar_entao_get_retorna_200(self) -> None:
         resp = self.client.get(self.url)
 
         self.assertEqual(resp.status_code, 200)
         self.assertTemplateUsed(resp, "cadastro/equipamentos_form.html")
 
-    @PENDENTE
     def test_quando_abrir_edicao_entao_formulario_vem_preenchido(self) -> None:
         resp = self.client.get(self.url)
 
@@ -78,12 +68,29 @@ class TestEquipamentoUpdateGet(EquipamentoUpdateBase):
         self.assertTrue(form.initial["tem_ativo"])
         self.assertFalse(form.initial["configuravel"])
 
-    @PENDENTE
     def test_quando_abrir_edicao_entao_codigo_exibido_somente_leitura(self) -> None:
         resp = self.client.get(self.url)
 
         self.assertContains(resp, self.codigo_original)
         self.assertNotContains(resp, 'name="codigo"')
+
+    def test_quando_equipamento_vinculado_entao_exibe_aviso_de_categoria_bloqueada(
+        self,
+    ) -> None:
+        tipo = TipoEquipamento.objects.create(categoria=self.categoria, nome="Cupom")
+        kit = Kit.objects.create(nome="Kit Abertura")
+        ItemKit.objects.create(kit=kit, equipamento=self.equipamento, tipo=tipo, quantidade=1)
+
+        resp = self.client.get(self.url)
+
+        self.assertTrue(resp.context["categoria_protegida"])
+        self.assertContains(resp, "a categoria não pode ser alterada")
+
+    def test_quando_equipamento_sem_vinculos_entao_nao_exibe_aviso(self) -> None:
+        resp = self.client.get(self.url)
+
+        self.assertFalse(resp.context["categoria_protegida"])
+        self.assertNotContains(resp, "a categoria não pode ser alterada")
 
 
 class TestEquipamentoUpdatePost(EquipamentoUpdateBase):
@@ -155,7 +162,6 @@ class TestEquipamentoUpdatePermissao(EquipamentoUpdateBase):
 class TestEquipamentoUpdateInvalido(EquipamentoUpdateBase):
     """T09 / T09b — dados inválidos e categoria protegida."""
 
-    @PENDENTE
     def test_quando_nome_vazio_entao_reexibe_formulario_com_erro(self) -> None:
         resp = self.client.post(self.url, self._dados(nome=""))
 
@@ -164,7 +170,6 @@ class TestEquipamentoUpdateInvalido(EquipamentoUpdateBase):
         self.equipamento.refresh_from_db()
         self.assertEqual(self.equipamento.nome, "Impressora")
 
-    @PENDENTE
     def test_quando_trocar_categoria_com_vinculos_entao_exibe_erro_e_nao_persiste(
         self,
     ) -> None:
