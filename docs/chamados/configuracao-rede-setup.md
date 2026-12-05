@@ -23,7 +23,7 @@ Fluxo: Verificar → Documentar → Testar → Aplicar → Validar.
 
 - ADR-075 (aceito; duplicidade só dentro do Chamado; troca de segmentação recalcula). Este plano.
 
-## ETAPA 03/04 — Testes e aplicação, por bloco — pendente
+## ETAPA 03/04 — Testes e aplicação, por bloco ✅
 
 **Bloco 1 — Segmentação da loja (ADR-074)** — checklist em `docs/cadastro/segmentacao-loja.md`.
 
@@ -34,17 +34,28 @@ Fluxo: Verificar → Documentar → Testar → Aplicar → Validar.
 - Testes: `redes/tests/test_services_configuracao_rede.py` (9). Conferido com as regras reais: PDV 1–20, TC 1–12, CP 1–3, VOIP/FARM/LASER/OFER/CONTR 1–2, demais 1.
 
 **Bloco 3 — Segmentação no Chamado (`chamados`)**
-- [ ] `Chamado.segmentacao_rede`; loja classificada → copiada e travada; loja Padrão → escolha obrigatória com item configurável.
-- [ ] Escolha não altera a loja; alterar a loja não altera o Chamado.
-- [ ] Gate usa a segmentação do Chamado (tradução `NAO_SEGMENTADO` → perfil `LEGACY_FLAT`).
+- [x] `Chamado.segmentacao_rede`; loja classificada → copiada e travada; loja Padrão → escolha obrigatória com item configurável.
+- [x] Escolha não altera a loja; alterar a loja não altera o Chamado.
+- [x] Gate usa a segmentação do Chamado (tradução `NAO_SEGMENTADO` → perfil `LEGACY_FLAT`).
 
 **Bloco 4 — Setup (kit e avulso)**
-- [ ] Nº vira `<select>` com os números permitidos; usados por outro item da mesma chave ficam desabilitados.
-- [ ] IP/máscara/gateway/hostname só leitura, preenchidos ao escolher o Nº (JS) e **recalculados no servidor** ao salvar (POST de IP etc. ignorado).
-- [ ] Item guarda id da regra e versão das regras (snapshot).
-- [ ] Loja Padrão: escolha Segmentado/Não segmentado antes dos itens; aviso amarelo mantido quando faltar definição.
-- [ ] Gate (ADR-071) continua revalidando na ida para a fila.
+- [x] Nº vira `<select>` com os números permitidos; usados por outro item da mesma chave ficam desabilitados.
+- [x] IP/máscara/gateway/hostname só leitura, preenchidos ao escolher o Nº (JS) e **recalculados no servidor** ao salvar (POST de IP etc. ignorado).
+- [x] Item guarda id da regra e versão das regras (snapshot).
+- [x] Loja Padrão: escolha Segmentado/Não segmentado antes dos itens; aviso amarelo mantido quando faltar definição.
+- [x] Gate (ADR-071) continua revalidando na ida para a fila.
 
-## ETAPA 05 — Validação — pendente
+## ETAPA 05 — Validação ✅
 
-- [ ] Suíte (SQLite e PostgreSQL) + Jest; simulação com as regras reais; smoke do Jonas.
+- [x] Suíte: **500 passed, 1 skipped** (SQLite e PostgreSQL); Jest **23 passed**.
+- [x] Ponta a ponta no Chrome (servidor real, regras de exemplo): loja Padrão → Nº desabilitado até escolher a
+  segmentação; Segmentada → opções da regra (sem o reservado); Nº usado num item fica desabilitado no outro da
+  mesma chave; campos preenchidos; salvar → ABERTO, Chamado com `SEGMENTADO`, loja continua Padrão.
+- [x] Serviço conferido com as regras reais (PDV 1–20, TC 1–12, CP 1–3 …).
+- [ ] Smoke do Jonas.
+
+Notas de implementação:
+- Item com um único Nº possível (ex.: Gerência) já vem numerado (tela e servidor).
+- Nº obrigatório: item no escopo sem Nº bloqueia com `NUMERO_LOGICO_AUSENTE`.
+- Loja Padrão sem escolha: um bloqueio só, do Chamado (`SEGMENTACAO_NAO_ESCOLHIDA`).
+- Testes isolados do `.env`: durante o pytest `REDES_REGRAS_ARQUIVO` começa vazio (settings).

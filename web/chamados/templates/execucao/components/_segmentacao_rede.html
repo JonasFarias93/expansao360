@@ -1,0 +1,24 @@
+{# web/chamados/templates/execucao/components/_segmentacao_rede.html #}
+{# Segmentação de rede do Chamado (ADR-075). Loja Padrão: escolha obrigatória; loja classificada: só leitura. #}
+<div class="rounded-lg border border-slate-200 bg-slate-50 p-3" data-segmentacao-efetiva="{{ segmentacao_efetiva }}">
+  {% if segmentacao_escolhivel %}
+    <label for="segmentacao-rede" class="block text-sm font-medium text-slate-700 mb-1">Segmentação de rede deste Chamado</label>
+    <select name="segmentacao_rede" id="segmentacao-rede" class="w-full md:w-80 border rounded px-3 py-2 text-sm bg-white">
+      <option value="">Selecione...</option>
+      {% for valor, rotulo in segmentacao_opcoes %}
+        <option value="{{ valor }}"{% if valor == segmentacao_efetiva %} selected{% endif %}>{{ rotulo }}</option>
+      {% endfor %}
+    </select>
+    <p class="mt-1 text-xs text-slate-500">
+      A loja está como <strong>Padrão</strong> no cadastro. A escolha vale só para este Chamado e não altera a loja.
+      Trocar a escolha recalcula a rede dos itens.
+    </p>
+  {% else %}
+    <div class="text-sm text-slate-700">
+      Segmentação de rede:
+      <strong>{% for valor, rotulo in segmentacao_opcoes %}{% if valor == segmentacao_efetiva %}{{ rotulo }}{% endif %}{% endfor %}</strong>
+      <span class="text-xs text-slate-500">(definida no cadastro da loja)</span>
+    </div>
+  {% endif %}
+</div>
+{{ rede_itens_dados|json_script:"rede-itens" }}

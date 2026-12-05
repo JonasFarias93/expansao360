@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import json
 
-import pytest
 from django.test import override_settings
 from django.urls import reverse
 
@@ -19,8 +18,6 @@ from cadastro.models import Equipamento, ItemKit, Loja, TipoEquipamento
 from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import WebAuthBaseTestCase, grant_cap
 from chamados.tests._rede import REGRAS_EXEMPLO, criar_loja_segmentada, post_rede
-
-PENDENTE = pytest.mark.xfail(strict=True, reason="ADR-075 bloco 4 ainda não aplicado")
 
 
 @override_settings(REDES_REGRAS_ARQUIVO=REGRAS_EXEMPLO)
@@ -83,7 +80,6 @@ class SetupKitBase(WebAuthBaseTestCase):
 
 
 class TestSetupKitGate(SetupKitBase):
-    @PENDENTE
     def test_quando_rede_valida_entao_promove_para_aberto(self) -> None:
         resp = self._salvar(1, 3)
 
@@ -93,7 +89,6 @@ class TestSetupKitGate(SetupKitBase):
             resp, reverse("execucao:fila"), fetch_redirect_response=False
         )
 
-    @PENDENTE
     def test_quando_escolher_numero_entao_servidor_calcula_rede_e_guarda_a_regra(
         self,
     ) -> None:
@@ -113,7 +108,6 @@ class TestSetupKitGate(SetupKitBase):
         self.assertEqual(self.item_est.regra_rede, "END-002")
         self.assertEqual(self.item_est.versao_regras_rede, "exemplo")
 
-    @PENDENTE
     def test_quando_navegador_envia_rede_adulterada_entao_servidor_ignora_e_recalcula(
         self,
     ) -> None:
@@ -142,7 +136,6 @@ class TestSetupKitGate(SetupKitBase):
             ("10.100.1.5", "255.255.255.192", "10.100.1.62", "SRV01"),
         )
 
-    @PENDENTE
     def test_quando_sem_numero_entao_mantem_em_abertura_e_pede_o_numero(self) -> None:
         resp = self._salvar(None, 3, follow=True)
 
@@ -201,7 +194,6 @@ class TestSetupKitGate(SetupKitBase):
 
 
 class TestSetupKitTela(SetupKitBase):
-    @PENDENTE
     def test_quando_abrir_setup_entao_numero_e_dropdown_com_numeros_permitidos(
         self,
     ) -> None:
@@ -214,7 +206,6 @@ class TestSetupKitTela(SetupKitBase):
         ]
         self.assertEqual(opcoes_srv, [1, 2])
 
-    @PENDENTE
     def test_quando_abrir_setup_entao_campos_calculados_sao_so_leitura(self) -> None:
         html = self.client.get(self.url_setup).content.decode()
 
@@ -222,7 +213,6 @@ class TestSetupKitTela(SetupKitBase):
             self.assertNotIn(f'name="{campo}_{self.item_est.id}"', html)
             self.assertIn(f'data-campo-rede="{campo}"', html)
 
-    @PENDENTE
     def test_quando_abrir_setup_entao_envia_configuracoes_por_numero_para_o_js(
         self,
     ) -> None:
@@ -240,7 +230,6 @@ class TestSetupKitTela(SetupKitBase):
             },
         )
 
-    @PENDENTE
     def test_quando_salvar_sem_numero_entao_setup_lista_o_bloqueio_do_item(
         self,
     ) -> None:
@@ -251,7 +240,6 @@ class TestSetupKitTela(SetupKitBase):
         bloqueios = [(b.item_id, b.motivo) for b in resp.context["bloqueios_rede"]]
         self.assertIn((self.item_srv.id, "NUMERO_LOGICO_AUSENTE"), bloqueios)
 
-    @PENDENTE
     def test_quando_loja_segmentada_entao_segmentacao_aparece_travada(self) -> None:
         resp = self.client.get(self.url_setup)
 
@@ -263,7 +251,6 @@ class TestSetupKitTela(SetupKitBase):
 class TestSetupKitLojaPadrao(SetupKitBase):
     segmentacao_loja = "PADRAO"
 
-    @PENDENTE
     def test_quando_loja_padrao_entao_setup_pede_a_segmentacao(self) -> None:
         resp = self.client.get(self.url_setup)
 
@@ -278,7 +265,6 @@ class TestSetupKitLojaPadrao(SetupKitBase):
         mensagens = " | ".join(str(m) for m in resp.context["messages"])
         self.assertIn("segmentação", mensagens.lower())
 
-    @PENDENTE
     def test_quando_escolher_segmentado_entao_abre_e_loja_continua_padrao(self) -> None:
         self._salvar(1, 3, extra={"segmentacao_rede": "SEGMENTADO"})
 
@@ -288,7 +274,6 @@ class TestSetupKitLojaPadrao(SetupKitBase):
         self.assertEqual(self.chamado.segmentacao_rede, "SEGMENTADO")
         self.assertEqual(self.loja_rede.segmentacao, "PADRAO")
 
-    @PENDENTE
     def test_quando_trocar_a_segmentacao_entao_dados_de_rede_sao_recalculados(
         self,
     ) -> None:
@@ -306,7 +291,6 @@ class TestSetupKitLojaPadrao(SetupKitBase):
             ("10.100.1.12", "255.255.255.192", "10.100.1.62"),
         )
 
-    @PENDENTE
     def test_quando_loja_padrao_entao_js_recebe_configuracoes_das_duas_segmentacoes(
         self,
     ) -> None:
@@ -352,7 +336,6 @@ class TestSetupAvulsoGate(WebAuthBaseTestCase):
         self.chamado.refresh_from_db()
         self.assertEqual(self.chamado.status, Chamado.Status.EM_ABERTURA)
 
-    @PENDENTE
     def test_quando_enviar_com_numero_entao_calcula_rede_e_promove_para_aberto(
         self,
     ) -> None:
@@ -370,7 +353,6 @@ class TestSetupAvulsoGate(WebAuthBaseTestCase):
         )
         self.assertEqual((self.item.ip, self.item.hostname), ("10.100.1.6", "SRV02"))
 
-    @PENDENTE
     def test_quando_abrir_setup_avulso_entao_exibe_dropdown_de_numero_e_bloqueios(
         self,
     ) -> None:
@@ -379,7 +361,6 @@ class TestSetupAvulsoGate(WebAuthBaseTestCase):
         self.assertContains(resp, f'<select name="numero_logico_{self.item.id}"')
         self.assertTrue(resp.context["bloqueios_rede"])
 
-    @PENDENTE
     def test_quando_loja_padrao_entao_avulso_pede_a_segmentacao(self) -> None:
         Loja.objects.filter(pk=self.loja_rede.pk).update(segmentacao="PADRAO")
 

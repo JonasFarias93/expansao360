@@ -57,6 +57,10 @@
     {% csrf_token %}
     <input type="hidden" name="acao" value="salvar">
 
+    {% if itens %}
+      {% include "execucao/components/_segmentacao_rede.html" %}
+    {% endif %}
+
     <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
       <h2 class="font-semibold text-slate-900 mb-3">Itens ({{ itens|length }})</h2>
       {% if itens %}
@@ -115,4 +119,5 @@
 
 {% block extra_js %}
 <script src="{% static 'chamados/js/avulso_tipos.js' %}" defer></script>
+<script src="{% static 'chamados/js/setup_rede.js' %}" defer></script>
 {% endblock %}

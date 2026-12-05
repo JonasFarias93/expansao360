@@ -16,6 +16,7 @@ from __future__ import annotations
 from collections import defaultdict
 from dataclasses import dataclass
 
+from chamados.services.configuracao_rede_setup import contexto_rede, segmentacao_efetiva
 from redes.services.regras_rede import (
     ConjuntoRegras,
     RegrasRedeInvalidas,
@@ -30,19 +31,9 @@ from redes.services.validacao_rede import (
     validar_configuracao_rede,
 )
 
-# ADR-074: segmentação (cadastro/chamados) → perfil do motor de rede. O vocabulário de `redes/` não muda.
-PERFIL_REDE_POR_SEGMENTACAO = {
-    "SEGMENTADO": "SEGMENTADO",
-    "NAO_SEGMENTADO": "LEGACY_FLAT",
-}
-
-
-def perfil_rede_do_chamado(chamado) -> str:
-    """Perfil de rede a aplicar no Chamado ("" quando a segmentação ainda não foi definida)."""
-    return PERFIL_REDE_POR_SEGMENTACAO.get(chamado.loja.segmentacao, "")
-
-
 MOTIVO_TIPO_SEM_CHAVE_REDE = "TIPO_SEM_CHAVE_REDE"
+MOTIVO_SEGMENTACAO_NAO_ESCOLHIDA = "SEGMENTACAO_NAO_ESCOLHIDA"
+MOTIVO_NUMERO_LOGICO_AUSENTE = "NUMERO_LOGICO_AUSENTE"
 MOTIVO_REGRAS_REDE_INDISPONIVEIS = "REGRAS_REDE_INDISPONIVEIS"
 MOTIVO_IP_DUPLICADO = "IP_DUPLICADO"
 MOTIVO_HOSTNAME_DUPLICADO = "HOSTNAME_DUPLICADO"
@@ -50,6 +41,7 @@ MOTIVO_HOSTNAME_DUPLICADO = "HOSTNAME_DUPLICADO"
 _TEXTO_MOTIVO_ITEM = {
     MOTIVO_TIPO_SEM_CHAVE_REDE: "o tipo de equipamento não tem chave de rede no cadastro",
     MOTIVO_REGRAS_REDE_INDISPONIVEIS: "regras de rede indisponíveis (arquivo não configurado ou inválido)",
+    MOTIVO_NUMERO_LOGICO_AUSENTE: "escolha o Nº do item",
     "PERFIL_LOJA_NAO_DEFINIDO": "a segmentação de rede não está definida (loja como Padrão)",
     "SEM_REGRA": "não há regra de rede para este item no perfil da loja",
     "REGRA_DE_OUTRO_PERFIL": "a regra encontrada é de outro perfil de rede",
@@ -59,7 +51,9 @@ _TEXTO_MOTIVO_ITEM = {
 
 @dataclass(frozen=True)
 class BloqueioRede:
-    item_id: int
+    item_id: (
+        int | None
+    )  # None: bloqueio do Chamado inteiro (ex.: segmentação não escolhida)
     item: str
     campo: str  # "IP", "MASCARA", "GATEWAY", "HOSTNAME" ou "" (item inteiro)
     informado: str
@@ -70,6 +64,8 @@ class BloqueioRede:
 
     @property
     def mensagem(self) -> str:
+        if self.item_id is None:
+            return self.sugestao or self.motivo
         if not self.campo:
             texto = _TEXTO_MOTIVO_ITEM.get(self.motivo, self.motivo)
             extra = f" {self.sugestao}" if self.sugestao else ""
@@ -123,12 +119,24 @@ def validar_rede_abertura(
             bloqueios.append(_bloqueio_item(item, MOTIVO_REGRAS_REDE_INDISPONIVEIS))
         return ResultadoGateRede(bloqueios=tuple(bloqueios))
 
-    loja = chamado.loja
-    contexto = regras.contexto_loja(
-        perfil=perfil_rede_do_chamado(chamado),
-        bandeira=loja.logomarca,
-        codigo_historico=loja.hist,
-    )
+    if not segmentacao_efetiva(chamado):
+        # ADR-075: loja Padrão sem escolha no Chamado — um bloqueio só, do Chamado inteiro
+        return ResultadoGateRede(
+            bloqueios=(
+                BloqueioRede(
+                    item_id=None,
+                    item="",
+                    campo="",
+                    informado="",
+                    esperado=None,
+                    motivo=MOTIVO_SEGMENTACAO_NAO_ESCOLHIDA,
+                    sugestao="Escolha a segmentação de rede do Chamado (Segmentada ou Não segmentada): "
+                    "a loja está como Padrão no cadastro.",
+                ),
+            )
+        )
+
+    contexto = contexto_rede(chamado, regras)
 
     for item in itens:
         bloqueios.extend(_validar_item(item, regras, contexto))
@@ -174,6 +182,8 @@ def _validar_item(item, regras: ConjuntoRegras, contexto) -> list[BloqueioRede]:
     chave = (item.chave_item_rede or "").strip()
     if not chave:
         return [_bloqueio_item(item, MOTIVO_TIPO_SEM_CHAVE_REDE)]
+    if item.numero_logico is None:
+        return [_bloqueio_item(item, MOTIVO_NUMERO_LOGICO_AUSENTE)]
 
     regra = (
         regras.regra_para(chave, contexto.perfil or "", item.numero_logico)

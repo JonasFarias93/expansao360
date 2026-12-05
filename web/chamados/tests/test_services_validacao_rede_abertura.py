@@ -8,7 +8,6 @@ Escopo: itens com configuração marcada (deve_configurar) de equipamento config
 
 from __future__ import annotations
 
-import pytest
 from django.test import override_settings
 
 from cadastro.models import Equipamento, Loja
@@ -154,6 +153,7 @@ class TestBloqueiaPorCampo(GateRedeBase):
     ) -> None:
         self._item(
             "SRV",
+            numero_logico=1,
             ip="10.100.1.5",
             mascara="255.255.255.0",
             gateway="10.100.1.1",
@@ -195,7 +195,6 @@ class TestBloqueiaPorItem(GateRedeBase):
             [(b.campo, b.motivo) for b in bloqueios], [("", "TIPO_SEM_CHAVE_REDE")]
         )
 
-    @pytest.mark.xfail(strict=True, reason="ADR-075 bloco 3 ainda não aplicado")
     def test_quando_loja_padrao_entao_bloqueia(self) -> None:
         self.loja_rede.segmentacao = Loja.Segmentacao.PADRAO
         self.loja_rede.save()

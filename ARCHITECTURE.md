@@ -268,9 +268,11 @@ Validação de IP implementada como service isolado.
 
 O domínio redes é independente da UI.
 
+Testes não leem o arquivo de regras real do `.env`: com pytest, `REDES_REGRAS_ARQUIVO` começa vazio e cada teste usa as regras de exemplo via `override_settings`.
+
 Dependências de `redes`:
 
-* `chamados → redes`: gate de rede na abertura (ADR-071)
+* `chamados → redes`: gate de rede na abertura (ADR-071) e configuração calculada no setup (ADR-075, `redes.services.configuracao_rede`)
 * `cadastro → redes`: só tipos/categorias, para listar as chaves de item de rede (ADR-072). `Equipamento` não depende de `redes`
 * `redes` não importa `cadastro` nem `chamados`
 

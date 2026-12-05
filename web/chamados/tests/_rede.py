@@ -29,6 +29,7 @@ GATEWAY_GRP2 = "10.100.1.94"
 
 # Dados de rede corretos por chave (para a loja de exemplo)
 REDE_SRV_OK = {
+    "numero_logico": 1,
     "ip": "10.100.1.5",
     "mascara": MASCARA_26,
     "gateway": GATEWAY_GRP1,
@@ -42,6 +43,7 @@ REDE_EST3_OK = {
     "hostname": "EST03",
 }
 REDE_PERIF_OK = {
+    "numero_logico": 1,
     "ip": "10.100.1.72",
     "mascara": MASCARA_27,
     "gateway": GATEWAY_GRP2,

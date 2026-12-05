@@ -5,6 +5,8 @@
 # ================
 from __future__ import annotations
 
+import json
+
 # ================
 # sessao:imports_apps_locais
 # ================
@@ -16,7 +18,6 @@ from cadastro.models import Projeto, Subprojeto
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied, ValidationError
-from django.core.validators import validate_ipv46_address
 from django.db import transaction
 from django.db.models import Q
 from django.http import (
@@ -46,9 +47,20 @@ from iam.mixins import CapabilityRequiredMixin
 
 from chamados.services.cancelamento import cancelar_chamado
 from chamados.services.finalizacao import validar_finalizacao
+from chamados.services.configuracao_rede_setup import (
+    CAMPOS_REDE_ITEM,
+    aplicar_rede_no_item,
+    aplicar_segmentacao,
+    carregar_regras_ou_vazio,
+    contexto_rede,
+    dados_rede_para_tela,
+    item_no_escopo,
+    limpar_rede_calculada,
+    segmentacao_efetiva,
+    segmentacao_escolhivel,
+)
 from chamados.services.validacao_rede_abertura import (
     ResultadoGateRede,
-    rotulo_item,
     validar_rede_abertura,
 )
 
@@ -183,45 +195,42 @@ class ChamadoCreateView(CapabilityRequiredMixin, View):
 # ================
 # sessao:gate_rede_abertura (ADR-071)
 # ================
-CAMPOS_REDE_ITEM = ["ip", "numero_logico", "mascara", "gateway", "hostname"]
-
-
-def _ler_dados_rede(item: InstalacaoItem, post) -> list[str]:
+def _aplicar_rede_do_setup(request: HttpRequest, chamado: Chamado, itens) -> list[str]:
     """
-    Copia do POST para o item os dados de rede (sem salvar).
-    Formato de IP e número são conferidos aqui (o campo IP é do tipo IP no banco);
-    o restante é validado pelo gate de rede. Retorna erros de formato.
+    ADR-075: grava a segmentação do Chamado e recalcula no servidor os dados de rede de cada
+    item a partir do Nº. IP/máscara/gateway/hostname enviados pelo navegador são ignorados.
+    Trocar a segmentação recalcula todos os itens.
     """
-    erros: list[str] = []
-    rotulo = rotulo_item(item)
-
-    ip_raw = (post.get(f"ip_{item.id}") or "").strip()
-    item.ip = None
-    if ip_raw:
-        try:
-            validate_ipv46_address(ip_raw)
-            item.ip = ip_raw
-        except ValidationError:
-            erros.append(f"Item '{rotulo}': IP '{ip_raw}' em formato inválido.")
-
-    numero_raw = (post.get(f"numero_logico_{item.id}") or "").strip()
-    item.numero_logico = None
-    if numero_raw:
-        if numero_raw.isdigit() and 1 <= int(numero_raw) <= 32767:
-            item.numero_logico = int(numero_raw)
+    erros = aplicar_segmentacao(chamado, request.POST.get("segmentacao_rede"))
+    regras = carregar_regras_ou_vazio()
+    contexto = contexto_rede(chamado, regras)
+    for item in itens:
+        if item_no_escopo(item):
+            erros += aplicar_rede_no_item(
+                item, request.POST.get(f"numero_logico_{item.id}"), regras, contexto
+            )
         else:
-            erros.append(f"Item '{rotulo}': número '{numero_raw}' inválido.")
-
-    item.mascara = (post.get(f"mascara_{item.id}") or "").strip()[:18]
-    item.gateway = (post.get(f"gateway_{item.id}") or "").strip()[:45]
-    item.hostname = (post.get(f"hostname_{item.id}") or "").strip()[:63]
+            item.numero_logico = None
+            limpar_rede_calculada(item)
+        item.save(update_fields=["deve_configurar", *CAMPOS_REDE_ITEM])
     return erros
 
 
-def _limpar_dados_rede(item: InstalacaoItem) -> None:
-    item.ip = None
-    item.numero_logico = None
-    item.mascara = item.gateway = item.hostname = ""
+def _contexto_setup_rede(chamado: Chamado, itens) -> dict:
+    """Segmentação e dados de rede por item para a tela (o JS antecipa; o servidor decide)."""
+    dados = dados_rede_para_tela(chamado, itens, carregar_regras_ou_vazio())
+    efetiva = segmentacao_efetiva(chamado)
+    for item in itens:
+        # opções do Nº na segmentação atual (o JS troca ao mudar a segmentação)
+        item.numeros_rede = dados.get(item.id, {}).get("numeros", {}).get(efetiva, [])
+    return {
+        "segmentacao_escolhivel": segmentacao_escolhivel(chamado),
+        "segmentacao_efetiva": segmentacao_efetiva(chamado),
+        "segmentacao_opcoes": Chamado.SegmentacaoRede.choices,
+        "rede_itens": dados,
+        "rede_itens_json": json.dumps({str(k): v for k, v in dados.items()}),
+        "rede_itens_dados": {str(k): v for k, v in dados.items()},
+    }
 
 
 def _contexto_gate(gate: ResultadoGateRede) -> dict:
@@ -272,13 +281,15 @@ class ChamadoSetupView(CapabilityRequiredMixin, View):
         )
         config_pct = int((config_done * 100) / config_total) if config_total else 0
 
+        itens = list(itens_qs)
         return render(request, self.template_name, {
             "chamado": chamado,
-            "itens": list(itens_qs),
+            "itens": itens,
             "config_total": config_total,
             "config_done": config_done,
             "config_pct": config_pct,
             **_contexto_gate(gate),
+            **_contexto_setup_rede(chamado, itens),
             "is_setup": True,
         })
 
@@ -462,18 +473,12 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
         # MODO SETUP (EM_ABERTURA)
         # ADR-071: salva o que foi informado e só promove se o gate de rede liberar.
         if chamado.status == Chamado.Status.EM_ABERTURA:
-            erros: list[str] = []
             for item in itens:
                 item.deve_configurar = (
                     item.equipamento_configuravel
                     and request.POST.get(f"deve_configurar_{item.id}") == "on"
                 )
-                if item.equipamento_configuravel:
-                    erros += _ler_dados_rede(item, request.POST)
-                else:
-                    _limpar_dados_rede(item)
-                item.save(update_fields=["deve_configurar", *CAMPOS_REDE_ITEM])
-
+            erros = _aplicar_rede_do_setup(request, chamado, itens)
             return _promover_ou_bloquear(request, chamado, erros, "execucao:chamado_setup")
 
         # MODO OPERACIONAL (ABERTO+)
@@ -759,11 +764,13 @@ class ChamadoSetupAvulsoView(CapabilityRequiredMixin, View):
         chamado = get_object_or_404(Chamado, pk=chamado_id, is_avulso=True)
         if chamado.status != Chamado.Status.EM_ABERTURA:
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+        itens = list(chamado.itens.select_related("equipamento").all().order_by("id"))
         return render(request, self.template_name, {
             "chamado": chamado,
-            "itens": chamado.itens.select_related("equipamento").all().order_by("id"),
+            "itens": itens,
             "equipamentos": Equipamento.objects.order_by("nome"),
             **_contexto_gate(validar_rede_abertura(chamado)),
+            **_contexto_setup_rede(chamado, itens),
         })
 
     @transaction.atomic
@@ -776,12 +783,8 @@ class ChamadoSetupAvulsoView(CapabilityRequiredMixin, View):
 
         # salvar → grava a rede dos itens configuráveis e promove só se o gate liberar (ADR-071)
         if request.POST.get("acao") == "salvar":
-            erros: list[str] = []
-            for item in chamado.itens.all().order_by("id"):
-                if not (item.deve_configurar and item.equipamento_configuravel):
-                    continue
-                erros += _ler_dados_rede(item, request.POST)
-                item.save(update_fields=CAMPOS_REDE_ITEM)
+            itens = list(chamado.itens.all().order_by("id"))
+            erros = _aplicar_rede_do_setup(request, chamado, itens)
             return _promover_ou_bloquear(request, chamado, erros, "execucao:chamado_setup_avulso")
 
         # adicionar item

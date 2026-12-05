@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 from django.core.exceptions import ImproperlyConfigured
@@ -166,7 +167,11 @@ DATABASES = build_databases(BASE_DIR)
 
 # Redes (ADR-068): arquivo REAL de regras de rede, fora do Git.
 # Sem a variável, a validação de rede resulta em REGRA_INEXISTENTE.
-REDES_REGRAS_ARQUIVO = env("REDES_REGRAS_ARQUIVO")
+# Testes nunca leem o arquivo real do .env: começam sem regras e cada teste que precisa
+# aponta para as regras de exemplo (override_settings). O pytest-django carrega este
+# settings antes dos conftests, então a decisão fica aqui.
+RODANDO_PYTEST = "pytest" in sys.modules
+REDES_REGRAS_ARQUIVO = None if RODANDO_PYTEST else env("REDES_REGRAS_ARQUIVO")
 
 
 # Password validation

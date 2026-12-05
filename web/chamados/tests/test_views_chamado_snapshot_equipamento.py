@@ -102,7 +102,8 @@ class TestSetupUsaSnapshot(SnapshotViewsBase):
 
         self.item.refresh_from_db()
         self.assertTrue(self.item.deve_configurar)
-        self.assertEqual(self.item.ip, "10.0.0.10")
+        # ADR-075: IP enviado pelo navegador é ignorado; a rede é calculada pelas regras
+        self.assertIsNone(self.item.ip)
 
     def test_quando_salvar_setup_sem_ip_entao_mensagem_usa_nome_original(self) -> None:
         resp = self.client.post(

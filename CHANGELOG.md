@@ -15,6 +15,9 @@ O versionamento segue o padrão **SemVer**.
 * Setup ganha nº, máscara, gateway e hostname por item; os bloqueios aparecem por item e campo, com o informado e o esperado
 * Bloqueia IP ou hostname repetido dentro do mesmo Chamado
 * Item do Chamado guarda em snapshot a chave de rede do tipo de equipamento
+* Setup do Chamado: **Nº vira dropdown** com os números permitidos pela regra; IP, máscara, gateway e hostname são calculados pelo `redes/` (só leitura) e recalculados no servidor ao salvar; o mesmo Nº não pode repetir na mesma chave; item com Nº único já vem preenchido (ADR-075)
+* Loja Padrão: a segmentação é escolhida no Chamado (não altera a loja); trocar a escolha recalcula os itens; loja classificada vem travada (ADR-075)
+* Item do Chamado guarda a linha da regra e a versão das regras usadas (ADR-075)
 * Loja ganha **Segmentação** (Padrão, Segmentada, Não segmentada) no cadastro, na edição e na listagem; substitui o perfil de rede, com migração dos dados (ADR-074)
 * Projeto ganha **Data** e **Quantidade de máquinas esperadas**; lista de projetos mostra Código, Nome, Data, Máquinas esperadas e Editar (ADR-073)
 * Tela unificada de projeto: dados + subprojetos inline salvos juntos (criação e edição); remover subprojeto em uso é bloqueado; item "Subprojetos" sai do menu e as rotas antigas redirecionam (ADR-073)
@@ -32,7 +35,8 @@ O versionamento segue o padrão **SemVer**.
 
 #### ⚠️ Atenção
 * Sem `REDES_REGRAS_ARQUIVO`, loja sem perfil de rede ou tipo sem chave, Chamado com item configurável não abre
-* Migração `chamados/0005`
+* Migrações `chamados/0005` e `chamados/0006`, `cadastro/0005` (converte dados)
+* Testes não leem mais o arquivo de regras real do `.env`
 
 ### Redes — motor de validação de configuração de rede
 

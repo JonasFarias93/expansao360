@@ -59,6 +59,20 @@ class Chamado(models.Model):
 
     tipo = models.CharField(max_length=20, choices=Tipo.choices, default=Tipo.ENVIO)
 
+    class SegmentacaoRede(models.TextChoices):
+        # ADR-075: segmentação usada neste Chamado (cópia da loja ou escolha quando a loja é Padrão).
+        SEGMENTADO = "SEGMENTADO", "Segmentada"
+        NAO_SEGMENTADO = "NAO_SEGMENTADO", "Não segmentada"
+
+    segmentacao_rede = models.CharField(
+        "Segmentação de rede",
+        max_length=20,
+        choices=SegmentacaoRede.choices,
+        blank=True,
+        default="",
+        help_text="Definida no setup; não altera o cadastro da loja (ADR-075).",
+    )
+
     chamado_origem = models.ForeignKey(
         "self",
         on_delete=models.PROTECT,
@@ -462,6 +476,9 @@ class InstalacaoItem(models.Model):
         default="",
         help_text="Chave do item de rede no momento da criação do item (snapshot).",
     )
+    # ADR-075: origem da configuração calculada (linha da regra e versão do arquivo de regras)
+    regra_rede = models.CharField(max_length=40, blank=True, default="")
+    versao_regras_rede = models.CharField(max_length=120, blank=True, default="")
 
     status_configuracao = models.CharField(
         max_length=20,

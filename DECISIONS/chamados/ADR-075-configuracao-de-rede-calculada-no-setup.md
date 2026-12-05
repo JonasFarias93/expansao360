@@ -21,10 +21,11 @@
    A validação continua em `validacao_rede` e o gate do ADR-071 revalida tudo no momento de ir para a fila.
 5. **Snapshot da regra no item:** além dos dados de rede, o item guarda o id da linha de regra (ex.: `END-002`) e
    a versão do arquivo de regras usada. Mudar as regras depois não muda Chamados existentes.
-6. **Duplicidade:** dentro do Chamado, o mesmo Nº não pode ser usado em dois itens da mesma chave (o dropdown
+6. **Nº obrigatório** para item no escopo; item com um único Nº possível já vem numerado.
+7. **Duplicidade:** dentro do Chamado, o mesmo Nº não pode ser usado em dois itens da mesma chave (o dropdown
    desabilita os já usados e o servidor bloqueia); IP e hostname repetidos continuam bloqueados (ADR-071).
-7. **Validação da rede real** (IPAM, disponibilidade) fica fora deste ADR. Ping não prova que um IP está livre.
-8. `redes.PerfilRede` e `redes.RegraRedeEquipamento` (models antigos, sem uso) **não** são usados; a remoção
+8. **Validação da rede real** (IPAM, disponibilidade) fica fora deste ADR. Ping não prova que um IP está livre.
+9. `redes.PerfilRede` e `redes.RegraRedeEquipamento` (models antigos, sem uso) **não** são usados; a remoção
    segue como tarefa separada.
 
 ## Decisões do Jonas (2026-12-05)
