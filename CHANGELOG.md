@@ -7,6 +7,22 @@ O versionamento segue o padrão **SemVer**.
 
 ## [Não lançado]
 
+### Execução — novo visual dos itens do Chamado
+
+#### 🎨 Interface
+* Card de item em 3 zonas: cabeçalho (título, badges e Qtd), identificação do ativo (Ativo, Nº de série e MAC
+  em 3 colunas) e bloco padronizado "Configurações de rede" (IP, máscara, gateway e hostname em fonte monoespaçada)
+* Status discreto: faixa lateral verde (configurado) ou âmbar (pendente) e badge "Configurado" com autoria e horário
+* Botões "Editar" e "Editar item" com o mesmo estilo; barra "Salvar execução" fixa no rodapé da tela
+* **Desfazer** configuração do item no próprio card, com motivo obrigatório (registrado no log) — ADR-077
+
+#### 🐛 Bug Fixes
+* Depois de "Marcar como configurado", o botão voltava a mostrar "Marcar configurado" (agora mostra "Configurado")
+* Folha de estilo da tela de execução não carregava (arquivo com nome errado: `execusao.css`)
+* "Marcar configurado" não atualizava o status do item: progresso da execução e contador da fila ficavam em 0.
+  O status passa a ser a fonte única; migração `chamados/0008` alinha os itens já marcados (ADR-077)
+* Barra de progresso da configuração contava sempre 0: `exclude(ip="")` em campo de IP virava `ip = NULL` no SQL
+
 ### Execução — coleta de MAC (ADR-076)
 
 #### ✨ Features

@@ -1,0 +1,98 @@
+/*
+ * Tela de execução do Chamado — cards de item (rótulos, campos, valores de rede, status).
+ * CSS puro: o Tailwind via CDN não processa @apply em arquivo estático.
+ * Tokens: slate-200 #E2E8F0, slate-300 #CBD5E1, slate-600 #475569, blue-600 #2563EB.
+ */
+
+.badge-item {
+  display: inline-flex;
+  align-items: center;
+  border-width: 1px;
+  border-style: solid;
+  border-radius: 6px;
+  padding: 2px 8px;
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 18px;
+}
+
+.campo-label {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #475569;
+}
+
+.campo-input {
+  display: block;
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  background: #fff;
+  color: #0f172a;
+  font-size: 14px;
+  transition: border-color 0.15s, box-shadow 0.15s;
+}
+.campo-input:focus {
+  outline: none;
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.18);
+}
+.campo-input:disabled,
+.campo-input[readonly] {
+  background: #f8fafc;
+  color: #475569;
+}
+
+/* Valores de rede: monoespaçado e alinhado (IP, máscara, gateway, hostname) */
+.valor-rede {
+  display: inline-flex;
+  align-items: center;
+  padding: 4px 10px;
+  border: 1px solid #e2e8f0;
+  border-radius: 6px;
+  background: #fff;
+  color: #0f172a;
+  font-family: ui-monospace, "JetBrains Mono", "Fira Code", SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+/* Botão secundário discreto (Editar, Editar item, Cancelar) */
+.btn-acao {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  background: #fff;
+  color: #334155;
+  font-size: 12px;
+  font-weight: 500;
+  transition: background 0.15s, border-color 0.15s;
+}
+.btn-acao:hover { background: #f1f5f9; border-color: #94a3b8; }
+.btn-acao, .btn-salvar-ip { white-space: nowrap; }
+.btn-acao:disabled { opacity: 0.5; cursor: not-allowed; }
+
+/* Status Configurado: badge verde discreto (o card não é pintado) */
+.status-configurado {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border: 1px solid #a7f3d0;
+  border-radius: 6px;
+  background: #ecfdf5;
+  color: #047857;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: default;
+}
+
+/* Valor longo nunca vaza da coluna em tela estreita */
+.valor-rede { max-width: 100%; overflow-wrap: anywhere; }

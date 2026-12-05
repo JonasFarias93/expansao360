@@ -59,6 +59,11 @@ from chamados.services.configuracao_rede_setup import (
     segmentacao_efetiva,
     segmentacao_escolhivel,
 )
+from chamados.services.configuracao_item import (
+    definir_status,
+    desfazer_configuracao,
+    marcar_configurado,
+)
 from chamados.services.mac_ativo import item_coleta_mac, preparar_dados_ativo
 from chamados.services.validacao_rede_abertura import (
     ResultadoGateRede,
@@ -70,7 +75,6 @@ from .models import (
     Chamado,
     EvidenciaChamado,
     InstalacaoItem,
-    ItemConfiguracaoLog,
     StatusConfiguracao,
 )
 
@@ -278,7 +282,7 @@ class ChamadoSetupView(CapabilityRequiredMixin, View):
         config_total = itens_qs.filter(deve_configurar=True).count()
         config_done = (
             itens_qs.filter(deve_configurar=True, status_configuracao=StatusConfiguracao.CONFIGURADO)
-            .exclude(ip__isnull=True).exclude(ip="").count()
+            .exclude(ip__isnull=True).count()  # ip vazio é gravado como NULL; exclude(ip="") virava "ip = NULL" e zerava a conta
         )
         config_pct = int((config_done * 100) / config_total) if config_total else 0
 
@@ -585,26 +589,16 @@ class ItemSetStatusConfiguracaoView(CapabilityRequiredMixin, View):
             messages.error(request, "Status inválido.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        status_atual = item.status_configuracao
-        if status_atual == StatusConfiguracao.CONFIGURADO and status != StatusConfiguracao.CONFIGURADO:
-            if not motivo:
-                messages.error(request, "Informe um motivo para voltar um item já configurado.")
-                return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
-
-        if status == status_atual:
+        if status == item.status_configuracao:
             messages.info(request, "Este item já está nesse status.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        item.status_configuracao = status
-        item.save(update_fields=["status_configuracao"])
-
-        ItemConfiguracaoLog.objects.create(
-            item=item,
-            de_status=status_atual,
-            para_status=status,
-            motivo=motivo,
-            criado_por=request.user if request.user.is_authenticated else None,
-        )
+        # ADR-077: status e autoria mudam juntos, pelo serviço de chamados/
+        try:
+            definir_status(item, request.user, status, motivo)
+        except ValidationError as exc:
+            messages.error(request, " ".join(exc.messages))
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         messages.success(request, "Status de configuração atualizado.")
         return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
@@ -624,18 +618,17 @@ class ItemMarcarConfiguradoView(CapabilityRequiredMixin, View):
         if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
             return JsonResponse({"ok": False, "error": "SESSAO_INATIVA"}, status=403)
 
-        if item.configurado_em is not None:
+        if item.configurado:
             return JsonResponse({
                 "ok": True,
                 "already_configured": True,
                 "item_id": item.id,
-                "configurado_em": item.configurado_em.isoformat(),
+                "configurado_em": item.configurado_em.isoformat() if item.configurado_em else None,
                 "configurado_por": getattr(item.configurado_por, "username", None),
             }, status=200)
 
-        item.configurado_em = timezone.now()
-        item.configurado_por = request.user
-        item.save(update_fields=["configurado_em", "configurado_por"])
+        # ADR-077: status CONFIGURADO + autoria + log (progresso e fila passam a contar)
+        marcar_configurado(item, request.user)
 
         return JsonResponse({
             "ok": True,
@@ -644,6 +637,35 @@ class ItemMarcarConfiguradoView(CapabilityRequiredMixin, View):
             "configurado_em": item.configurado_em.isoformat(),
             "configurado_por": getattr(item.configurado_por, "username", None),
         }, status=200)
+
+
+class ItemDesfazerConfiguracaoView(CapabilityRequiredMixin, View):
+    """ADR-077: volta o item para pendente (AGUARDANDO) com motivo; mesma permissão de marcar."""
+
+    required_capability = "execucao.chamado_editar"
+
+    @transaction.atomic
+    def post(self, request: HttpRequest, item_id: int, *args, **kwargs) -> HttpResponse:
+        item = get_object_or_404(
+            InstalacaoItem.objects.select_related("chamado"), pk=item_id
+        )
+        chamado = item.chamado
+
+        if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
+            return JsonResponse({"ok": False, "error": "SESSAO_INATIVA"}, status=403)
+        if chamado.finalizado_em:
+            return JsonResponse(
+                {"ok": False, "erro": "Chamado finalizado. Não é possível desfazer."}, status=400
+            )
+
+        try:
+            desfazer_configuracao(item, request.user, request.POST.get("motivo") or "")
+        except ValidationError as exc:
+            return JsonResponse({"ok": False, "erro": " ".join(exc.messages)}, status=400)
+
+        return JsonResponse(
+            {"ok": True, "item_id": item.id, "status": item.status_configuracao}, status=200
+        )
 
 
 # ================

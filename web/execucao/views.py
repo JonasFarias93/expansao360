@@ -337,7 +337,7 @@ class ChamadoExecucaoView(CapabilityRequiredMixin, TemplateView):
         config_total = itens_qs.filter(deve_configurar=True).count()
         config_done = (
             itens_qs.filter(deve_configurar=True, status_configuracao=StatusConfiguracao.CONFIGURADO)
-            .exclude(ip__isnull=True).exclude(ip="").count()
+            .exclude(ip__isnull=True).count()  # ip vazio é gravado como NULL; exclude(ip="") virava "ip = NULL" e zerava a conta
         )
         config_pct = int((config_done * 100) / config_total) if config_total else 0
         itens = list(itens_qs)
