@@ -1,4 +1,4 @@
-# web/chamados/tests/test_views_snapshot_equipamento.py
+# web/chamados/tests/test_views_chamado_snapshot_equipamento.py
 """
 ADR-064 — Snapshot completo do Equipamento no InstalacaoItem.
 

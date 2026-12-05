@@ -1,39 +1,37 @@
-# web/chamados/tests/test_migracao_snapshot_equipamento.py
+# web/chamados/tests/test_services_snapshot_equipamento_preenchimento.py
 """
-ADR-064 — preenchimento retroativo do snapshot (migração de `chamados/`).
+ADR-064 — preenchimento retroativo do snapshot do Equipamento.
 
 Bloco A: T-A9 (parte chamados).
 
-Contrato esperado da migração:
-- módulo: chamados/migrations/0004_instalacaoitem_snapshot_equipamento.py
-- função RunPython: preencher_snapshot_equipamento(apps, schema_editor)
+Contrato:
+- service: chamados.services.snapshot_equipamento.preencher_snapshot_equipamento(instalacao_item_model) -> int
+  (recebe a classe do model para poder ser chamado pela migração com o model histórico)
 - alvo: itens sem snapshot (equipamento_nome == "")
 - efeito: copia nome/configuravel ATUAIS do Equipamento e marca snapshot_aproximado=True
+- retorno: quantidade de itens preenchidos
+- usado pela migração chamados/0004_add_snapshot_equipamento_instalacaoitem
 """
 from __future__ import annotations
-
-import importlib
 
 import pytest
 from cadastro.models import Equipamento
 from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import ChamadoBaseTestCase
-from django.apps import apps as django_apps
 
 pytestmark = pytest.mark.xfail(
     strict=True,
     reason="ADR-064 pendente — Etapa 04 (A-S2) da edição de Equipamentos",
 )
 
-MIGRACAO = "chamados.migrations.0004_instalacaoitem_snapshot_equipamento"
+
+def _preencher() -> int:
+    from chamados.services.snapshot_equipamento import preencher_snapshot_equipamento
+
+    return preencher_snapshot_equipamento(InstalacaoItem)
 
 
-def _preencher() -> None:
-    modulo = importlib.import_module(MIGRACAO)
-    modulo.preencher_snapshot_equipamento(django_apps, None)
-
-
-class TestPreenchimentoRetroativo(ChamadoBaseTestCase):
+class TestPreencherSnapshotEquipamento(ChamadoBaseTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.eq = Equipamento.objects.create(
@@ -88,3 +86,10 @@ class TestPreenchimentoRetroativo(ChamadoBaseTestCase):
         self.assertEqual(outro.equipamento_nome, "Micro")
         self.assertFalse(outro.equipamento_configuravel)
         self.assertFalse(outro.snapshot_aproximado)
+
+    def test_quando_executado_duas_vezes_entao_e_idempotente(self) -> None:
+        primeira = _preencher()
+        segunda = _preencher()
+
+        self.assertEqual(primeira, 1)
+        self.assertEqual(segunda, 0)

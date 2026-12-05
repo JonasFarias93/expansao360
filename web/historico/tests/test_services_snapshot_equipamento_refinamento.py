@@ -1,26 +1,25 @@
-# web/historico/tests/test_migracao_refinar_snapshot_equipamento.py
+# web/historico/tests/test_services_snapshot_equipamento_refinamento.py
 """
-ADR-064 — refinamento do nome retroativo a partir do histórico (migração de `historico/`).
+ADR-064 — refinamento do nome retroativo a partir do histórico.
 
 Bloco A: T-A9 (parte historico).
 
-Contrato esperado da migração:
-- módulo: historico/migrations/0002_refinar_snapshot_equipamento_nome.py
-- dependência: chamados 0004_instalacaoitem_snapshot_equipamento
-- função RunPython: refinar_equipamento_nome(apps, schema_editor)
-- alvo: itens com snapshot_aproximado=True cujo Chamado possui HistoricoExecucao
+Contrato:
+- service: historico.services.snapshot_equipamento.refinar_nome_snapshot_equipamento(
+      instalacao_item_model, historico_execucao_model) -> int
+  (recebe as classes dos models para poder ser chamado pela migração com os models históricos)
+- alvo: itens snapshot_aproximado=True cujo Chamado possui HistoricoExecucao
 - efeito: equipamento_nome ← itens_snapshot[*]["equipamento"] (match por id do item);
-  snapshot_aproximado permanece True; equipamento_configuravel não é alterado.
+  snapshot_aproximado permanece True; equipamento_configuravel não é alterado
+- retorno: quantidade de itens refinados
+- usado pela migração historico/0002_refine_snapshot_equipamento_nome
 """
 from __future__ import annotations
-
-import importlib
 
 import pytest
 from cadastro.models import Equipamento
 from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import ChamadoBaseTestCase
-from django.apps import apps as django_apps
 from django.utils import timezone
 from historico.models import HistoricoExecucao
 
@@ -29,15 +28,14 @@ pytestmark = pytest.mark.xfail(
     reason="ADR-064 pendente — Etapa 04 (A-S3) da edição de Equipamentos",
 )
 
-MIGRACAO = "historico.migrations.0002_refinar_snapshot_equipamento_nome"
+
+def _refinar() -> int:
+    from historico.services.snapshot_equipamento import refinar_nome_snapshot_equipamento
+
+    return refinar_nome_snapshot_equipamento(InstalacaoItem, HistoricoExecucao)
 
 
-def _refinar() -> None:
-    modulo = importlib.import_module(MIGRACAO)
-    modulo.refinar_equipamento_nome(django_apps, None)
-
-
-class TestRefinamentoPeloHistorico(ChamadoBaseTestCase):
+class TestRefinarNomeSnapshotEquipamento(ChamadoBaseTestCase):
     def setUp(self) -> None:
         super().setUp()
         self.eq = Equipamento.objects.create(
@@ -73,9 +71,10 @@ class TestRefinamentoPeloHistorico(ChamadoBaseTestCase):
         )
 
     def test_quando_ha_historico_entao_usa_nome_gravado_na_finalizacao(self) -> None:
-        _refinar()
+        refinados = _refinar()
 
         self.item.refresh_from_db()
+        self.assertEqual(refinados, 1)
         self.assertEqual(self.item.equipamento_nome, "Micro")
         self.assertTrue(self.item.snapshot_aproximado)
         self.assertTrue(self.item.equipamento_configuravel)

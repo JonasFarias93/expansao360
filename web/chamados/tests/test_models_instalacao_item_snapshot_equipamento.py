@@ -125,7 +125,7 @@ class TestSnapshotImuneAEdicaoDoCadastro(SnapshotEquipamentoBase):
         self.assertEqual(item.equipamento_nome, "Micro")
         self.assertTrue(item.equipamento_configuravel)
 
-    def test_str_usa_nome_do_snapshot(self) -> None:
+    def test_quando_converter_para_str_entao_usa_nome_do_snapshot(self) -> None:
         self.eq_rastreavel.nome = "MicroComputador"
         self.eq_rastreavel.save()
 
