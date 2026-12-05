@@ -153,32 +153,63 @@ Testes novos de `cadastro/` usam só `iam` para capabilities (sem `execucao.test
 
 **Resultado da Etapa 03:** suíte **213 passed, 1 skipped, 33 xfailed**. Motivo de cada xfail conferido com `--runxfail`.
 
-## ETAPA 04 — Aplicação — pendente
+## ETAPA 04 — Aplicação — ✅ concluída (2026-12-04)
 
-Ordem pensada para commits atômicos (snapshot antes de expor a edição):
+| Passo | Commit | Testes liberados |
+|---|---|---|
+| A-S1/A-S2 — campos + `save()` + service + migração `chamados/0004` | `353608d` | T-A1..T-A4, T-A2, T-A9 (chamados) |
+| A-S3 — service + migração `historico/0002` | `69c1ad5` | T-A9 (historico) |
+| A-S4 — gates e mensagens em `chamados/` | `3c9ad17` | T-A5, T-A6 |
+| A-S5 — templates de setup/execução | `6700c55` | T-A8 |
+| A-S6 — projeção do histórico | `d472f7b` | T-A7 |
+| A-C1 — categoria protegida em `clean()`/`save()` | `726f652` | T-B2..T-B4 |
+| A01 — `equipamentos_form.html` + aviso de categoria protegida | `a965553` | T01, T02, T09, T09b (+2 testes do aviso) |
+| A02 — ação Editar na listagem (`can_editar_cadastro`) | `224d87e` | T10 |
 
-- [ ] A-S1 — Campos `equipamento_nome`, `equipamento_configuravel`, `snapshot_aproximado` + preenchimento em `InstalacaoItem.save()`.
-- [ ] A-S2 — Migração `chamados/` (schema + backfill com valores atuais).
-- [ ] A-S3 — Migração `historico/` (refina nome a partir de `itens_snapshot`).
-- [ ] A-S4 — Consumidores: gates/validações (`chamados/models.py`, `chamados/views.py`).
-- [ ] A-S5 — Consumidores: templates de execução e setup.
-- [ ] A-S6 — Consumidor: `historico/services/projecao.py`.
-- [ ] A-C1 — Proteção de categoria em `Equipamento.clean()`/`save()`.
-- [ ] A01 — Criar `equipamentos_form.html` (código somente leitura; mesma identidade visual dos demais cadastros).
-- [ ] A02 — Botão Editar na listagem (visível só com `cadastro.editar`).
-- [ ] A03/A04 — Reutilizar rota `equipamento_update` e `EquipamentoForm`.
-- [ ] A06 — Mensagens de sucesso e erro.
+Correção durante a aplicação: o teste T-A6 esperava `'Micro PDV'`, mas `InstalacaoItem.tipo` guarda
+`str(TipoEquipamento)` (`"PDV (PDV)"`). A expectativa foi corrigida para usar o `tipo` real do item.
 
-## ETAPA 05 — Validação final — pendente
+## ETAPA 05 — Validação final
 
-- [ ] F01 — Edição pela interface.
-- [ ] F02 — Persistência no banco.
-- [ ] F03 — Vínculos com ItemKit íntegros (inclusive conferir se já existe ItemKit com Tipo de outra categoria nos dados reais).
-- [ ] F04 — Chamados existentes inalterados após editar Equipamento.
-- [ ] F05 — Suíte completa (PostgreSQL local).
-- [ ] F06 — Atualizar este documento, ADRs para **Aceito**, CHANGELOG.
+- [ ] **F01** — Edição pela interface: **pendente de smoke manual do Jonas** (ambiente local).
+- [x] **F02** — Persistência: coberta por T03–T07 e validada em SQLite e PostgreSQL 16.
+- [ ] **F03** — Vínculos ItemKit nos **dados reais**: rodar a consulta abaixo antes do deploy.
+- [x] **F04** — Chamados existentes inalterados: T-A4..T-A8 + simulação de migração com dados.
+- [x] **F05** — Suíte completa: **248 passed, 1 skipped** em SQLite e em PostgreSQL 16 (base era 200 + 1).
+- [x] **F06** — Documentação: este arquivo, ADR-064/065 aceitos, `CHANGELOG.md` (`[Não lançado]`).
 
----
+### Simulação da migração com dados existentes (SQLite e PostgreSQL 16)
+
+Dados criados → banco revertido para `chamados 0003` / `historico 0001` → cadastro alterado
+(`Micro` → `MicroComputador`, configurável → não) → `migrate`:
+
+| Chamado | Histórico? | `equipamento_nome` | `equipamento_configuravel` | `snapshot_aproximado` |
+|---|---|---|---|---|
+| 1 | não | `MicroComputador` (atual) | `False` (atual) | `True` |
+| 2 | sim | `Micro` (da finalização) | `False` (atual) | `True` |
+
+Comportamento conforme ADR-064, inclusive a limitação: o `configuravel` de itens antigos é o valor atual.
+
+### F03 — consulta para os dados reais
+
+```python
+# python manage.py shell
+from cadastro.models import ItemKit
+from django.db.models import F
+inconsistentes = ItemKit.objects.exclude(tipo__categoria=F("equipamento__categoria"))
+print(inconsistentes.count())
+for i in inconsistentes.select_related("kit", "equipamento", "tipo"):
+    print(i.kit.nome, "|", i.equipamento.nome, i.equipamento.categoria_id, "|", i.tipo.nome, i.tipo.categoria_id)
+```
+
+Resultado esperado: `0`. Se houver registros, são inconsistências anteriores ao ADR-065 (a regra impede novas, não corrige as antigas).
+
+### Pontos de atenção
+
+- **Limitação conhecida (ADR-064):** em Chamados abertos antes da migração, se o Equipamento teve `configuravel`
+  alterado antes do deploy, o snapshot herda o valor atual. Como não havia tela de edição (apenas admin), o risco é baixo.
+- **Inconsistência fora do escopo:** `lojas_list.html` exibe "Editar" para qualquer usuário com `cadastro.visualizar`
+  (o backend bloqueia com 403). Mesmo padrão deveria ser aplicado lá.
 
 ## Decisões confirmadas (2026-12-04)
 

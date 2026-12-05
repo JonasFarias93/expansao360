@@ -5,6 +5,29 @@ O versionamento segue o padrão **SemVer**.
 
 ---
 
+## [Não lançado]
+
+### Edição de Equipamentos no Cadastro
+
+#### ✨ Features
+* Tela de edição de Equipamento (`/cadastro/equipamentos/<pk>/editar/`) com código somente leitura
+* Ação **Editar** na listagem de Equipamentos, visível apenas com `cadastro.editar`
+* Aviso na tela quando a categoria está bloqueada por vínculos
+
+#### 🔒 Integridade
+* **ADR-064** — `InstalacaoItem` guarda snapshot do Equipamento (`equipamento_nome`, `equipamento_configuravel`,
+  `snapshot_aproximado`); gates, mensagens, templates e histórico leem o snapshot
+* **ADR-065** — categoria do Equipamento não pode ser alterada quando há vínculos com Kits ou Chamados
+  (validado em `clean()` e `save()`)
+
+#### 🗄️ Migrações
+* `chamados/0004_add_snapshot_equipamento_instalacaoitem` — novos campos + preenchimento retroativo
+  (valores atuais do cadastro, itens marcados `snapshot_aproximado=True`)
+* `historico/0002_refine_snapshot_equipamento_nome` — usa o nome gravado em `HistoricoExecucao.itens_snapshot`
+  quando disponível
+
+---
+
 ## [v0.6.1] — 2026-05-31
 
 ### Grupos, Capabilities e Sistema de Login
