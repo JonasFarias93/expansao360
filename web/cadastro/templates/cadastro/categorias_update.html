@@ -72,6 +72,7 @@
               <button
                 type="button"
                 id="btn-add-tipo"
+                data-formset-prefix="{{ formset.prefix }}"
                 class="btn btn-secondary"
               >
                 + Adicionar tipo
@@ -210,5 +211,5 @@
 {% endblock %}
 
 {% block extra_js %}
-  <script src="{% static 'cadastro/js/tipos_formset.js' %}"></script>
+  <script src="{% static 'cadastro/js/categorias_formset.js' %}"></script>
 {% endblock %}
