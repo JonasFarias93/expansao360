@@ -111,8 +111,9 @@
           <button
             id="btn-finalizar-chamado"
             data-url="{% url 'execucao:chamado_finalizar' chamado.id %}"
+            type="button"
             class="btn btn-danger"
-            {% if not pode_finalizar %}disabled{% endif %}
+            {% if not pode_finalizar %}disabled data-servidor-desabilitado{% endif %}
           >
             Finalizar chamado
           </button>

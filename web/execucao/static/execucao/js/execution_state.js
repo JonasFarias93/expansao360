@@ -55,6 +55,8 @@
   function applyFullLock(root, isReadOnly) {
     if (!isReadOnly) {
       root.querySelectorAll("input, textarea, select, button").forEach((el) => {
+        // o que o servidor desabilitou (ex.: Finalizar sem permissão) continua desabilitado
+        if (el.hasAttribute("data-servidor-desabilitado")) return;
         el.disabled = false;
         el.readOnly = false;
       });

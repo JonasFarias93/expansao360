@@ -28,6 +28,10 @@ O versionamento segue o padrão **SemVer**.
   O status passa a ser a fonte única; migração `chamados/0008` alinha os itens já marcados (ADR-077)
 * Barra de progresso da configuração contava sempre 0: `exclude(ip="")` em campo de IP virava `ip = NULL` no SQL
 * "Abrir para continuar" ficava desabilitado depois de salvar (o bloqueio sem sessão travava o próprio botão de retomar)
+* Finalizar chamado: com a sessão encerrada a tela mostrava uma caixa vazia ("Pendências para finalizar:")
+  e o técnico clicava de novo; agora explica que a sessão terminou e como retomar. Mensagens viram texto, não HTML
+* `pode_finalizar` era sempre falso e o script de bloqueio reabilitava o botão: o servidor passa a decidir
+  (permissão + sessão + chamado em aberto) e botões marcados `data-servidor-desabilitado` não são reabilitados
 
 ### Execução — coleta de MAC (ADR-076)
 

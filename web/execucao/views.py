@@ -320,7 +320,12 @@ class ChamadoExecucaoView(CapabilityRequiredMixin, TemplateView):
             and not gate_coleta_ok
             and gate_nf_ok
         )
-        pode_finalizar = False
+        # Ativo com permissão + sessão + chamado em aberto; pendências são checadas no clique
+        # (validar_finalizacao). Antes era sempre False e o JS reabilitava o botão.
+        pode_finalizar = bool(
+            can_finalizar
+            and chamado.status not in {Chamado.Status.FINALIZADO, Chamado.Status.CANCELADO}
+        )
 
         has_session = bool(sessao_ativa)
         can_edit = bool(sessao_ativa and chamado.status != Chamado.Status.FINALIZADO)

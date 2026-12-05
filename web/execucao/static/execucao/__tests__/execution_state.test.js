@@ -42,3 +42,19 @@ describe("execution_state DOM transitions", () => {
     expect(document.getElementById("field-x").disabled).toBe(false);
   });
 });
+describe("execution_state — decisão do servidor prevalece", () => {
+  test("Com sessão → botão marcado data-servidor-desabilitado continua desabilitado", () => {
+    jest.resetModules();
+    document.body.innerHTML = `
+      <div id="execution-root" data-has-session="1" data-can-edit="1" data-can-finalize="0">
+        <button id="btn-livre">Livre</button>
+        <button id="btn-servidor" disabled data-servidor-desabilitado>Finalizar</button>
+      </div>
+    `;
+    require("../js/execution_state.js");
+    document.dispatchEvent(new CustomEvent("execucao:apply-state"));
+
+    expect(document.getElementById("btn-livre").disabled).toBe(false);
+    expect(document.getElementById("btn-servidor").disabled).toBe(true);
+  });
+});
