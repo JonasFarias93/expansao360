@@ -117,7 +117,8 @@ o snapshot de itens e as evidências.
   Ativo, Nº de série, dados de rede calculados, regra e versão das regras;
   **MAC** — ADR-076)
 - `EvidenciaChamado` — documento PDF vinculado ao chamado
-- `StatusConfiguracao` — status de configuração do item
+- `StatusConfiguracao` — status de configuração do item (fonte da verdade; `configurado_em/por`
+  é a autoria da passagem para CONFIGURADO — ADR-077)
 - `ItemConfiguracaoLog` — log de alterações de configuração de item
 
 **Responsabilidades:**
@@ -168,6 +169,8 @@ e apresenta a fila de chamados disponíveis.
 - Expirar sessão após 1 hora de inatividade (sem perda de dados)
 - Registrar no log quem trabalhou, quando e como saiu (manual ou expiração)
 - Apresentar a fila operacional (chamados ABERTO+)
+- Marcar e desfazer a configuração do item no card (desfazer exige motivo); as regras ficam
+  em `chamados/` (ADR-077)
 - Apresentar Ativo, Nº de série e — para itens com IP manual — o **MAC**, mostrando o já
   registrado; a gravação e as regras do MAC ficam em `chamados/` (ADR-076)
 
@@ -183,9 +186,9 @@ e apresenta a fila de chamados disponíveis.
 - `execucao/` **registra** o resultado no log
 - `execucao/` nunca **define** a regra do gate
 
-> Dívida conhecida (O-01): Ativo e Nº de série são gravados por dois caminhos
-> (`execucao/views.py` e o modo operacional de `chamados/views.py`). A coleta de MAC
-> unifica a gravação num serviço de `chamados/`.
+> O-01 (resolvida na gravação): Ativo, Nº de série e MAC continuam chegando por dois caminhos
+> (`execucao/views.py` e o modo operacional de `chamados/views.py`), mas os dois gravam pelo
+> mesmo serviço de `chamados/` (`mac_ativo.preparar_dados_ativo`, ADR-076).
 
 **Consome:** `chamados/`, `iam/`
 
@@ -514,4 +517,4 @@ execucao/ registra no log (quem, quando, o quê)
 Fonte:
 - Estrutura real em `web/`
 - Testes automatizados
-- ADRs em `DECISIONS/` (especialmente ADR-058, ADR-059, ADR-064 a ADR-076)
+- ADRs em `DECISIONS/` (especialmente ADR-058, ADR-059, ADR-064 a ADR-077)
