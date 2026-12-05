@@ -262,8 +262,8 @@ Fonte:
 
 Validação de IP implementada como service isolado.
 
-* Contrato em `docs/redes/validacao-ip-mvp.md`
-* Código em `web/redes/services/validacao.py`
+* Contrato em `docs/redes/motor-validacao-rede.md`
+* Código em `web/redes/services/validacao_rede.py` (motor) e `web/redes/services/regras_rede.py` (regras locais, ADR-068)
 * Testes em `web/redes/tests/`
 
 O domínio redes é independente da UI.

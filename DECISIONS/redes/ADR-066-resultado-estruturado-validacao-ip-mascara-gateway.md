@@ -1,7 +1,7 @@
 # ADR-066 — Resultado estruturado da validação de rede (IP, Máscara, Gateway)
 
 - **Data:** 2026-12-04
-- **Status:** Proposto
+- **Status:** Aceito (2026-12-04)
 - **Relacionados:** ADR-046, ADR-047, ADR-048, ADR-049, ADR-050, ADR-053, ADR-056, ADR-057
 
 ## Decisão
@@ -27,7 +27,7 @@
    | `VALIDO` | o informado atende à regra |
    | `DIVERGENTE` | existe regra e o informado não a atende |
    | `REGRA_INEXISTENTE` | não há regra cadastrada para o campo naquele contexto (perfil / grupo / tipo) |
-   | `AVISO` | atende ou quase atende, mas há indício de erro (ex.: typo `.111` vs `.11`, ADR-050) — não bloqueia por si |
+   | `AVISO` | atende ou quase atende, mas há indício de erro (ex.: dígito repetido a mais, ADR-050) — não bloqueia por si |
 
 4. O resultado agrega os três campos e expõe um **status geral** derivado deles,
    sem esconder o detalhe por campo, pela precedência
@@ -35,17 +35,17 @@
 5. **Bloquear ou não** continua sendo decisão do consumidor (setup ou finalização do Chamado — ADR-056).
    O serviço de redes só diagnostica.
 6. Comparação normalizada, exibição fiel ao informado:
-   - Máscara aceita prefixo (`/25`) ou notação decimal (`255.255.255.128`) e compara pelo prefixo.
-   - Gateway e IP comparados como IPv4 completo; a UI pode exibir só o final (ex.: `.126`).
+   - Máscara aceita prefixo (`/26`) ou notação decimal (`255.255.255.192`) e compara pelo prefixo.
+   - Gateway e IP comparados como IPv4 completo; a UI pode exibir só o final (ex.: `.62`).
    - Formato inválido em um campo resulta em `DIVERGENTE` com motivo `INVALID_*_FORMAT`, sem impedir a análise dos outros campos.
 
-### Exemplo ilustrativo (valores não são regra)
+### Exemplo ilustrativo (valores fictícios, não são regra)
 
 | Campo | Informado | Esperado | Status |
 |---|---|---|---|
-| IP | 10.244.239.5 | 10.244.239.5 | VALIDO |
-| Máscara | /24 | /25 | DIVERGENTE |
-| Gateway | .222 | .126 | DIVERGENTE |
+| IP | 10.0.0.5 | 10.0.0.5 | VALIDO |
+| Máscara | /24 | /26 | DIVERGENTE |
+| Gateway | .200 | .62 | DIVERGENTE |
 
 Status geral: `DIVERGENTE`.
 
@@ -86,7 +86,9 @@ Máscara e gateway hoje não são validados nem registrados.
 - Primeira fatia (2026-12-04): resultado por campo, políticas `OFFSET_FIXO`/`FAIXA`/`SEQUENCIAL`, reservas,
   perfil da loja, rede base, typo. Sem modelos, sem importação, sem consumo pelo Chamado.
 
-## Pendências para aceitar este ADR
+## Pendências resolvidas (2026-12-04)
 
-- [CONFIRMAR] Destino do contrato do ADR-046 (funções atuais do TC).
-- [CONFIRMAR] Fonte da rede base da loja: `Loja.ip_banco_12` (prefixo /24) ou outro campo.
+- **Destino do contrato do ADR-046:** opção (a) — as funções antigas foram removidas (não tinham consumidores);
+  o motor deste ADR é o único contrato. As regras do TC viraram dado (ADR-067/068).
+- **Rede base da loja:** calculada a partir de bandeira + código, pelas regras locais (ADR-068).
+  A conferência com `Loja.ip_banco_12` é pendência de dado na planilha privada.

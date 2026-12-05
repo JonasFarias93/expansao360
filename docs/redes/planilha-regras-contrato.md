@@ -14,7 +14,7 @@ Para isso funcionar sem um `if` por equipamento, cada aba precisa seguir as regr
    Proposta: prefixo da aba + número, sem reutilizar (`GRP-001`, `ITM-014`, `RES-003`). [CONFIRMAR]
 2. **Valores padronizados.** Perfis, políticas, severidades e tipos de governança usam só os valores listados
    (viram listas suspensas na planilha).
-3. **Uma informação por coluna.** Nada de "`.11 ou .13 (ver obs)`" numa célula: faixas e listas têm colunas próprias.
+3. **Uma informação por coluna.** Nada de "`.X ou .Y (ver obs)`" numa célula: faixas e listas têm colunas próprias.
 4. **Linha sem `ID` ou com valor fora do padrão** é rejeitada na importação, com o motivo no relatório.
 5. **Coluna `Origem / Observação`** para registrar de onde veio a regra (documento, chamado, pessoa, data).
 
@@ -33,7 +33,7 @@ B = Lojas (perfil de cada loja e rede base).
 |---|---|---|
 | `ID` | estável | `END-001` |
 | `Grupo` | ID do grupo (seção D) | `GRP-001` |
-| `Item` | nome do item no grupo | `Banco12` |
+| `Item` | nome do item no grupo | `Item A` |
 | `Perfil` | `LEGACY_FLAT` ou `SEGMENTADO` | |
 | `Número lógico` | instância (1, 2, 3…) ou vazio quando único | |
 | `Política` | `OFFSET_FIXO`, `FAIXA` ou `SEQUENCIAL` (ADR-053) | |
@@ -47,7 +47,7 @@ B = Lojas (perfil de cada loja e rede base).
 | Coluna | Conteúdo |
 |---|---|
 | `ID` | estável |
-| `Grupo` | nome estável (ex.: `RETAGUARDA_LOJA`) |
+| `Grupo` | nome estável (ex.: `GRUPO_A`) |
 | `Itens internos` | um item por linha na seção C (não listar vários numa célula) |
 | `Equipamentos relacionados` | tipos de equipamento do cadastro ligados ao item |
 | `Hostname` | padrão do hostname (ex.: `{filial}-PDV{numero}`) [CONFIRMAR sintaxe] |
@@ -59,7 +59,7 @@ B = Lojas (perfil de cada loja e rede base).
 | `ID` | estável |
 | `Item` | ID da linha da seção C |
 | `IP` | regra/valor esperado (derivado da seção C) |
-| `Máscara` | prefixo (`/25`) ou vazio = padrão do perfil |
+| `Máscara` | prefixo (ex.: `/26`) ou vazio = padrão do perfil |
 | `Gateway` | final ou IP; vazio = padrão do perfil |
 | `CIDR` | rede esperada [CONFIRMAR se é campo validado ou derivado de IP + máscara] |
 | `Hostname` | padrão; vazio = padrão do grupo |

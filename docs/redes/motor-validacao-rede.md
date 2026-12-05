@@ -37,7 +37,7 @@ será construída junto com os modelos, a partir da primeira aba real da planilh
 |---|---|
 | `campo` | `IP`, `MASCARA`, `GATEWAY` |
 | `informado` | exatamente o que foi digitado |
-| `esperado` | `10.20.30.11`, `10.20.30.134–150`, `/25`, ou `None` sem regra |
+| `esperado` | ex. fictícios: `10.20.30.17`, `10.20.30.40–55`, `/26`, ou `None` sem regra |
 | `status` | `VALIDO`, `DIVERGENTE`, `REGRA_INEXISTENTE`, `AVISO` |
 | `regra` | `grupo/item · perfil · política · origem planilha/aba/ID` |
 | `motivo` | código padronizado (tabela abaixo) |
@@ -59,15 +59,15 @@ será construída junto com os modelos, a partir da primeira aba real da planilh
 | IP/Gateway fora do /24 da loja (ADR-048) | `DIVERGENTE` | `PREFIX_MISMATCH` |
 | Final reservado | `DIVERGENTE` | `IP_RESERVADO` |
 | `OFFSET_FIXO` diferente | `DIVERGENTE` | `IP_DIVERGENTE` |
-| `OFFSET_FIXO` com dígito repetido a mais (`.111` vs `.11`, ADR-050) | `AVISO` | `TYPO_WARNING` |
+| `OFFSET_FIXO` com dígito repetido a mais (ex. fictício `.177` vs `.17`, ADR-050) | `AVISO` | `TYPO_WARNING` |
 | `FAIXA` fora | `DIVERGENTE` | `IP_FORA_DA_FAIXA` |
 | `SEQUENCIAL` sem número lógico | `DIVERGENTE` | `NUMERO_LOGICO_AUSENTE` |
 | `SEQUENCIAL` além do fim da faixa | `REGRA_INEXISTENTE` | `FAIXA_ESGOTADA` |
-| Máscara diferente (aceita `/25`, `25`, `255.255.255.128`) | `DIVERGENTE` | `MASCARA_DIVERGENTE` |
+| Máscara diferente (aceita `/26`, `26`, `255.255.255.192`) | `DIVERGENTE` | `MASCARA_DIVERGENTE` |
 | Gateway diferente | `DIVERGENTE` | `GATEWAY_DIVERGENTE` |
 
 Um campo inválido não impede a avaliação dos outros.
-Dígito **omitido** (`.1` vs `.11`) é `DIVERGENTE`, não aviso: costuma ser outro endereço válido (ex.: gateway).
+Dígito **omitido** (ex. `.1` vs `.17`) é `DIVERGENTE`, não aviso: costuma ser outro endereço válido (ex.: gateway).
 
 ## Regras: arquivo local (ADR-068)
 
@@ -87,4 +87,3 @@ Dígito **omitido** (`.1` vs `.11`) é `DIVERGENTE`, não aviso: costuma ser out
 - Hostname como campo validado (padrões com pendências na planilha).
 - Máscara/gateway informados no item do Chamado e consumo no setup/finalização (ADR-056).
 - Hostname e CIDR como campos validados.
-- Destino das funções antigas `validar_ip_para_tipo`/`classificar_ip` (ADR-046) — intocadas.

@@ -39,7 +39,9 @@ que **não são ADRs**.
 ## Redes
 
 * `redes/README.md`
-* `redes/validacao-ip-mvp.md`
+* `redes/motor-validacao-rede.md`
+* `redes/planilha-regras-contrato.md`
+* `redes/diagnostico-2026-12.md`
 * `redes/validacao.md`
 * `redes/todo-arquitetural-redes.md`
 * `redes/grupos-de-rede-template.md`
@@ -60,8 +62,8 @@ Este quadro controla o estado real da documentação.
 
 | Documento                         | Owner    | Escopo                             | Source of Truth                            | Última revisão | Status     |
 | --------------------------------- | -------- | ---------------------------------- | ------------------------------------------ | -------------- | ---------- |
-| redes/validacao-ip-mvp.md         | Redes    | Contrato atual de validação IP     | `web/redes/services/validacao.py` + testes | 2026-02-11     | OK         |
-| redes/validacao.md                | Redes    | Ponte para contrato atual          | `validacao-ip-mvp.md`                      | 2026-02-11     | OK         |
+| redes/motor-validacao-rede.md     | Redes    | Contrato atual de validação de rede | `web/redes/services/validacao_rede.py` + testes | 2026-12-04 | OK |
+| redes/validacao.md                | Redes    | Ponte para contrato atual          | `motor-validacao-rede.md`                  | 2026-12-04     | OK         |
 | redes/todo-arquitetural-redes.md  | Redes    | Evolução futura                    | ADR-046–050                                | 2026-02-11     | INCOMPLETO |
 | ui/templates-contrato-execucao.md | Execução | Contrato de templates e estados    | `web/execucao/templates/*` + views         | 2026-02-11     | OK         |
 | testing/auditoria-teste.md        | Core     | Estado e padrão da suíte de testes | `pytest` + `web/*/tests`                   | 2026-02-11     | OK         |

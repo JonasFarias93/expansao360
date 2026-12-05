@@ -1,13 +1,14 @@
-# ADR-050 — Typo warning não bloqueante (ex.: `.111` vs `.11`)
+# ADR-050 — Typo warning não bloqueante (dígito repetido)
 
 **Data:** 2026-02-04  
-**Status:** Aceito
+**Status:** Aceito (generalizado no motor do ADR-066, 2026-12-04)
 
 ## Decisão
 Adicionar regra de **alerta de digitação** (não bloqueante):
 
-- Quando o usuário informa `.111` quando era esperado `.11`,
-  retornar `WARN / TYPO_WARNING` com sugestão.
+- Quando o final informado tem **um dígito repetido a mais** em relação ao final esperado
+  (exemplo fictício: `.177` quando o esperado é `.17`), retornar `AVISO / TYPO_WARNING` com sugestão.
+- Dígito **omitido** não é tratado como typo: costuma ser outro endereço válido e aparece como divergência.
 
 Essa regra **não invalida** o IP por si só — apenas alerta.
 
@@ -15,9 +16,7 @@ Essa regra **não invalida** o IP por si só — apenas alerta.
 Erros de digitação em IP são comuns e caros operacionalmente.
 Nem todo typo deve bloquear o fluxo, mas deve orientar o técnico.
 
-O objetivo é reduzir retrabalho sem criar fricção excessiva.
-
 ## Consequências
-- Melhor UX: o técnico é alertado antes de finalizar.
-- Mantém validação principal (prefixo/regra TC) como fonte de verdade.
-- `TYPO_WARNING` vira reason oficial, testável e traduzível na UI.
+- O técnico é alertado antes de finalizar.
+- A regra é de forma (dígitos), não de equipamento: vale para qualquer item com final fixo.
+- `TYPO_WARNING` é motivo oficial, testável e traduzível na UI.

@@ -121,10 +121,10 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 
 | ID | Título | Data | Status |
 |----|--------|------|--------|
-| ADR-046 | Serviço de validação e classificação de IP (MVP) | 2026-02-04 | Aceito |
-| ADR-047 | Reasons padronizados para validação/classificação de IP | 2026-02-04 | Aceito |
+| ADR-046 | Serviço de validação e classificação de IP (MVP) | 2026-02-04 | Substituído (ADR-066/067) |
+| ADR-047 | Reasons padronizados para validação/classificação de IP | 2026-02-04 | Aceito (princípio) |
 | ADR-048 | Regra global: prefixo /24 deve bater com base_ip | 2026-02-04 | Aceito |
-| ADR-049 | Regras MVP TC por perfil (LEGACY vs SEGMENTADO) | 2026-02-04 | Aceito |
+| ADR-049 | Regras MVP TC por perfil (LEGACY vs SEGMENTADO) | 2026-02-04 | Substituído (ADR-067/068) |
 | ADR-050 | Typo warning não bloqueante | 2026-02-04 | Aceito |
 | ADR-051 | Perfilrede tipos e Governanca.md | 2026-02-04 | Aceito |
 | ADR-052 | Regraredeequipamento por perfil e unicidade.md | 2026-02-04 | Aceito |
@@ -133,7 +133,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-055 | Integracao tipoequipamento com regrarreequipamento.md | 2026-02-04 | Proposto |
 | ADR-056 | Evolucao enforcement validacao-ip-bloqueante.md | 2026-02-04 | Proposto |
 | ADR-057 | Grupo de Rede como contrato estruturado do domínio Redes | 2026-02-04 | Aceito |
-| ADR-066 | Resultado estruturado da validação de rede (IP, Máscara, Gateway) | 2026-12-04 | Proposto |
+| ADR-066 | Resultado estruturado da validação de rede (IP, Máscara, Gateway) | 2026-12-04 | Aceito |
 | ADR-067 | Regras de rede como dados, com origem rastreável na planilha | 2026-12-04 | Proposto |
 | ADR-068 | Regras de rede reais fora do repositório (arquivo local, padrão .env) | 2026-12-04 | Aceito |
 ---
