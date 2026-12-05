@@ -28,9 +28,10 @@ Fluxo: Verificar → Documentar → Testar → Aplicar → Validar.
 **Bloco 1 — Segmentação da loja (ADR-074)** — checklist em `docs/cadastro/segmentacao-loja.md`.
 
 **Bloco 2 — Serviço central (`redes.services.configuracao_rede`)**
-- [ ] Números permitidos por chave/perfil (união das linhas; sem números com final reservado).
-- [ ] Geração: IP, máscara, gateway, hostname, id da regra, versão — para fixo e sequencial (inclui PDV 11+ na 2ª linha).
-- [ ] Nº fora da regra / perfil sem regra / regra pendente → erro claro, sem configuração.
+- [x] Números permitidos por chave/perfil (união das linhas; sem números com final reservado).
+- [x] Geração: IP, máscara, gateway, hostname, id da regra, versão — para fixo e sequencial (inclui PDV 11+ na 2ª linha).
+- [x] Nº fora da regra / perfil sem regra / regra pendente → erro claro, sem configuração.
+- Testes: `redes/tests/test_services_configuracao_rede.py` (9). Conferido com as regras reais: PDV 1–20, TC 1–12, CP 1–3, VOIP/FARM/LASER/OFER/CONTR 1–2, demais 1.
 
 **Bloco 3 — Segmentação no Chamado (`chamados`)**
 - [ ] `Chamado.segmentacao_rede`; loja classificada → copiada e travada; loja Padrão → escolha obrigatória com item configurável.

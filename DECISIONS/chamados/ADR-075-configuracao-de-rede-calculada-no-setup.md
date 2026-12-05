@@ -38,5 +38,6 @@
 - Configuração tecnicamente coerente por construção; o gate vira rede de segurança.
 - Enquanto o arquivo de regras não tiver regras **não segmentadas** (PEN-013/014), Chamado em loja Não segmentada
   (ou Padrão com escolha "Não segmentado") com item configurável **não abre** (motivo "sem regra").
-- Regra de faixa livre (`FAIXA`, só nas regras de exemplo) não define IP pelo número: nesse caso o IP é escolhido
-  num dropdown dos endereços da faixa. As regras reais atuais não usam `FAIXA`.
+- Regra de faixa livre (`FAIXA`, só nas regras de exemplo) não define IP pelo número: **não é suportada no setup por
+  enquanto** (motivo `IP_POR_FAIXA_NAO_SUPORTADO`). As regras reais atuais não usam `FAIXA`; se passarem a usar,
+  o IP será escolhido num dropdown dos endereços da faixa.

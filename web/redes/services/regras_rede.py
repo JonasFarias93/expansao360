@@ -57,6 +57,7 @@ class RedeBase:
 class ConjuntoRegras:
     regras_por_item: dict[str, RegraEndereco] = field(default_factory=dict)
     redes_base: dict[str, RedeBase] = field(default_factory=dict)
+    versao: str = ""  # campo `versao` do arquivo de regras (snapshot no item, ADR-075)
 
     @property
     def vazio(self) -> bool:
@@ -99,7 +100,7 @@ class ConjuntoRegras:
                 return linhas[0]
             numero_logico = 1
         for regra in linhas:
-            if numero_logico in _instancias(regra):
+            if numero_logico in instancias(regra):
                 return regra
         return None
 
@@ -219,7 +220,9 @@ def carregar_regras(arquivo: Path | str) -> ConjuntoRegras:
 
     if problemas:
         raise RegrasRedeInvalidas(f"Regras de rede inválidas em {arquivo}:", problemas)
-    return ConjuntoRegras(regras_por_item=regras, redes_base=redes_base)
+    return ConjuntoRegras(
+        regras_por_item=regras, redes_base=redes_base, versao=str(dados.get("versao") or "")
+    )
 
 
 def _carregar_redes_base(
@@ -403,7 +406,7 @@ def _carregar_itens(
     return regras
 
 
-def _instancias(regra: RegraEndereco) -> range:
+def instancias(regra: RegraEndereco) -> range:
     """Instâncias cobertas por uma linha: SEQUENCIAL cobre a faixa; fixo cobre só a sua."""
     if regra.politica != PoliticaIp.SEQUENCIAL:
         return range(regra.numero_logico_inicial, regra.numero_logico_inicial + 1)
@@ -421,7 +424,7 @@ def _verificar_sobreposicao(
     for rid, regra in regras.items():
         chave = (regra.perfil, regra.chave)
         for anterior in vistas.get(chave, []):
-            if set(_instancias(regra)) & set(_instancias(anterior)):
+            if set(instancias(regra)) & set(instancias(anterior)):
                 problemas.append(
                     f"{rid}: sobrepõe {anterior.origem.linha_id} "
                     f"(mesma chave '{regra.chave}' e instância no perfil {regra.perfil})"
