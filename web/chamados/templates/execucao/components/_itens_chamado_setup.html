@@ -19,7 +19,7 @@
         <div class="border rounded p-3">
           <div class="flex flex-col gap-1 md:flex-row md:items-center md:justify-between">
             <div class="font-medium">
-              {{ item.equipamento.nome }} — {{ item.tipo }}
+              {{ item.equipamento_nome }} — {{ item.tipo }}
             </div>
 
             <div class="text-sm text-gray-600">
@@ -35,7 +35,7 @@
                 </span>
               {% endif %}
 
-              {% if item.equipamento.configuravel %}
+              {% if item.equipamento_configuravel %}
                 <span class="ml-2 inline-flex items-center px-2 py-0.5 text-xs rounded bg-violet-100 text-violet-800 font-medium">
                   Configurável
                 </span>
@@ -47,7 +47,7 @@
             </div>
           </div>
 
-          {% if item.equipamento.configuravel %}
+          {% if item.equipamento_configuravel %}
             <div class="mt-3 border-t pt-3 space-y-3">
               <div class="flex items-center gap-2">
                 <input

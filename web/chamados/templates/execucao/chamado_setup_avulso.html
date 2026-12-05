@@ -60,9 +60,9 @@
       {% for item in itens %}
       <div class="flex items-center justify-between text-sm border-b pb-2">
         <div>
-          <span class="font-medium">{{ item.equipamento.nome }}</span>
+          <span class="font-medium">{{ item.equipamento_nome }}</span>
           <span class="text-slate-500 ml-1">{{ item.tipo }}</span>
-          {% if item.equipamento.configuravel %}
+          {% if item.equipamento_configuravel %}
             <span class="ml-2 text-xs px-1.5 py-0.5 rounded bg-violet-100 text-violet-700">Configurável</span>
           {% endif %}
         </div>
