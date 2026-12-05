@@ -4,13 +4,15 @@ ADR-064 — Snapshot completo do Equipamento no InstalacaoItem.
 
 Bloco A (views/templates): T-A2, T-A5, T-A6 (views), T-A8.
 """
+
 from __future__ import annotations
+
+import pytest
+from django.urls import reverse
 
 from cadastro.models import Equipamento, ItemKit, TipoEquipamento
 from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import WebAuthBaseTestCase, grant_cap
-from django.urls import reverse
-
 
 
 class TestSetupAvulsoGravaSnapshot(WebAuthBaseTestCase):
@@ -19,7 +21,9 @@ class TestSetupAvulsoGravaSnapshot(WebAuthBaseTestCase):
     def setUp(self) -> None:
         super().setUp()
         grant_cap(self.user, "execucao.chamado.criar")
-        self.tipo = TipoEquipamento.objects.create(categoria=self.categoria, nome="Padrão")
+        self.tipo = TipoEquipamento.objects.create(
+            categoria=self.categoria, nome="Padrão"
+        )
         self.equipamento = Equipamento.objects.create(
             nome="Monitor", categoria=self.categoria, tem_ativo=True, configuravel=True
         )
@@ -76,14 +80,20 @@ class SnapshotViewsBase(WebAuthBaseTestCase):
 class TestSetupUsaSnapshot(SnapshotViewsBase):
     """T-A5 / T-A6 — bloqueios do setup usam configuração e nome do snapshot."""
 
+    @pytest.mark.xfail(
+        strict=True, reason="ADR-071: mensagens passam a vir do gate de rede"
+    )
     def test_quando_item_configuravel_sem_ip_entao_setup_lista_bloqueio(self) -> None:
-        resp = self.client.get(reverse("execucao:chamado_setup", args=[self.chamado.id]))
+        resp = self.client.get(
+            reverse("execucao:chamado_setup", args=[self.chamado.id])
+        )
 
         self.assertEqual(resp.status_code, 200)
-        self.assertEqual(
-            resp.context["motivos_bloqueio"],
-            ["Item 'Micro': informe o IP (configuração marcada)."],
-        )
+        motivos = resp.context["motivos_bloqueio"]
+        self.assertTrue(motivos)
+        # ADR-071: mensagens do gate de rede identificam o item pelo snapshot (nome — tipo)
+        self.assertTrue(all(f"Micro — {self.item.tipo}" in m for m in motivos))
+        self.assertFalse(any("MicroComputador" in m for m in motivos))
 
     def test_quando_salvar_setup_entao_mantem_configuracao_do_snapshot(self) -> None:
         self.client.post(
@@ -98,6 +108,9 @@ class TestSetupUsaSnapshot(SnapshotViewsBase):
         self.assertTrue(self.item.deve_configurar)
         self.assertEqual(self.item.ip, "10.0.0.10")
 
+    @pytest.mark.xfail(
+        strict=True, reason="ADR-071: mensagens passam a vir do gate de rede"
+    )
     def test_quando_salvar_setup_sem_ip_entao_mensagem_usa_nome_original(self) -> None:
         resp = self.client.post(
             reverse("execucao:chamado_atualizar_itens", args=[self.chamado.id]),
@@ -106,14 +119,17 @@ class TestSetupUsaSnapshot(SnapshotViewsBase):
         )
 
         mensagens = [str(m) for m in resp.context["messages"]]
-        self.assertIn("Informe o IP do item 'Micro' (configuração marcada).", mensagens)
+        self.assertTrue(any(f"Micro — {self.item.tipo}" in m for m in mensagens))
+        self.assertFalse(any("MicroComputador" in m for m in mensagens))
 
 
 class TestTemplatesUsamSnapshot(SnapshotViewsBase):
     """T-A8 — telas de setup e execução exibem o nome do snapshot."""
 
     def test_quando_abrir_setup_entao_exibe_nome_original(self) -> None:
-        resp = self.client.get(reverse("execucao:chamado_setup", args=[self.chamado.id]))
+        resp = self.client.get(
+            reverse("execucao:chamado_setup", args=[self.chamado.id])
+        )
 
         self.assertContains(resp, "Micro — PDV")
         self.assertNotContains(resp, "MicroComputador")

@@ -22,27 +22,39 @@ Base: `dev` @ `3c1d4f6` · suíte: **374 passed, 1 skipped**.
 - ADR-071 (aceito) — critério, escopo, snapshot da chave, consequências.
 - Este plano.
 
-## ETAPA 03 — Testes (TDD) — pendente
+## ETAPA 03 — Testes (TDD) ✅
 
-**Bloco A — Snapshot da chave no item**
-- [ ] Item gerado pelo kit copia `TipoEquipamento.chave_item_rede` do `ItemKit.tipo`.
-- [ ] Item do setup avulso copia a chave do tipo escolhido.
-- [ ] Mudar a chave no tipo depois não altera itens existentes.
+Padrão: `xfail(strict=True)`, com o motivo de cada falha conferido via `--runxfail`.
+Regras: só as **fictícias** de `redes/regras/regras-rede.example.json`, via
+`override_settings(REDES_REGRAS_ARQUIVO=...)` (apoio em `chamados/tests/_rede.py`).
+Suíte (raiz do repo): **375 passed, 1 skipped, 35 xfailed**. A base era 374, e 3 guardas novos passam desde já.
 
-**Bloco B — Service do gate (`chamados`)**
-- [ ] Item sem configuração marcada não é validado.
-- [ ] Tudo `VALIDO` → libera.
-- [ ] `DIVERGENTE` / `AVISO` → bloqueia, com item, campo, informado, esperado e motivo.
-- [ ] `REGRA_INEXISTENTE / SEM_REGRA_PARA_CAMPO` → libera.
-- [ ] Loja sem perfil, tipo sem chave, regra pendente, sem arquivo de regras → bloqueia com motivo claro.
-- [ ] Item numerado sem número → bloqueia (`NUMERO_LOGICO_AUSENTE`).
+**Bloco A — Snapshot da chave no item** (`test_models_instalacao_item_snapshot_chave_rede.py`)
+- [x] Item gerado pelo kit copia `TipoEquipamento.chave_item_rede` do `ItemKit.tipo`.
+- [x] Tipo sem chave → item sem chave.
+- [x] Mudar a chave no tipo depois não altera itens existentes.
+- [x] Item do setup avulso copia a chave do tipo escolhido (no arquivo de views do Bloco C).
 
-**Bloco C — Views**
-- [ ] Setup com kit: salvar com rede inválida mantém EM_ABERTURA e mostra os motivos; válida → ABERTO.
-- [ ] Setup avulso: mesma regra (fecha a brecha atual).
-- [ ] Tela de setup lista os bloqueios por item/campo.
-- [ ] Campos novos (nº, máscara, gateway, hostname) salvos no item.
-- [ ] Ajuste dos 3 arquivos de teste existentes (regras de exemplo via settings).
+**Bloco B — Service do gate** (`test_services_validacao_rede_abertura.py`)
+- [x] Fora do escopo: item sem configuração marcada; equipamento não configurável; sem item configurável libera mesmo sem arquivo de regras.
+- [x] Libera: tudo `VALIDO`; campo que a regra deixa vazio (`SEM_REGRA_PARA_CAMPO`); item fixo na 2ª instância.
+- [x] Bloqueia por campo, com item, campo, informado, esperado, motivo e regra: `IP_DIVERGENTE`, `TYPO_WARNING`, vários campos (um bloqueio por campo), `CAMPO_NAO_INFORMADO`, `NUMERO_LOGICO_AUSENTE`.
+- [x] Bloqueia por item (um bloqueio, campo vazio): `TIPO_SEM_CHAVE_REDE`, `PERFIL_LOJA_NAO_DEFINIDO`, `SEM_REGRA`, `REGRA_PENDENTE` (mensagem cita a pendência), `REDE_BASE_NAO_DEFINIDA`.
+- [x] Arquivo de regras não configurado ou não encontrado → `REGRAS_REDE_INDISPONIVEIS`, sem exceção.
+- [x] Mensagem identifica o item pelo snapshot (`nome — tipo`) e traz informado e esperado.
+
+**Bloco C — Views** (`test_views_chamado_setup_gate_rede.py`)
+- [x] Setup com kit: rede válida → ABERTO *(guarda, já passa)*; divergente → EM_ABERTURA, volta ao setup, salva o informado e mostra o motivo; IP em formato inválido não quebra; sem arquivo de regras não abre; configuração desmarcada abre *(guarda)*.
+- [x] Campos novos (nº, máscara, gateway, hostname) salvos no item e exibidos no setup.
+- [x] Tela de setup expõe `bloqueios_rede` (item/campo/motivo) e `motivos_bloqueio`.
+- [x] Setup avulso: copia a chave; enviar sem rede ou com rede divergente mantém EM_ABERTURA (**fecha a brecha**); rede válida → ABERTO *(guarda)*; tela exibe campos e bloqueios.
+- [x] Testes existentes: só `test_views_chamado_snapshot_equipamento.py` mudou (T-A5/T-A6 fixavam o texto "informe o IP"; agora conferem o nome do snapshot na mensagem do gate). Os outros dois arquivos não precisaram de ajuste: um é do modo operacional e o outro usa equipamento não configurável.
+
+**Decisões de implementação (dentro do ADR-071, sem ADR novo)**
+- O setup **salva os dados informados mesmo quando o gate bloqueia**.
+- `mascara`, `gateway` e `hostname` são texto, e o formato é validado pelo motor. `ip` continua `GenericIPAddressField`: um IP em formato inválido não é gravado, e a tela mostra uma mensagem de erro (evita erro do PostgreSQL no tipo `inet`).
+- Setup avulso: os campos de rede de cada item vão no formulário "Enviar para fila".
+- [CONFIRMAR] O gate **não** acusa dois itens do mesmo Chamado com o mesmo número/IP. Fica como melhoria futura.
 
 ## ETAPA 04 — Aplicação — pendente
 
