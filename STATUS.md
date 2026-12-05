@@ -13,6 +13,35 @@ Fonte de verdade:
 
 # 📦 Release Atual
 
+## v0.7.0
+
+Data: 05/12/2026
+
+### Resumo
+
+Rede validada na abertura do Chamado, com dados de rede calculados pelo `redes/` a partir do Nº do item,
+segmentação da loja e tela unificada de projetos com subprojetos. Detalhes em `CHANGELOG.md`.
+
+### Features
+
+* Gate de rede na abertura: o Chamado só entra na fila com a rede dos itens correta (ADR-071)
+* Chave do item de rede escolhida em dropdown a partir do arquivo de regras (ADR-072)
+* Projeto com Data e Quantidade de máquinas; subprojetos editados na mesma tela (ADR-073)
+* Loja com Segmentação (Padrão, Segmentada, Não segmentada) (ADR-074)
+* Nº do item em dropdown; IP, máscara, gateway e hostname calculados no servidor; snapshot da regra usada (ADR-075)
+
+### Segurança
+
+* Regras reais de rede ficam fora do Git (`web/redes/regras/regras-rede.local.json`, gitignored); testes usam regras de exemplo
+
+### Documentação
+
+* `REQUIREMENTS.md` e `ARCHITECTURE.md` sincronizados com o Project; ADR-071 a ADR-076 (ADR-076, coleta de MAC, entra na próxima versão)
+
+---
+
+# 📦 Release Anterior
+
 ## v0.6.1
 
 Data: 31/05/2026
