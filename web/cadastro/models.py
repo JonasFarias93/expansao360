@@ -78,9 +78,16 @@ class Equipamento(models.Model):
         verbose_name = "Equipamento"
         verbose_name_plural = "Equipamentos"
 
+    MSG_CATEGORIA_PROTEGIDA = (
+        "A categoria não pode ser alterada: o equipamento já está vinculado "
+        "a kits ou chamados."
+    )
+
     def clean(self):
         super().clean()
         self.nome = (self.nome or "").strip()
+
+        erros: dict[str, str] = {}
 
         # imutabilidade do codigo após criação
         if self.pk:
@@ -90,9 +97,50 @@ class Equipamento(models.Model):
                 .first()
             )
             if old is not None and (self.codigo or "") != old:
-                raise ValidationError({"codigo": "Código é imutável após criação."})
+                erros["codigo"] = "Código é imutável após criação."
+
+        # ADR-065: categoria protegida quando há vínculos
+        if self._categoria_alterada_com_vinculos():
+            erros["categoria"] = self.MSG_CATEGORIA_PROTEGIDA
+
+        if erros:
+            raise ValidationError(erros)
+
+    def _categoria_alterada(self) -> bool:
+        if not self.pk:
+            return False
+        categoria_atual = (
+            Equipamento.objects.filter(pk=self.pk)
+            .values_list("categoria_id", flat=True)
+            .first()
+        )
+        return categoria_atual is not None and categoria_atual != self.categoria_id
+
+    def possui_vinculos(self) -> bool:
+        """
+        True se algum registro referencia este Equipamento (ex.: ItemKit, InstalacaoItem).
+
+        Verificação genérica pelas relações reversas: `cadastro/` não importa os apps
+        que o consomem (Registry não conhece Operation) — ADR-065.
+        """
+        if not self.pk:
+            return False
+        for relacao in self._meta.related_objects:
+            if not (relacao.one_to_many or relacao.one_to_one):
+                continue
+            filtro = {relacao.field.name: self.pk}
+            if relacao.related_model._default_manager.filter(**filtro).exists():
+                return True
+        return False
+
+    def _categoria_alterada_com_vinculos(self) -> bool:
+        return self._categoria_alterada() and self.possui_vinculos()
 
     def save(self, *args, **kwargs):  # type: ignore[override]
+        # ADR-065: a regra vale também fora de formulários (scripts, comandos, serviços)
+        if self._categoria_alterada_com_vinculos():
+            raise ValidationError({"categoria": self.MSG_CATEGORIA_PROTEGIDA})
+
         self.nome = (self.nome or "").strip()
 
         if not (self.codigo or "").strip():

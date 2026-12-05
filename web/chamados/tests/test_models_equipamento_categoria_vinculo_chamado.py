@@ -8,16 +8,10 @@ não conhece `chamados/`, nem nos testes.
 """
 from __future__ import annotations
 
-import pytest
 from cadastro.models import Categoria, Equipamento
 from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import ChamadoBaseTestCase
 from django.core.exceptions import ValidationError
-
-PENDENTE = pytest.mark.xfail(
-    strict=True,
-    reason="ADR-065 pendente — Etapa 04 (A-C1) da edição de Equipamentos",
-)
 
 
 class TestCategoriaComInstalacaoItem(ChamadoBaseTestCase):
@@ -36,7 +30,6 @@ class TestCategoriaComInstalacaoItem(ChamadoBaseTestCase):
             tem_ativo=True,
         )
 
-    @PENDENTE
     def test_quando_vinculado_a_chamado_entao_clean_bloqueia_troca_de_categoria(
         self,
     ) -> None:
@@ -47,7 +40,6 @@ class TestCategoriaComInstalacaoItem(ChamadoBaseTestCase):
 
         self.assertIn("categoria", ctx.exception.message_dict)
 
-    @PENDENTE
     def test_quando_vinculado_a_chamado_entao_save_direto_bloqueia_troca_de_categoria(
         self,
     ) -> None:

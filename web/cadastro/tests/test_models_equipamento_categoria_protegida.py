@@ -8,15 +8,9 @@ O vínculo com InstalacaoItem (T-B3) fica em `chamados/tests/` para que testes d
 """
 from __future__ import annotations
 
-import pytest
 from cadastro.models import Categoria, Equipamento, ItemKit, Kit, TipoEquipamento
 from django.core.exceptions import ValidationError
 from django.test import TestCase
-
-PENDENTE = pytest.mark.xfail(
-    strict=True,
-    reason="ADR-065 pendente — Etapa 04 (A-C1) da edição de Equipamentos",
-)
 
 
 class EquipamentoCategoriaBase(TestCase):
@@ -54,7 +48,6 @@ class TestCategoriaComItemKit(EquipamentoCategoriaBase):
         super().setUp()
         self._vincular_ao_kit()
 
-    @PENDENTE
     def test_quando_vinculado_a_kit_entao_clean_bloqueia_troca_de_categoria(
         self,
     ) -> None:
@@ -65,7 +58,6 @@ class TestCategoriaComItemKit(EquipamentoCategoriaBase):
 
         self.assertIn("categoria", ctx.exception.message_dict)
 
-    @PENDENTE
     def test_quando_vinculado_a_kit_entao_save_direto_bloqueia_troca_de_categoria(
         self,
     ) -> None:
