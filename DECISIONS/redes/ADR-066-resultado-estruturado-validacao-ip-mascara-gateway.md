@@ -30,7 +30,7 @@
    | `AVISO` | atende ou quase atende, mas há indício de erro (ex.: typo `.111` vs `.11`, ADR-050) — não bloqueia por si |
 
 4. O resultado agrega os três campos e expõe um **status geral** derivado deles,
-   sem esconder o detalhe por campo. [CONFIRMAR] precedência proposta:
+   sem esconder o detalhe por campo, pela precedência
    `DIVERGENTE` > `REGRA_INEXISTENTE` > `AVISO` > `VALIDO`.
 5. **Bloquear ou não** continua sendo decisão do consumidor (setup ou finalização do Chamado — ADR-056).
    O serviço de redes só diagnostica.
@@ -69,12 +69,18 @@ Máscara e gateway hoje não são validados nem registrados.
 - Exige que o item do Chamado registre **máscara e gateway informados** — hoje `InstalacaoItem` só tem `ip`.
 - Convive com o contrato do ADR-046 até decisão sobre ele.
 
+## Decisões tomadas (2026-12-04)
+
+- **Precedência do status geral:** aceita (item 4).
+- **Máscara/gateway esperados:** seguem o ADR-057 — padrão definido no perfil de rede, com sobrescrita
+  documentada no item do grupo.
+- **Perfil de rede fica na Loja.** Uma loja `SEGMENTADO` segue todas as regras da segmentação;
+  uma loja não segmentada segue as regras de não segmentação. Não há mistura de perfis numa loja.
+- **Nomenclatura:** tipos novos em PT-BR (ADR-006): `ResultadoValidacaoRede`, `ResultadoCampo`, `StatusCampo`.
+- **Regras:** serão desenhadas pelo Jonas em planilha e implementadas aos poucos, como **dados**
+  com origem rastreável — ver ADR-067.
+
 ## Pendências para aceitar este ADR
 
-- [CONFIRMAR] Precedência do status geral (item 4).
-- [CONFIRMAR] Onde ficam máscara/gateway esperados: no perfil (padrão) com sobrescrita por item de grupo, como no template do ADR-057?
-- [CONFIRMAR] Fonte do IP base da loja (`Loja.ip_banco_12` ou campo próprio) e onde fica o perfil de rede (Loja/Projeto).
-- [CONFIRMAR] Destino do contrato do ADR-046: as funções atuais passam a usar o resultado novo, ou permanecem como estão?
-- [CONFIRMAR] Nomenclatura em PT-BR para os tipos novos (ADR-006), ex.: `ResultadoValidacaoRede`, `ResultadoCampo`, `StatusCampo`,
-  embora o módulo atual use nomes em inglês (`ValidationResult`, `Severity`).
-- [CONFIRMAR] Regra real de pelo menos um grupo (ex.: `RETAGUARDA_LOJA`) para servir de primeiro caso de teste.
+- [CONFIRMAR] Destino do contrato do ADR-046 (funções atuais do TC).
+- [CONFIRMAR] Fonte da rede base da loja: `Loja.ip_banco_12` (prefixo /24) ou outro campo.
