@@ -135,6 +135,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-057 | Grupo de Rede como contrato estruturado do domínio Redes | 2026-02-04 | Aceito |
 | ADR-066 | Resultado estruturado da validação de rede (IP, Máscara, Gateway) | 2026-12-04 | Proposto |
 | ADR-067 | Regras de rede como dados, com origem rastreável na planilha | 2026-12-04 | Proposto |
+| ADR-068 | Regras de rede reais fora do repositório (arquivo local, padrão .env) | 2026-12-04 | Aceito |
 ---
 
 # 📌 Observações

@@ -69,11 +69,22 @@ será construída junto com os modelos, a partir da primeira aba real da planilh
 Um campo inválido não impede a avaliação dos outros.
 Dígito **omitido** (`.1` vs `.11`) é `DIVERGENTE`, não aviso: costuma ser outro endereço válido (ex.: gateway).
 
+## Regras: arquivo local (ADR-068)
+
+- `redes.services.regras_rede.carregar_regras_configuradas()` lê o arquivo apontado por `REDES_REGRAS_ARQUIVO`
+  (`.env`); sem a variável devolve um conjunto vazio.
+- `ConjuntoRegras.regra(item_id)` → `RegraEndereco` (máscara/gateway herdados do grupo, sobrescrevíveis no item;
+  origem `planilha (versão)/Endereçamento/ID`).
+- `ConjuntoRegras.rede_base(bandeira, codigo)` → rede /24 da loja, para `ContextoLoja.rede_base`.
+- Item com governança `Pendência` → todos os campos `REGRA_INEXISTENTE`, motivo `REGRA_PENDENTE`, sugestão citando a pendência.
+- Formato e configuração: `web/redes/regras/README.md`. Exemplo fictício: `web/redes/regras/regras-rede.example.json`.
+
 ## Fora desta fatia
 
 - Busca da regra e modelos de dados (grupos, itens, reservas, exceções, origem) — a partir da planilha.
 - Importação da planilha.
-- Perfil de rede e rede base na `Loja`.
+- Perfil de rede, bandeira e código na `Loja` (a rede base já é calculável pelo `ConjuntoRegras`).
+- Hostname como campo validado (padrões com pendências na planilha).
 - Máscara/gateway informados no item do Chamado e consumo no setup/finalização (ADR-056).
 - Hostname e CIDR como campos validados.
 - Destino das funções antigas `validar_ip_para_tipo`/`classificar_ip` (ADR-046) — intocadas.

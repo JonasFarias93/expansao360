@@ -15,6 +15,8 @@ O versionamento segue o padrão **SemVer**.
   (ADR-066, ADR-067 — propostos)
 * Políticas `OFFSET_FIXO`, `FAIXA` e `SEQUENCIAL`, reservas, perfil da loja e regra global de prefixo
 * Ainda não consumido por nenhum fluxo; regras chegam como dados
+* Regras reais carregadas de arquivo local fora do Git (`REDES_REGRAS_ARQUIVO`, padrão `.env` — ADR-068);
+  exemplo fictício versionado; rede base da loja calculada por bandeira + código; regras com pendência
 
 
 ### Edição de Equipamentos no Cadastro
