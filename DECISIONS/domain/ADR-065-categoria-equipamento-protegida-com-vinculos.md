@@ -1,7 +1,7 @@
 # ADR-065 — Categoria do Equipamento protegida quando há vínculos
 
 - **Data:** 2026-12-04
-- **Status:** Proposto
+- **Status:** Aceito (2026-12-04)
 - **Relacionados:** ADR-036 (TipoEquipamento governado por Categoria), ADR-064 (snapshot do Equipamento), RF-01
 
 ## Decisão

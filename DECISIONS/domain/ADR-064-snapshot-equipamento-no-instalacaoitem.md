@@ -1,7 +1,7 @@
 # ADR-064 — Snapshot completo do Equipamento no InstalacaoItem
 
 - **Data:** 2026-12-04
-- **Status:** Proposto
+- **Status:** Aceito (2026-12-04)
 - **Relacionados:** ADR-025 (snapshot operacional na abertura), ADR-065 (categoria protegida), RF-01, RF-02
 
 ## Decisão
