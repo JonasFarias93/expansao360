@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 
-from django.test import override_settings
+from django.test import TestCase, override_settings
 from django.urls import reverse
 
 from cadastro.models import Equipamento, ItemKit, Loja, TipoEquipamento
@@ -367,3 +367,39 @@ class TestSetupAvulsoGate(WebAuthBaseTestCase):
         resp = self.client.get(self.url)
 
         self.assertContains(resp, 'name="segmentacao_rede"')
+
+
+class TestSetupRegistraEventoDeStatus(TestCase):
+    """ADR-078: a promoção EM_ABERTURA → ABERTO passa por transicionar e gera evento."""
+
+    def test_quando_setup_libera_entao_grava_evento_com_usuario(self) -> None:
+        from cadastro.models import Kit, Loja, Projeto, Subprojeto
+        from django.contrib.auth import get_user_model
+        from django.urls import reverse
+
+        from chamados.models import Chamado, ChamadoEventoStatus
+        from chamados.tests._base import grant_cap
+
+        user = get_user_model().objects.create_user(username="setup", password="x")
+        grant_cap(user, "execucao.chamado.editar_itens")
+        self.client.force_login(user)
+        projeto = Projeto.objects.create(codigo="PX", nome="PX")
+        chamado = Chamado.objects.create(
+            loja=Loja.objects.create(codigo="9", nome="L9"),
+            projeto=projeto,
+            subprojeto=Subprojeto.objects.create(projeto=projeto, codigo="SX", nome="SX"),
+            kit=Kit.objects.create(nome="kit evento"),
+        )
+        from cadastro.models import Categoria
+        cat = Categoria.objects.create(nome="CatEv")
+        ItemKit.objects.create(
+            kit=chamado.kit,
+            tipo=TipoEquipamento.objects.create(categoria=cat, nome="TEv"),
+            equipamento=Equipamento.objects.create(codigo="EV", nome="Cabo", categoria=cat, tem_ativo=False),
+            quantidade=1,
+        )
+
+        self.client.post(reverse("execucao:chamado_atualizar_itens", args=[chamado.id]), {})
+
+        ev = ChamadoEventoStatus.objects.get(chamado=chamado)
+        self.assertEqual((ev.de_status, ev.para_status, ev.usuario), ("EM_ABERTURA", "ABERTO", user))

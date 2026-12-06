@@ -47,6 +47,12 @@ from iam.mixins import CapabilityRequiredMixin
 
 from chamados.services.cancelamento import cancelar_chamado
 from chamados.services.finalizacao import finalizar_chamado
+from chamados.services.transicoes import (
+    ChamadoEncerrado,
+    TransicaoBloqueada,
+    TransicaoInvalida,
+    transicionar,
+)
 from chamados.services.configuracao_rede_setup import (
     CAMPOS_REDE_ITEM,
     aplicar_rede_no_item,
@@ -243,16 +249,20 @@ def _contexto_gate(gate: ResultadoGateRede) -> dict:
 
 
 def _promover_ou_bloquear(request: HttpRequest, chamado: Chamado, erros: list[str], rota_setup: str):
-    """Leva o Chamado para a fila só se não houver erro de formato e o gate liberar."""
-    gate = validar_rede_abertura(chamado)
-    if erros or not gate.liberado:
-        for msg in erros + gate.mensagens():
+    """Leva o Chamado para a fila só se não houver erro de formato e o gate liberar (ADR-078)."""
+    pendencias: list[str] = list(erros)
+    if not erros:
+        try:
+            transicionar(chamado, Chamado.Status.ABERTO, request.user)
+        except TransicaoBloqueada as exc:
+            pendencias = [p.message for p in exc.pendencias]
+
+    if pendencias:
+        for msg in pendencias:
             messages.error(request, msg)
         messages.warning(request, "Dados salvos. O Chamado continua em abertura até a rede estar correta.")
         return redirect(rota_setup, chamado_id=chamado.id)
 
-    chamado.status = Chamado.Status.ABERTO
-    chamado.save(update_fields=["status"])
     messages.success(request, f"Chamado {chamado.protocolo} validado e enviado para a fila.")
     return redirect("execucao:fila")
 
