@@ -24,6 +24,7 @@ from django.utils import timezone
 from execucao.models import ExecutionSession, ExecutionSessionLog
 
 from historico.models import HistoricoExecucao
+from historico.services.ativos import chave_ativo, localizacoes_atuais
 from historico.services.eventos import (
     EventoHistorico,
     TipoEvento,
@@ -31,7 +32,6 @@ from historico.services.eventos import (
     ordenar_eventos,
 )
 
-MATRIZ = "MATRIZ"
 PROJETO_AVULSO = "Avulso"
 ULTIMAS_MOVIMENTACOES = 10
 
@@ -308,20 +308,6 @@ def _movimento(item: InstalacaoItem, chamado: Chamado) -> MovimentoAtivo:
     )
 
 
-def _destino_efetivo(item: InstalacaoItem, chamado: Chamado) -> str | None:
-    """
-    Para onde o item moveu o ativo (CONTRATO §3). None = não move.
-    Só Chamado FINALIZADO move ativo.
-    """
-    if chamado.status != Chamado.Status.FINALIZADO:
-        return None
-    if chamado.tipo == Chamado.Tipo.ENVIO:
-        return chamado.loja.codigo
-    if item.status_retorno == InstalacaoItem.StatusRetorno.RETORNADO:
-        return MATRIZ
-    return None
-
-
 def _equipamentos(loja: Loja, chamados: list[Chamado]) -> EquipamentosLoja:
     enviados: list[MovimentoAtivo] = []
     retornados: list[MovimentoAtivo] = []
@@ -357,39 +343,19 @@ def _equipamentos(loja: Loja, chamados: list[Chamado]) -> EquipamentosLoja:
 
 
 def _ativos_na_loja(loja: Loja, enviados: list[MovimentoAtivo]) -> list[MovimentoAtivo]:
-    """
-    Ativos cuja última movimentação efetiva, em qualquer loja, é o ENVIO para esta loja.
-    """
-    codigos = {m.ativo for m in enviados}
-    if not codigos:
-        return []
-
-    itens = InstalacaoItem.objects.filter(
-        ativo__in=codigos,
-        tem_ativo=True,
-        chamado__status=Chamado.Status.FINALIZADO,
-    ).select_related("chamado", "chamado__loja")
-
-    ultimo: dict[str, tuple[tuple, str, int]] = {}
-    for item in itens:
-        destino = _destino_efetivo(item, item.chamado)
-        if destino is None:
-            continue
-        chave = (item.chamado.finalizado_em or item.chamado.criado_em, item.chamado_id)
-        codigo = item.ativo.strip()
-        atual = ultimo.get(codigo)
-        if atual is None or chave > atual[0]:
-            ultimo[codigo] = (chave, destino, item.chamado_id)
+    """Ativos cuja última movimentação efetiva, em qualquer loja, é o ENVIO para esta loja."""
+    atuais = localizacoes_atuais(m.ativo for m in enviados)
 
     resultado = []
     vistos: set[str] = set()
     for mov in sorted(enviados, key=lambda m: (m.data, m.chamado_id), reverse=True):
-        if mov.ativo in vistos:
+        chave = chave_ativo(mov.ativo)
+        if chave in vistos:
             continue
-        registro = ultimo.get(mov.ativo)
-        if registro and registro[1] == loja.codigo and registro[2] == mov.chamado_id:
+        loc = atuais.get(chave)
+        if loc and loc.destino == loja.codigo and loc.chamado_id == mov.chamado_id:
             resultado.append(mov)
-            vistos.add(mov.ativo)
+            vistos.add(chave)
     return resultado
 
 
