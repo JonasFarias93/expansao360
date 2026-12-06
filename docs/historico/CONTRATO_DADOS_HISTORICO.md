@@ -72,6 +72,11 @@ Ordenação: `ocorrido_em` DESC; empate resolvido pelo `id`.
 
 ## 3. Localização efetiva do ativo
 
+Implementação única: `historico/services/ativos.py` (usada pelo perfil da loja e pelo rastreio do ativo).
+
+Identidade do ativo: código sem espaços nas pontas e em maiúsculas (`Upper(Trim(ativo))`) — a mesma
+chave que o domínio usa no ADR-076. `" atv-1"` e `"ATV-1"` são o mesmo ativo.
+
 Regra (RF-11): só Chamado **FINALIZADO** move o ativo.
 
 Movimentação efetiva de um ativo = item com `ativo` preenchido em Chamado FINALIZADO:
@@ -99,3 +104,19 @@ Em trânsito = item com `ativo` em Chamado não FINALIZADO e não CANCELADO.
 
 "Atendimento" = Chamado **FINALIZADO** da loja.
 Período de atendimento = primeiro e último `finalizado_em`.
+
+## 6. Rastreio do ativo (V2)
+
+`historico/services/rastreio_ativo.py` — `montar_rastreio_ativo(codigo)` e `buscar_ativos(termo)`.
+
+| Informação | Regra |
+|---|---|
+| Localização efetiva | Última movimentação efetiva (§3); sem nenhuma → Matriz, "sem movimentação efetiva" |
+| Em trânsito | Participações em Chamado não FINALIZADO e não CANCELADO |
+| Ciclo | ENVIO efetivo para uma loja, fechado pelo RETORNO com item RETORNADO |
+| Inconsistências (só apontadas) | novo ENVIO sem RETORNO do ciclo anterior; RETORNO sem ENVIO; ativo em mais de um Chamado em andamento; mais de um nº de série |
+| Documentos | Evidências do Chamado de cada participação |
+| Busca | Código (contém, normalizado) ou nº de série (contém); um resultado por ativo |
+
+A página do ativo não usa mais `HistoricoAtivoTimeline` (projeção); consulta os itens de Chamado ao vivo,
+como o perfil da loja. A tabela continua sendo gerada e corrigida pelos comandos já existentes.
