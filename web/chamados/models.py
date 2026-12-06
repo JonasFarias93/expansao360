@@ -106,6 +106,14 @@ class Chamado(models.Model):
         on_delete=models.SET_NULL,
         related_name="chamados_cancelados",
     )
+    # ADR-078: quem finalizou (RF-08)
+    finalizado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="chamados_finalizados",
+    )
     protocolo = models.CharField(max_length=32, unique=True, editable=False)
 
     # =========================
@@ -275,7 +283,7 @@ class Chamado(models.Model):
     # ----------
     # finalizar
     # ----------
-    def finalizar(self) -> None:
+    def finalizar(self, usuario=None) -> None:
         """
         Finaliza o chamado aplicando regras de validação.
 
@@ -383,14 +391,62 @@ class Chamado(models.Model):
         if erros:
             raise ValidationError(erros)
 
-        self.status = self.Status.FINALIZADO
+        self.registrar_finalizacao(usuario, origem="Chamado.finalizar")
+
+    # -----------------------
+    # transição de status (ADR-078)
+    # -----------------------
+    def definir_status(self, novo, *, usuario=None, origem: str = "") -> None:
+        """
+        Muda o status em memória e guarda o autor da transição.
+        O próximo save() que gravar o status registra o ChamadoStatusLog.
+        """
+        self.status = novo
+        self._transicao_usuario = usuario
+        self._transicao_origem = origem
+
+    def registrar_finalizacao(self, usuario=None, *, origem: str = "") -> None:
+        """Ponto único de gravação da finalização: status, data e responsável."""
+        self.definir_status(self.Status.FINALIZADO, usuario=usuario, origem=origem)
         self.finalizado_em = timezone.now()
-        self.save(update_fields=["status", "finalizado_em"])
+        self.finalizado_por = usuario
+        self.save(update_fields=["status", "finalizado_em", "finalizado_por"])
+
+    @classmethod
+    def from_db(cls, db, field_names, values):
+        instance = super().from_db(db, field_names, values)
+        if "status" in field_names:
+            instance._status_persistido = instance.status
+        return instance
 
     # -----------------------
     # salvar / gerar protocolo
     # -----------------------
     def save(self, *args, **kwargs):  # type: ignore[override]
+        """Salva e, se o status gravado mudou, registra a transição (ADR-078)."""
+        update_fields = kwargs.get("update_fields")
+        grava_status = update_fields is None or "status" in update_fields
+        criando = self._state.adding
+        anterior = getattr(self, "_status_persistido", None)
+
+        with transaction.atomic():
+            resultado = self._salvar_com_protocolo(*args, **kwargs)
+            if grava_status and (criando or anterior is not None) and anterior != self.status:
+                ChamadoStatusLog.objects.create(
+                    chamado=self,
+                    de_status="" if criando else anterior,
+                    para_status=self.status,
+                    usuario=getattr(self, "_transicao_usuario", None),
+                    origem=getattr(self, "_transicao_origem", "") or "",
+                )
+
+        if grava_status:
+            self._status_persistido = self.status
+        self._transicao_usuario = None
+        self._transicao_origem = ""
+        return resultado
+
+    def _salvar_com_protocolo(self, *args, **kwargs):
         if self.protocolo:
             return super().save(*args, **kwargs)
         # tentativa pequena de retry por segurança (embora select_for_update já resolva)
@@ -585,9 +641,61 @@ class EvidenciaChamado(models.Model):
     arquivo = models.FileField(upload_to="execucao/evidencias/")
     descricao = models.CharField(max_length=255, blank=True, default="")
     criado_em = models.DateTimeField(auto_now_add=True)
+    # ADR-078: quem anexou (RF-09 §4)
+    criado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="evidencias_anexadas",
+    )
 
     class Meta:
         ordering = ["-criado_em", "-id"]
 
     def __str__(self) -> str:
         return f"{self.get_tipo_display()} - {self.chamado.protocolo}"
+
+
+# ================
+# trilha de status (ADR-078)
+# ================
+class ChamadoStatusLog(models.Model):
+    """
+    Uma linha por transição de status do Chamado. Somente inserção.
+    Gravado por Chamado.save() quando o status persistido muda.
+    """
+
+    chamado = models.ForeignKey(Chamado, on_delete=models.CASCADE, related_name="status_logs")
+    de_status = models.CharField(max_length=20, blank=True, default="")
+    para_status = models.CharField(max_length=20, choices=Chamado.Status.choices)
+    ocorrido_em = models.DateTimeField(default=timezone.now, db_index=True)
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="chamado_status_logs",
+    )
+    origem = models.CharField(max_length=80, blank=True, default="")
+
+    class Meta:
+        ordering = ["ocorrido_em", "id"]
+        indexes = [models.Index(fields=["chamado", "ocorrido_em"])]
+        verbose_name = "Transição de status do Chamado"
+        verbose_name_plural = "Transições de status do Chamado"
+
+    def __str__(self) -> str:
+        return f"{self.chamado_id}: {self.de_status or '—'} → {self.para_status}"
+
+    @property
+    def de_status_label(self) -> str:
+        return Chamado.Status(self.de_status).label if self.de_status else ""
+
+    def save(self, *args, **kwargs):  # type: ignore[override]
+        if self.pk is not None:
+            raise ValidationError("Transição de status é imutável.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):  # type: ignore[override]
+        raise ValidationError("Transição de status não pode ser removida.")

@@ -435,7 +435,7 @@ class ChamadoSalvarExecucaoView(CapabilityRequiredMixin, View):
 
         novo_status = recalcular_status(chamado)
         if novo_status != chamado.status:
-            chamado.status = novo_status
+            chamado.definir_status(novo_status, usuario=request.user, origem="salvar_execucao")
             chamado.save(update_fields=["status"])
 
         end_session_save(chamado=chamado, actor=request.user)

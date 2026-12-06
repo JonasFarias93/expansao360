@@ -106,6 +106,9 @@ class ChamadoCreateAvulsoView(CapabilityRequiredMixin, View):
             tipo=Chamado.Tipo.ENVIO,
             prioridade=prioridade,
         )
+        chamado.definir_status(
+            Chamado.Status.EM_ABERTURA, usuario=request.user, origem="abertura_avulso"
+        )
         chamado.save()
         messages.success(request, f"Chamado avulso {chamado.protocolo} criado.")
         return redirect("execucao:chamado_setup_avulso", chamado_id=chamado.id)
@@ -191,6 +194,7 @@ class ChamadoCreateView(CapabilityRequiredMixin, View):
             _push_validation_error_messages(request, exc)
             return render(request, self.template_name, {"form": form})
 
+        chamado.definir_status(Chamado.Status.EM_ABERTURA, usuario=request.user, origem="abertura")
         chamado.save()
         chamado.gerar_itens_de_instalacao()
         messages.success(request, f"Chamado {chamado.protocolo} criado. Complete o setup para entrar na fila.")
@@ -251,7 +255,7 @@ def _promover_ou_bloquear(request: HttpRequest, chamado: Chamado, erros: list[st
         messages.warning(request, "Dados salvos. O Chamado continua em abertura até a rede estar correta.")
         return redirect(rota_setup, chamado_id=chamado.id)
 
-    chamado.status = Chamado.Status.ABERTO
+    chamado.definir_status(Chamado.Status.ABERTO, usuario=request.user, origem="gate_rede_abertura")
     chamado.save(update_fields=["status"])
     messages.success(request, f"Chamado {chamado.protocolo} validado e enviado para a fila.")
     return redirect("execucao:fila")
@@ -365,7 +369,9 @@ class ChamadoInformarContabilView(CapabilityRequiredMixin, View):
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         chamado.contabilidade_numero = numero
-        chamado.status = Chamado.Status.AGUARDANDO_NF
+        chamado.definir_status(
+            Chamado.Status.AGUARDANDO_NF, usuario=request.user, origem="informar_contabil"
+        )
         try:
             chamado.full_clean()
         except ValidationError as exc:
@@ -402,7 +408,9 @@ class ChamadoInformarNFSaidaView(CapabilityRequiredMixin, View):
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         chamado.nf_saida_numero = numero
-        chamado.status = Chamado.Status.AGUARDANDO_COLETA
+        chamado.definir_status(
+            Chamado.Status.AGUARDANDO_COLETA, usuario=request.user, origem="informar_nf_saida"
+        )
         try:
             chamado.full_clean()
         except ValidationError as exc:
@@ -530,7 +538,9 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
             item.save(update_fields=update_fields)
 
         if chamado.status == Chamado.Status.ABERTO:
-            chamado.status = Chamado.Status.EM_EXECUCAO
+            chamado.definir_status(
+                Chamado.Status.EM_EXECUCAO, usuario=request.user, origem="salvar_itens"
+            )
             chamado.save(update_fields=["status"])
 
         messages.success(request, "Itens atualizados com sucesso.")
@@ -714,11 +724,10 @@ class ChamadoFinalizarView(CapabilityRequiredMixin, View):
                 messages.error(request, f"... e mais {len(result.itens) - 20} pendência(s) de itens.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        chamado.status = Chamado.Status.FINALIZADO
         sessao.ended_at = timezone.now()
         sessao.ended_reason = "FINALIZE"
         sessao.save(update_fields=["ended_at", "ended_reason"])
-        chamado.save(update_fields=["status"])
+        chamado.registrar_finalizacao(request.user, origem="finalizar")
         _registrar_log_finalizacao(chamado=chamado, user=request.user)
 
         hhmm = timezone.localtime().strftime("%H:%M")
@@ -772,7 +781,13 @@ class ChamadoAdicionarEvidenciaView(CapabilityRequiredMixin, View):
             messages.error(request, "Tipo de evidência inválido.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        EvidenciaChamado.objects.create(chamado=chamado, tipo=tipo, descricao=descricao, arquivo=arquivo)
+        EvidenciaChamado.objects.create(
+            chamado=chamado,
+            tipo=tipo,
+            descricao=descricao,
+            arquivo=arquivo,
+            criado_por=request.user,
+        )
         messages.success(request, "Evidência anexada com sucesso.")
         return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 

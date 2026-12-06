@@ -36,13 +36,15 @@ def cancelar_chamado(chamado: Chamado, user, motivo: str) -> None:
     if not motivo:
         raise ValidationError("Informe o motivo do cancelamento.")
 
-    chamado.status = Chamado.Status.CANCELADO
+    chamado.definir_status(Chamado.Status.CANCELADO, usuario=user, origem="cancelar")
     chamado.cancelado_em = timezone.now()
     chamado.cancelado_por = user
     chamado.motivo_cancelamento = motivo
-    chamado.save(update_fields=[
-        "status",
-        "cancelado_em",
-        "cancelado_por",
-        "motivo_cancelamento",
-    ])
+    chamado.save(
+        update_fields=[
+            "status",
+            "cancelado_em",
+            "cancelado_por",
+            "motivo_cancelamento",
+        ]
+    )

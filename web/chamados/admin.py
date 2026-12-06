@@ -1,7 +1,7 @@
 # Register your models here.
 from django.contrib import admin
 
-from .models import Chamado, InstalacaoItem
+from .models import Chamado, ChamadoStatusLog, InstalacaoItem
 
 
 class InstalacaoItemInline(admin.TabularInline):
@@ -21,8 +21,25 @@ class InstalacaoItemInline(admin.TabularInline):
     readonly_fields = ("equipamento", "tipo", "quantidade", "tem_ativo")
 
 
+class ChamadoStatusLogInline(admin.TabularInline):
+    """ADR-078: trilha de status somente leitura."""
+
+    model = ChamadoStatusLog
+    extra = 0
+    can_delete = False
+    fields = ("ocorrido_em", "de_status", "para_status", "usuario", "origem")
+    readonly_fields = fields
+
+    def has_add_permission(self, request, obj=None):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(Chamado)
 class ChamadoAdmin(admin.ModelAdmin):
+    inlines = [ChamadoStatusLogInline]
     list_display = (
         "id",
         "protocolo",
