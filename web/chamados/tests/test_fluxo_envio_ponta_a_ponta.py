@@ -69,11 +69,11 @@ class FluxoEnvioBase(TestCase):
         resp = self.client.post(self._url("chamado_abrir", chamado))
         self.assertEqual(resp.status_code, 302)
 
-    def _salvar_execucao(self, chamado: Chamado, **extra) -> None:
+    def _salvar_execucao(self, chamado: Chamado, bipar: bool = True, **extra) -> None:
         self._abrir_sessao(chamado)
         dados = {"contabilidade_numero": chamado.contabilidade_numero or "",
                  "nf_saida_numero": chamado.nf_saida_numero or ""}
-        for item in chamado.itens.all():
+        for item in chamado.itens.all() if bipar else []:
             if item.tem_ativo:
                 dados[f"ativo_{item.id}"] = f"ATV{item.id:05d}"
                 dados[f"serie_{item.id}"] = f"SN{item.id:05d}"
@@ -156,10 +156,12 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
 
     def test_passo3_pular_gate2_com_item_pendente_e_bloqueado(self) -> None:
         chamado = self._ate_aberto()
+        self._salvar_execucao(chamado, bipar=False)
+        self.assertEqual(self._status(chamado), Chamado.Status.EM_EXECUCAO)
         resp = self.client.post(
             self._url("chamado_informar_contabil", chamado), {"contabilidade_numero": "CTB-1"}
         )
-        self.assertEqual(self._status(chamado), Chamado.Status.ABERTO)
+        self.assertEqual(self._status(chamado), Chamado.Status.EM_EXECUCAO)
         self.assertTrue(any("itens" in m for m in self._mensagens(resp)))
 
     def test_passo3_em_execucao_vai_para_aguardando_nf(self) -> None:

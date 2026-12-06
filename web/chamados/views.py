@@ -350,6 +350,8 @@ class HistoricoView(CapabilityRequiredMixin, TemplateView):
 # sessao:chamado_workflow_acoes
 # ================
 class ChamadoInformarContabilView(CapabilityRequiredMixin, View):
+    """Gate 2 (EM_EXECUCAO → AGUARDANDO_NF): grava o contábil junto com a transição (ADR-078)."""
+
     required_capability = "execucao.chamado.editar_referencias"
 
     @transaction.atomic
@@ -361,28 +363,24 @@ class ChamadoInformarContabilView(CapabilityRequiredMixin, View):
             messages.error(request, "Chamado encerrado (finalizado ou cancelado). Não é possível alterar.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        if chamado.tipo != Chamado.Tipo.ENVIO:
-            messages.error(request, "Ação disponível apenas para chamados do tipo ENVIO.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
-
-        if not chamado.pode_liberar_nf():
-            messages.error(request, "Só é possível informar o contábil após todos os itens estarem OK (bipados/confirmados).")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
-
         numero = (request.POST.get("contabilidade_numero") or "").strip()
         if not numero:
             messages.error(request, "Informe o número do chamado contábil.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         chamado.contabilidade_numero = numero
-        chamado.status = Chamado.Status.AGUARDANDO_NF
         try:
             chamado.full_clean()
+            transicionar(
+                chamado,
+                Chamado.Status.AGUARDANDO_NF,
+                request.user,
+                campos=["contabilidade_numero"],
+            )
         except ValidationError as exc:
             _push_validation_error_messages(request, exc)
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        chamado.save(update_fields=["contabilidade_numero", "status"])
         messages.success(request, "Chamado contábil informado.")
         return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
