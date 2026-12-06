@@ -186,4 +186,26 @@ H-01 (corrigido) · H-02 (testado) · H-03 · H-06 · H-07 (parcial) · H-09 · 
 | H-13 | Trilha de auditoria; **acessos negados são registrados**; página exige `historico.visualizar` | ✅ ADR-079 implementado (V4) |
 | — | Trabalho sempre na branch `dev` | regra de processo |
 | V2 | Rastreabilidade por ativo: busca por código/série, localização, trânsito, ciclos, lojas, documentos, inconsistências | ✅ entregue |
+| V5 | Visão geral (indicadores, acesso rápido, encerramentos e pesquisas recentes) e busca global agrupada | ✅ entregue |
 | V3 | Consulta por Chamado (qualquer status) e por NF; Declaração de Conteúdo; vínculo ENVIO↔RETORNO | ✅ entregue |
+
+## 6. Critérios de conclusão do plano (§8)
+
+| Critério | Situação |
+|---|---|
+| Uma única área Histórico com seis páginas internas | ✅ visão geral, loja, ativo, NF, chamado, auditoria |
+| Perfil consolidado de cada loja | ✅ V1 |
+| Histórico completo e cronológico dos chamados | ✅ V1/V3 + trilha de status (ADR-078) para chamados novos |
+| Rastreabilidade por ID e número de série | ✅ V2 |
+| Localização efetiva dos ativos corretamente inferida | ✅ V2 (só FINALIZADO move) |
+| Pesquisa por número de NF | ✅ V3 |
+| Consulta detalhada por chamado | ✅ V3 |
+| Auditoria de ações dos usuários | ✅ V4 (ADR-079) |
+| Busca global integrada | ✅ V5 |
+| Vínculos entre loja, projeto, ativo, NF e chamado | ✅ navegação cruzada entre as seis páginas |
+| Permissões aplicadas no backend | ✅ `historico.visualizar` em todas as páginas, testado (403) |
+| Consultas exclusivamente de leitura | ✅ testes de 405 e de "nenhuma escrita" nos serviços |
+| Testes automatizados e homologação aprovados | ⏳ testes ✅; **homologação com dados reais pendente** (Jonas) |
+
+Pendências registradas: escopo de lojas por usuário (RF-10, futuro); IP da auditoria atrás de proxy;
+signal do histórico acoplado ao `Chamado.save()` (H-10); `ended_reason="FINALIZE"` fora das choices.

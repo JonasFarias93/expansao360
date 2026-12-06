@@ -135,3 +135,19 @@ como o perfil da loja. A tabela continua sendo gerada e corrigida pelos comandos
 | Relacionados | `chamado_origem` (RETORNO → ENVIO) e `retornos` (ENVIO → RETORNOs) |
 | NF | `/historico/nf/<número>/` — número normalizado como no domínio (sem espaços, só dígitos); único por Chamado |
 | Busca | NF de saída (contém) ou chamado contábil (contém) |
+
+## 8. Visão geral e busca global (V5)
+
+`historico/services/busca_global.py` e `historico/services/visao_geral.py`; página `/historico/`.
+
+| Item | Regra |
+|---|---|
+| Tipos de busca | Tudo, Loja (código, hist, nome), Ativo (código), Nº de série, Nota fiscal (NF ou contábil), Chamado (protocolo, ticket externo, id) |
+| Resultado | Agrupado por categoria, até 10 por grupo; correspondência exata marcada; o mesmo ativo não se repete entre "Ativo" e "Nº de série" |
+| Permissão | `historico.visualizar` (toda a Central). Escopo de lojas por usuário: não existe ainda (RF-10) |
+| Pesquisas recentes | Sessão do usuário (8 últimas, sem repetição) — sem entidade nova |
+| Indicadores | Chamados (finalizados / em andamento), lojas atendidas, ativos rastreados, NFs registradas, ações e negações na auditoria nos últimos 7 dias |
+| Links antigos | `?loja=`, `?ativo=`, `?nf=` continuam funcionando |
+
+Indicadores de *uso do próprio Histórico* (quem consultou o quê) não existem: a auditoria registra
+escritas e negações, não leituras (ADR-079).
