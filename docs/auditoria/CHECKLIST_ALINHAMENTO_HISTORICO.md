@@ -174,12 +174,12 @@ Há ainda uma segunda listagem chamada "Histórico de Chamados" em `execucao:his
 
 H-01 (corrigido) · H-02 (testado) · H-03 · H-06 · H-07 (parcial) · H-09 · H-12 (atalho).
 
-## 5. Pendências que dependem de decisão
+## 5. Decisões (Jonas, 2026-12-06)
 
-| Item | Decisão | ADR |
+| Item | Decisão | Situação |
 |---|---|---|
-| H-04 | `Chamado.finalizado_por` | Sim |
-| H-05 | Log de transição de status do Chamado | Sim |
-| H-07 | `EvidenciaChamado.criado_por` | Sim (pode entrar no mesmo ADR de H-05) |
-| H-08 | Correção da timeline do ativo | Não (correção de bug, V2) |
-| H-13 | Trilha de auditoria | Sim |
+| H-01 | Usuários atuais já têm `historico.visualizar` | ✅ corrigido (`7787151`) |
+| H-08 | Corrigir sem ADR | ✅ corrigido (`e11669a`); rodar `manage.py corrigir_timeline_ativos --aplicar` em produção |
+| H-04, H-05, H-07 | `Chamado.finalizado_por`, `ChamadoStatusLog`, `EvidenciaChamado.criado_por` | ADR-078 aceito — a implementar |
+| H-13 | Trilha de auditoria; **acessos negados são registrados** | ADR-079 aceito — lista final de ações na V4 |
+| — | Trabalho sempre na branch `dev` | regra de processo |

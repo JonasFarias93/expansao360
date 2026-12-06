@@ -56,6 +56,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-065 | Categoria do Equipamento protegida quando há vínculos | 2026-12-04 | Aceito |
 | ADR-073 | Projeto com data e máquinas esperadas; subprojetos editados dentro do projeto | 2026-12-05 | Aceito |
 | ADR-074 | Segmentação da loja como característica do cadastro | 2026-12-05 | Aceito |
+| ADR-078 | Trilha operacional do Chamado (status, finalização e evidência) | 2026-12-06 | Aceito |
 
 ---
 
@@ -71,6 +72,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-044 | Recalcular status automaticamente no Salvar | 2026-02-09 | Aceito |
 | ADR-045 | Introdução do status EM_CONFIGURACAO | 2026-02-10 | Aceito |
 | ADR-076 | Coleta de MAC de ativos com IP manual (NAC) | 2026-12-05 | Aceito |
+| ADR-077 | Fonte única da configuração do item (marcar e desfazer) | 2026-12-05 | Aceito |
 
 ---
 
@@ -92,6 +94,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 |----|--------|------|--------|
 | ADR-021 | Adoção de Capability-Based Access Control | 2026-02-04 | Aceito |
 | ADR-022 | Padronização de CBVs + CapabilityRequiredMixin | 2026-01-24 | Aceito |
+| ADR-079 | Trilha de auditoria de ações (inclui acessos negados) | 2026-12-06 | Aceito |
 
 ---
 
