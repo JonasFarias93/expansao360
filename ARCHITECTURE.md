@@ -142,14 +142,17 @@ As views só checam capability e chamam o serviço.
 
 **Gates implementados aqui:**
 
-| Gate | Transição | Regra hoje (`gates.py`) | Regra do doc do fluxo (Fase 2) |
-|------|-----------|-------------------------|--------------------------------|
-| Abertura | EM_ABERTURA → ABERTO | Rede dos itens marcados conforme as regras (ADR-071/075) | = |
-| Gate 1 | ABERTO → EM_EXECUCAO | Sem pré-condição (primeiro salvar) | ≥ 1 item + sessão ativa |
-| Gate 2 | EM_EXECUCAO → AGUARDANDO_NF | Itens bipados/confirmados + contábil | + itens configurados + C.EQUIPAMENTO (MAC não bloqueia) |
-| Gate 3 | AGUARDANDO_NF → AGUARDANDO_COLETA | Contábil + Nº NF | + evidência (NF, ou DEC sem Nº NF) |
-| Gate 4 | AGUARDANDO_COLETA → FINALIZADO | `validar_finalizacao` (coleta, fiscais, itens, ≥ 1 item) | = (D1: duas ações) |
-| — | qualquer não encerrado → CANCELADO | Motivo obrigatório | = |
+| Gate | Transição | Regra (`chamados/services/gates.py`) |
+|------|-----------|--------------------------------------|
+| Abertura | EM_ABERTURA → ABERTO | Rede dos itens marcados conforme as regras (ADR-071/075) |
+| Gate 1 | ABERTO → EM_EXECUCAO | ≥ 1 item; sessão ativa exigida pelas views que disparam (salvar, atualizar itens) |
+| Gate 2 | EM_EXECUCAO → AGUARDANDO_NF | Rastreáveis bipados + contáveis confirmados + itens marcados (de equipamento configurável) CONFIGURADOS + ticket externo (C.EQUIPAMENTO) + chamado contábil. MAC não bloqueia |
+| Gate 3 | AGUARDANDO_NF → AGUARDANDO_COLETA | Chamado contábil ("Chamado NF") + evidência: PDF da NF de saída **com** Nº da NF, ou DEC (Declaração de Conteúdo) sem Nº da NF |
+| Coleta | (ação, sem transição) | Só em AGUARDANDO_COLETA; grava quem/quando (D1: não finaliza) |
+| Gate 4 | AGUARDANDO_COLETA → FINALIZADO | `validar_finalizacao`: ≥ 1 item, coleta confirmada, fiscais (NF ou DEC), itens completos (configuráveis com status CONFIGURADO e IP) |
+| — | não encerrado → CANCELADO | Motivo obrigatório |
+
+A tela de execução mostra as pendências do gate da próxima etapa (`transicoes.proxima_etapa`, RF-06).
 
 **Consome:** `cadastro/`, `iam/`, `redes/`
 

@@ -643,8 +643,8 @@ O sistema deve proteger cada transição de estado do Chamado com validações o
 - A ausência de MAC **não** bloqueia nesta etapa (ADR-076)
 
 **Gate 3 — Liberar solicitação de Coleta (`AGUARDANDO_NF` → `AGUARDANDO_COLETA`)**
-- Chamado NF preenchido
-- Número da NF preenchido
+- Chamado NF preenchido (Chamado NF = número do chamado contábil — D3)
+- Número da NF preenchido **quando a evidência for a NF**; com DEC (sem NF) não é exigido (D2)
 - Evidência obrigatória anexada:
   - NF em PDF → prioritária, obrigatória quando disponível
   - Declaração de Conteúdo → obrigatória apenas quando NF não puder ser emitida
@@ -652,6 +652,13 @@ O sistema deve proteger cada transição de estado do Chamado com validações o
 
 **Gate 4 — Fechar Chamado (`AGUARDANDO_COLETA` → `FINALIZADO`)**
 - Coleta confirmada
+- Confirmar a coleta e finalizar são **duas ações** (D1): a confirmação registra quem/quando;
+  a finalização (`chamado.finalizar`) é o ponto de imutabilidade
+
+**Cancelamento (qualquer status não encerrado → `CANCELADO`)**
+- Motivo obrigatório; `CANCELADO` é terminal como `FINALIZADO`
+
+Toda transição registra quem, quando, de → para (ADR-078).
 
 ### Quem executa cada gate
 
@@ -668,9 +675,8 @@ O sistema deve proteger cada transição de estado do Chamado com validações o
 - Templates apenas refletem o estado — não implementam regras
 
 ### Fonte
-`web/chamados/models.py`
-`web/execucao/views.py`
-`web/execucao/tests/`
+`web/chamados/services/gates.py`, `web/chamados/services/transicoes.py` (ADR-078)
+`web/chamados/tests/test_fluxo_envio_ponta_a_ponta.py` (aceitação)
 
 ---
 
