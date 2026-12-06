@@ -280,7 +280,8 @@ Git** (`REDES_REGRAS_ARQUIVO` no `.env`); o repositório tem só um exemplo fict
 
 **Consome:** nada
 
-**É consumido por:** `chamados/` (setup e gate de abertura), `cadastro/` (opções de chave)
+**É consumido por:** `chamados/` (setup e gate de abertura), `cadastro/` (opções de chave e conferência
+de rede no import de lojas)
 
 **Fonte:** `web/redes/services/`, `web/redes/regras/`
 
