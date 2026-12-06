@@ -193,7 +193,7 @@ H-01 (corrigido) · H-02 (testado) · H-03 · H-06 · H-07 (parcial) · H-09 · 
 
 | Critério | Situação |
 |---|---|
-| Uma única área Histórico com seis páginas internas | ✅ visão geral, loja, ativo, NF, chamado, auditoria |
+| Uma única área Histórico com seis páginas internas | ✅ visão geral, chamados, loja, ativo, NF, auditoria — uma entrada na barra lateral, mesma navegação em todas; a antiga "Histórico de Chamados" foi incorporada (redirect 301) |
 | Perfil consolidado de cada loja | ✅ V1 |
 | Histórico completo e cronológico dos chamados | ✅ V1/V3 + trilha de status (ADR-078) para chamados novos |
 | Rastreabilidade por ID e número de série | ✅ V2 |

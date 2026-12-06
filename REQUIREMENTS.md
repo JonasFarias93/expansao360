@@ -1395,6 +1395,14 @@ só lugar tudo o que foi registrado na operação.
   data em que a NF foi registrada no chamado, itens, documentos e evidências
 * Permite navegar para o Chamado e para o perfil da loja
 
+### Lista de Chamados
+
+* Todos os Chamados, do mais recente para o mais antigo, com busca por texto (protocolo, ticket
+  externo, NF, chamado contábil, loja, projeto, ativo, nº de série) e filtros por loja, status,
+  tipo e período de abertura
+* É a única lista de histórico de Chamados do sistema: fica dentro da Central de Histórico
+  (RF-14), não em uma página separada
+
 ### Consulta por Chamado
 
 Para qualquer Chamado, em qualquer status:
@@ -1494,6 +1502,12 @@ qualquer registro histórico a partir de um termo.
 * Cada resultado abre a página histórica correspondente
 * Correspondências exatas são destacadas
 * A busca respeita as permissões de visualização
+
+### Uma única área
+
+* Uma só entrada "Histórico" na navegação do sistema
+* Todas as páginas do Histórico (visão geral, chamados, loja, ativo, nota fiscal, auditoria)
+  compartilham a mesma navegação
 
 ### Visão geral
 

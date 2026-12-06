@@ -305,6 +305,11 @@ Git** (`REDES_REGRAS_ARQUIVO` no `.env`); o repositório tem só um exemplo fict
 lojas, ativos, notas fiscais, chamados e usuários. **Nunca cria, altera ou corrige registros
 operacionais.**
 
+**Uma única área Histórico:** uma entrada "Histórico" na barra lateral e a mesma navegação (abas
+Visão geral · Chamados · Lojas · Ativos · Notas fiscais · Auditoria) em todas as páginas.
+A antiga lista "Histórico de Chamados" (`/execucao/historico/`) foi incorporada como página
+"Chamados"; o endereço antigo redireciona (301) mantendo os filtros.
+
 **Páginas** (todas exigem `historico.visualizar`):
 
 | Página | Rota | Requisito |
@@ -312,6 +317,7 @@ operacionais.**
 | Visão geral + busca global | `/historico/` | RF-14 |
 | Perfil histórico da loja | `/historico/lojas/<código>/` | RF-09 |
 | Rastreabilidade do ativo | `/historico/ativos/<código>/` | RF-11 |
+| Lista de chamados (busca por texto, loja, status, tipo, período) | `/historico/chamados/` | RF-12 |
 | Consulta do chamado | `/historico/chamados/<id>/` | RF-12 |
 | Consulta por NF | `/historico/nf/<número>/` | RF-12 |
 | Auditoria de ações | `/historico/auditoria/` | RF-13 |
