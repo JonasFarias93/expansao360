@@ -183,7 +183,7 @@ def avancar_no_salvar(chamado: Chamado, usuario=None) -> list[ChamadoEventoStatu
     primeiro bloqueio — nenhum gate é pulado:
       ABERTO → EM_EXECUCAO (sempre, no primeiro salvar)
       EM_EXECUCAO → AGUARDANDO_NF (se o contábil foi informado)
-      AGUARDANDO_NF → AGUARDANDO_COLETA (se a NF foi informada)
+      AGUARDANDO_NF → AGUARDANDO_COLETA (se a NF foi informada, ou há DEC sem NF — D2)
     Contábil/NF em memória entram no gate e são gravados com a transição.
     EM_ABERTURA, encerrados e status posteriores não mudam. Devolve os eventos gravados.
     """
@@ -195,7 +195,8 @@ def avancar_no_salvar(chamado: Chamado, usuario=None) -> list[ChamadoEventoStatu
         (S.ABERTO, S.EM_EXECUCAO, True, ()),
         (S.EM_EXECUCAO, S.AGUARDANDO_NF, bool((chamado.contabilidade_numero or "").strip()),
          ("contabilidade_numero",)),
-        (S.AGUARDANDO_NF, S.AGUARDANDO_COLETA, bool((chamado.nf_saida_numero or "").strip()),
+        (S.AGUARDANDO_NF, S.AGUARDANDO_COLETA,
+         bool((chamado.nf_saida_numero or "").strip()) or gates.usa_dec(chamado),
          ("contabilidade_numero", "nf_saida_numero")),
     )
     for origem, destino, informado, campos in passos:

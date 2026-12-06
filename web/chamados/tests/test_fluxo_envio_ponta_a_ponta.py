@@ -167,7 +167,6 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
         self._ate_aguardando_nf()
 
     # ---- Gate 3: AGUARDANDO_NF → AGUARDANDO_COLETA
-    @pytest.mark.xfail(strict=True, reason="Fase 2.3: Gate 3 exige evidência (NF ou DEC)")
     def test_passo4_pular_gate3_sem_evidencia_e_bloqueado(self) -> None:
         chamado = self._ate_aguardando_nf()
         self.client.post(self._url("chamado_informar_nf_saida", chamado), {"nf_saida_numero": "123456"})
@@ -238,3 +237,21 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
                 (S.AGUARDANDO_COLETA, S.FINALIZADO, self.tecnico.id),
             ],
         )
+
+
+    # ---- D2: com DEC (sem NF) o fluxo segue sem Nº de NF
+    @pytest.mark.xfail(strict=True, reason="Fase 2.4: confirmar coleta ainda exige Nº de NF")
+    def test_fluxo_com_dec_sem_numero_de_nf(self) -> None:
+        chamado = self._ate_aguardando_nf()
+        self._anexar(chamado, EvidenciaChamado.Tipo.CARTA_CONTEUDO)
+        self._salvar_execucao(chamado, contabilidade_numero="CTB-1")
+        self.assertEqual(self._status(chamado), Chamado.Status.AGUARDANDO_COLETA)
+        self.assertFalse(chamado.nf_saida_numero)
+
+        self.client.post(self._url("chamado_confirmar_coleta", chamado))
+        self._abrir_sessao(chamado)
+        resp = self.client.post(
+            self._url("chamado_finalizar", chamado), HTTP_X_REQUESTED_WITH="XMLHttpRequest"
+        )
+        self.assertEqual(resp.status_code, 200, resp.content)
+        self.assertEqual(self._status(chamado), Chamado.Status.FINALIZADO)

@@ -120,8 +120,28 @@ def gate_2(chamado: Chamado) -> Pendencias:
 
 
 # ------------------------------------------------------------------ gate 3
+def tem_evidencia(chamado: Chamado, tipo: str) -> bool:
+    return chamado.evidencias.filter(tipo=tipo).exists()
+
+
+def usa_dec(chamado: Chamado) -> bool:
+    """D2: sem Nº de NF e com Declaração de Conteúdo anexada, a DEC substitui a NF."""
+    from chamados.models import EvidenciaChamado
+
+    return not _preenchido(chamado.nf_saida_numero) and tem_evidencia(
+        chamado, EvidenciaChamado.Tipo.CARTA_CONTEUDO
+    )
+
+
 def gate_3(chamado: Chamado) -> Pendencias:
-    """AGUARDANDO_NF → AGUARDANDO_COLETA: chamado contábil + NF de saída."""
+    """
+    AGUARDANDO_NF → AGUARDANDO_COLETA (§8.1; D2/D3):
+    - "Chamado NF" = chamado contábil informado;
+    - evidência obrigatória: PDF da NF de saída, ou a DEC quando não houver NF;
+    - Nº da NF obrigatório só quando a evidência é a NF.
+    """
+    from chamados.models import EvidenciaChamado
+
     pend = _so_envio(chamado)
     if pend:
         return pend
@@ -133,12 +153,34 @@ def gate_3(chamado: Chamado) -> Pendencias:
                 field="contabilidade_numero",
             )
         )
-    if not _preenchido(chamado.nf_saida_numero):
+
+    tem_nf = tem_evidencia(chamado, EvidenciaChamado.Tipo.NF_SAIDA)
+    if _preenchido(chamado.nf_saida_numero):
+        if not tem_nf:
+            pend.append(
+                Pendencia(
+                    code="EVIDENCIA_NF_OBRIGATORIA",
+                    message="Anexe o PDF da NF de saída.",
+                    field="evidencias",
+                )
+            )
+    elif tem_nf:
         pend.append(
             Pendencia(
                 code="FISCAL_FALTA_NF_SAIDA",
-                message="Informe o número da NF de saída.",
+                message="Informe o número da NF de saída anexada.",
                 field="nf_saida_numero",
+            )
+        )
+    elif not usa_dec(chamado):
+        pend.append(
+            Pendencia(
+                code="EVIDENCIA_OBRIGATORIA",
+                message=(
+                    "Informe a NF de saída (número + PDF) ou anexe a "
+                    "Declaração de Conteúdo (DEC) quando não houver NF."
+                ),
+                field="evidencias",
             )
         )
     return pend

@@ -94,7 +94,9 @@ def validar_finalizacao(chamado: Chamado) -> ValidacaoFinalizacao:
                 )
             )
 
-        if not nf:
+        if not nf and _usa_dec(chamado):
+            pass  # D2: DEC no lugar da NF
+        elif not nf:
             fiscais.append(
                 Pendencia(
                     code="FISCAL_FALTA_NF_SAIDA",
@@ -160,6 +162,14 @@ def _exige_nf_saida(chamado: Chamado) -> bool:
     if callable(fn):
         return bool(fn())
     return False
+
+
+def _usa_dec(chamado: Chamado) -> bool:
+    """D2: sem NF, a Declaração de Conteúdo (DEC) anexada dispensa o Nº da NF."""
+    evidencias = getattr(chamado, "evidencias", None)
+    if evidencias is None or not getattr(chamado, "pk", None):
+        return False
+    return evidencias.filter(tipo="CARTA_CONTEUDO").exists()
 
 
 def _iter_itens(chamado: Chamado) -> Iterable[object]:

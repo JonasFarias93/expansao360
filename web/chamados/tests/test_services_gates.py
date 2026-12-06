@@ -5,7 +5,8 @@ from __future__ import annotations
 from cadastro.models import Equipamento, ItemKit, Kit, TipoEquipamento
 from django.utils import timezone
 
-from chamados.models import Chamado, StatusConfiguracao
+from chamados.models import Chamado, EvidenciaChamado, StatusConfiguracao
+from chamados.tests._base import anexar_evidencia
 from chamados.services import gates
 from chamados.tests._base import ChamadoBaseTestCase
 
@@ -120,16 +121,43 @@ class TestGate2(GatesBase):
 
 
 class TestGate3(GatesBase):
-    def test_sem_contabil_e_sem_nf(self) -> None:
+    """Fase 2.3 (§8.1, D2/D3): Chamado NF (contábil) + evidência; Nº NF só quando a evidência é NF."""
+
+    def _anexar(self, tipo: str) -> None:
+        anexar_evidencia(self.chamado, tipo)
+
+    def test_sem_contabil_sem_nf_sem_evidencia(self) -> None:
         self.assertEqual(
             _codigos(gates.gate_3(self.chamado)),
-            {"FISCAL_FALTA_CONTABIL", "FISCAL_FALTA_NF_SAIDA"},
+            {"FISCAL_FALTA_CONTABIL", "EVIDENCIA_OBRIGATORIA"},
         )
 
-    def test_com_contabil_e_nf_libera(self) -> None:
+    def test_nf_informada_sem_pdf_bloqueia(self) -> None:
         self.chamado.contabilidade_numero = "CTB"
         self.chamado.nf_saida_numero = "123"
+        self.assertEqual(_codigos(gates.gate_3(self.chamado)), {"EVIDENCIA_NF_OBRIGATORIA"})
+
+    def test_nf_informada_com_pdf_libera(self) -> None:
+        self.chamado.contabilidade_numero = "CTB"
+        self.chamado.nf_saida_numero = "123"
+        self._anexar(EvidenciaChamado.Tipo.NF_SAIDA)
         self.assertEqual(gates.gate_3(self.chamado), [])
+
+    def test_pdf_da_nf_sem_numero_bloqueia(self) -> None:
+        self.chamado.contabilidade_numero = "CTB"
+        self._anexar(EvidenciaChamado.Tipo.NF_SAIDA)
+        self.assertEqual(_codigos(gates.gate_3(self.chamado)), {"FISCAL_FALTA_NF_SAIDA"})
+
+    def test_dec_sem_numero_de_nf_libera(self) -> None:
+        # D2: com DEC (sem NF), o Nº da NF não é exigido
+        self.chamado.contabilidade_numero = "CTB"
+        self._anexar(EvidenciaChamado.Tipo.CARTA_CONTEUDO)
+        self.assertEqual(gates.gate_3(self.chamado), [])
+
+    def test_outro_tipo_de_evidencia_nao_conta(self) -> None:
+        self.chamado.contabilidade_numero = "CTB"
+        self._anexar(EvidenciaChamado.Tipo.OUTRO)
+        self.assertEqual(_codigos(gates.gate_3(self.chamado)), {"EVIDENCIA_OBRIGATORIA"})
 
 
 class TestGateFinalizacao(GatesBase):
@@ -138,6 +166,13 @@ class TestGateFinalizacao(GatesBase):
         self.chamado.contabilidade_numero = "CTB"
         self.chamado.nf_saida_numero = "123"
         self.chamado.coleta_confirmada_em = timezone.now()
+
+    def test_com_dec_e_sem_numero_de_nf_libera(self) -> None:
+        # D2: a finalização acompanha o Gate 3
+        self._pronto()
+        self.chamado.nf_saida_numero = None
+        anexar_evidencia(self.chamado, EvidenciaChamado.Tipo.CARTA_CONTEUDO)
+        self.assertEqual(gates.gate_finalizacao(self.chamado), [])
 
     def test_pronto_libera(self) -> None:
         self._pronto()

@@ -6,6 +6,22 @@ from django.test import TestCase
 from iam.models import Capability, UserCapability
 
 
+PDF_MINIMO = b"%PDF-1.4\n1 0 obj<<>>endobj\ntrailer<<>>\n%%EOF\n"
+
+
+def anexar_evidencia(chamado, tipo: str = "NF_SAIDA"):
+    """Anexa uma evidência PDF mínima ao Chamado (Gate 3 exige NF ou DEC)."""
+    from django.core.files.uploadedfile import SimpleUploadedFile
+
+    from chamados.models import EvidenciaChamado
+
+    return EvidenciaChamado.objects.create(
+        chamado=chamado,
+        tipo=tipo,
+        arquivo=SimpleUploadedFile("evidencia.pdf", PDF_MINIMO, content_type="application/pdf"),
+    )
+
+
 def grant_cap(user, code: str) -> None:
     cap, _ = Capability.objects.get_or_create(code=code)
     UserCapability.objects.get_or_create(user=user, capability=cap)

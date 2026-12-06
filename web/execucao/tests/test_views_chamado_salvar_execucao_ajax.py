@@ -8,6 +8,7 @@ from execucao.services.execution_session import (
     get_active_session,
 )
 from execucao.tests._base import WebAuthBaseTestCase
+from chamados.tests._base import anexar_evidencia
 
 
 class TestChamadoSalvarExecucaoAjaxView(WebAuthBaseTestCase):
@@ -192,6 +193,7 @@ class TestChamadoSalvarExecucaoAjaxView(WebAuthBaseTestCase):
             tipo=Chamado.Tipo.ENVIO,
             contabilidade_numero="CTB-9",
         )
+        anexar_evidencia(chamado, "NF_SAIDA")  # Gate 3 exige o PDF da NF
 
         create_active_session(chamado=chamado, user=self.user)
 

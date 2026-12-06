@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+from chamados.tests._base import anexar_evidencia
+
 from cadastro.models import Categoria, Equipamento, ItemKit, Kit, TipoEquipamento
 from django.utils import timezone
 from execucao.models import Chamado
@@ -188,6 +190,7 @@ class TestAvancarNoSalvar(ChamadoBaseTestCase):
     def test_quando_aguardando_nf_com_contabil_e_nf_entao_promove_para_aguardando_coleta(
         self,
     ) -> None:
+        anexar_evidencia(self.chamado, "NF_SAIDA")  # Gate 3 exige o PDF da NF
         self.chamado.status = Chamado.Status.AGUARDANDO_NF
         self.chamado.contabilidade_numero = "PED-002"
         self.chamado.nf_saida_numero = "12345"
@@ -202,6 +205,7 @@ class TestAvancarNoSalvar(ChamadoBaseTestCase):
     def test_quando_em_execucao_passa_gate2_e_tem_nf_entao_avanca_um_gate_por_vez(
         self,
     ) -> None:
+        anexar_evidencia(self.chamado, "NF_SAIDA")  # Gate 3 exige o PDF da NF
         # Gates avaliados em sequência: Gate 2 (itens + contábil) e depois Gate 3 (NF)
         self.chamado.status = Chamado.Status.EM_EXECUCAO
         self.chamado.contabilidade_numero = "PED-003"
@@ -281,6 +285,7 @@ class TestAvancarNoSalvar(ChamadoBaseTestCase):
         self.assertIn(novo, STATUS_FILA)
 
     def test_cada_gate_vencido_gera_um_evento(self) -> None:
+        anexar_evidencia(self.chamado, "NF_SAIDA")  # Gate 3 exige o PDF da NF
         self.chamado.status = Chamado.Status.EM_EXECUCAO
         self.chamado.contabilidade_numero = "PED-EV"
         self.chamado.nf_saida_numero = "777"
