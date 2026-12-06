@@ -51,8 +51,14 @@ class TestGateAbertura(GatesBase):
 
 
 class TestGate1(GatesBase):
-    def test_regra_atual_nao_tem_pre_condicao(self) -> None:
+    def test_com_itens_libera(self) -> None:
         self.assertEqual(gates.gate_1(self.chamado), [])
+
+    def test_sem_itens_bloqueia(self) -> None:
+        # Fase 2.1 (§5.2): o Chamado precisa de ao menos 1 item para entrar em execução
+        self.chamado.kit = None
+        self.chamado.itens.all().delete()
+        self.assertEqual(_codigos(gates.gate_1(self.chamado)), {"CHAMADO_SEM_ITENS"})
 
 
 class TestGate2(GatesBase):

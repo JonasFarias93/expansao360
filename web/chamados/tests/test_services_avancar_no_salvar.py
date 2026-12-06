@@ -101,6 +101,7 @@ class TestAvancarNoSalvar(ChamadoBaseTestCase):
     def test_quando_status_aberto_entao_promove_para_em_execucao(self) -> None:
         self.chamado.status = Chamado.Status.ABERTO
         self.chamado.save(update_fields=["status"])
+        self._ensure_itens_gerados()  # Gate 1 exige ≥ 1 item (Fase 2.1)
 
         self.assertEqual(
             str(_status_apos_salvar(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
@@ -247,6 +248,7 @@ class TestAvancarNoSalvar(ChamadoBaseTestCase):
     def test_quando_roda_duas_vezes_com_mesmo_estado_entao_e_idempotente(self) -> None:
         self.chamado.status = Chamado.Status.ABERTO
         self.chamado.save(update_fields=["status"])
+        self._ensure_itens_gerados()
         s1 = str(_status_apos_salvar(self.chamado))
 
         self.chamado.status = s1
@@ -292,3 +294,11 @@ class TestAvancarNoSalvar(ChamadoBaseTestCase):
                 (Chamado.Status.AGUARDANDO_NF, Chamado.Status.AGUARDANDO_COLETA),
             ],
         )
+
+    def test_quando_aberto_sem_itens_entao_nao_entra_em_execucao(self) -> None:
+        # Fase 2.1: Gate 1 exige ≥ 1 item
+        self.chamado.kit = None
+        self.chamado.status = Chamado.Status.ABERTO
+        self.chamado.save(update_fields=["kit", "status"])
+
+        self.assertEqual(str(_status_apos_salvar(self.chamado)), str(Chamado.Status.ABERTO))

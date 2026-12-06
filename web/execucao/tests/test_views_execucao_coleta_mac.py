@@ -165,6 +165,7 @@ class TestAtualizarItensOperacionalMac(ExecucaoMacBase):
     def setUp(self) -> None:
         super().setUp()
         self.url = reverse("execucao:chamado_atualizar_itens", args=[self.chamado.id])
+        create_active_session(chamado=self.chamado, user=self.user)  # Fase 2.1
 
     def test_quando_salva_mac_entao_grava(self) -> None:
         self.client.post(

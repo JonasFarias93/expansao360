@@ -506,6 +506,11 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
             return _promover_ou_bloquear(request, chamado, erros, "execucao:chamado_setup")
 
         # MODO OPERACIONAL (ABERTO+)
+        # Fase 2.1: editar itens na execução exige sessão ativa do usuário no Chamado
+        if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
+            messages.error(request, "Sessão ativa é obrigatória para editar os itens deste chamado.")
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+
         # ADR-076: Ativo/Série/MAC pelo serviço único; com erro, nada é gravado.
         erros_ativo: list[str] = []
         alteracoes: list[tuple] = []
@@ -549,7 +554,7 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
             item.save(update_fields=update_fields)
 
         if chamado.status == Chamado.Status.ABERTO:
-            transicionar(chamado, Chamado.Status.EM_EXECUCAO, request.user)
+            transicionar(chamado, Chamado.Status.EM_EXECUCAO, request.user)  # itens existem (checado acima)
 
         messages.success(request, "Itens atualizados com sucesso.")
         return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)

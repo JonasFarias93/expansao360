@@ -92,6 +92,9 @@ class TestChamadoSalvarExecucaoAjaxView(WebAuthBaseTestCase):
     def test_quando_primeiro_save_aberto_entao_promove_em_execucao_e_encerra_sessao_save(
         self,
     ) -> None:
+        self.chamado.kit = self._setup_kit_com_itens_gate_nf()  # Gate 1: ≥ 1 item
+        self.chamado.save(update_fields=["kit"])
+        self._ensure_itens_gerados(self.chamado)
         create_active_session(chamado=self.chamado, user=self.user)
 
         resp = self.client.post(

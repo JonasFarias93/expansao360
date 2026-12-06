@@ -5,8 +5,7 @@ Cada gate responde "o Chamado pode passar para a próxima etapa?" devolvendo a l
 pendências (vazia = liberado). Os gates não mudam estado: quem muda é
 `chamados.services.transicoes.transicionar`, que consulta o gate da transição.
 
-Por ora cada gate reproduz a regra que já existia no código (sem regra nova); as regras
-do doc do fluxo entram na Fase 2.
+Regras conforme o doc do fluxo (Fase 2 do plano de ação).
 """
 
 from __future__ import annotations
@@ -54,7 +53,18 @@ def gate_abertura(chamado: Chamado) -> Pendencias:
 
 # ------------------------------------------------------------------ gate 1
 def gate_1(chamado: Chamado) -> Pendencias:
-    """ABERTO → EM_EXECUCAO: hoje acontece no primeiro salvar, sem pré-condição."""
+    """
+    ABERTO → EM_EXECUCAO (§5.2): o Chamado tem ao menos 1 item.
+    A sessão ativa do usuário é exigida pelas views que disparam esta transição
+    (salvar execução e atualizar itens): `chamados/` não conhece `execucao/`.
+    """
+    if not chamado.itens.exists():
+        return [
+            Pendencia(
+                code="CHAMADO_SEM_ITENS",
+                message="O Chamado não tem itens: inclua ao menos um item antes de executar.",
+            )
+        ]
     return []
 
 

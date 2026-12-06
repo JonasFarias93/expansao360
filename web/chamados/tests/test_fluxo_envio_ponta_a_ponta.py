@@ -139,7 +139,6 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
     def test_passo2_aberto_vai_para_em_execucao(self) -> None:
         self._ate_em_execucao()
 
-    @pytest.mark.xfail(strict=True, reason="Fase 2.1: Gate 1 exige ≥ 1 item")
     def test_passo2_pular_gate1_sem_itens_e_bloqueado(self) -> None:
         chamado = Chamado.objects.create(
             loja=self.loja, is_avulso=True, status=Chamado.Status.ABERTO, tipo=Chamado.Tipo.ENVIO
