@@ -5,6 +5,7 @@ Contrato do evento histórico (docs/historico/CONTRATO_DADOS_HISTORICO.md §2).
 Formato comum a todas as páginas da Central de Histórico.
 Só representa fatos com data registrada nos módulos de origem — nunca inventa datas.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -41,6 +42,10 @@ class EventoHistorico:
     def tipo_codigo(self) -> str:
         return self.tipo.value
 
+    @property
+    def rotulo(self) -> str:
+        return ROTULOS_EVENTO[self.tipo]
+
 
 def ordenar_eventos(eventos: list[EventoHistorico]) -> list[EventoHistorico]:
     """Mais recente primeiro; empate resolvido pelo id (ordem estável)."""
@@ -51,3 +56,16 @@ def nome_usuario(user) -> str:
     if user is None:
         return ""
     return user.get_full_name() or user.get_username()
+
+
+ROTULOS_EVENTO: dict[TipoEvento, str] = {
+    TipoEvento.CHAMADO_ABERTO: "Abertura de chamado",
+    TipoEvento.EXECUCAO_INICIADA: "Início de execução",
+    TipoEvento.EXECUCAO_ENCERRADA: "Fim de sessão",
+    TipoEvento.SESSAO_TRANSFERIDA: "Sessão transferida",
+    TipoEvento.EVIDENCIA_ANEXADA: "Evidência anexada",
+    TipoEvento.COLETA_CONFIRMADA: "Coleta",
+    TipoEvento.CHAMADO_FINALIZADO: "Finalização",
+    TipoEvento.RETORNO_FINALIZADO: "Retorno de equipamentos",
+    TipoEvento.CHAMADO_CANCELADO: "Cancelamento",
+}

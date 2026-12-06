@@ -1,13 +1,16 @@
 # web/historico/views.py
 from __future__ import annotations
 
-from django.shortcuts import get_object_or_404, render
-from django.contrib.auth.decorators import login_required
-from django.utils.decorators import method_decorator
+from cadastro.models import Loja
+from django.core.paginator import Paginator
+from django.db.models import Q
+from django.shortcuts import get_object_or_404
 from django.views.generic import TemplateView
-
 from iam.mixins import CapabilityRequiredMixin
-from historico.models import HistoricoExecucao, HistoricoAtivoTimeline
+
+from historico.models import HistoricoAtivoTimeline, HistoricoExecucao
+from historico.services.eventos import ROTULOS_EVENTO, TipoEvento
+from historico.services.perfil_loja import montar_perfil_loja
 
 # RF-10: o Histórico exige capability própria.
 HISTORICO_VISUALIZAR = "historico.visualizar"
@@ -27,18 +30,35 @@ class HistoricoExecucaoDetalheView(CapabilityRequiredMixin, TemplateView):
 
 
 class HistoricoLojaView(CapabilityRequiredMixin, TemplateView):
+    """Perfil histórico consolidado da loja (RF-09). Somente leitura."""
+
     template_name = "historico/loja.html"
     required_capability = HISTORICO_VISUALIZAR
+    eventos_por_pagina = 30
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        loja_codigo = kwargs["loja_codigo"]
-        historicos = HistoricoExecucao.objects.filter(
-            loja_codigo=loja_codigo
-        ).order_by("-finalizado_em", "-criado_em")
-        ctx["loja_codigo"] = loja_codigo
-        ctx["loja_nome"] = historicos.first().loja_nome if historicos.exists() else ""
-        ctx["historicos"] = historicos
+        loja = get_object_or_404(Loja, codigo=kwargs["loja_codigo"])
+        perfil = montar_perfil_loja(loja)
+
+        tipo_evento = (self.request.GET.get("evento") or "").strip()
+        eventos = perfil.eventos
+        if tipo_evento:
+            eventos = [e for e in eventos if e.tipo_codigo == tipo_evento]
+
+        pagina = Paginator(eventos, self.eventos_por_pagina).get_page(
+            self.request.GET.get("pagina")
+        )
+
+        ctx.update(
+            {
+                "perfil": perfil,
+                "loja": loja,
+                "eventos_pagina": pagina,
+                "tipo_evento": tipo_evento,
+                "tipos_evento": [(t.value, ROTULOS_EVENTO[t]) for t in TipoEvento],
+            }
+        )
         return ctx
 
 
@@ -49,9 +69,9 @@ class HistoricoAtivoTimelineView(CapabilityRequiredMixin, TemplateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ativo = kwargs["ativo"]
-        timeline = HistoricoAtivoTimeline.objects.filter(
-            ativo=ativo
-        ).order_by("-ocorrido_em")
+        timeline = HistoricoAtivoTimeline.objects.filter(ativo=ativo).order_by(
+            "-ocorrido_em"
+        )
         ctx["ativo"] = ativo
         ctx["timeline"] = timeline
         return ctx
@@ -73,14 +93,23 @@ class HistoricoBuscaView(CapabilityRequiredMixin, TemplateView):
         if loja:
             historicos = historicos.filter(loja_codigo__icontains=loja)
         if q:
-            historicos = historicos.filter(
-                protocolo__icontains=q
-            ) | HistoricoExecucao.objects.filter(
-                loja_nome__icontains=q
-            ) | HistoricoExecucao.objects.filter(
-                projeto_nome__icontains=q
+            historicos = (
+                historicos.filter(protocolo__icontains=q)
+                | HistoricoExecucao.objects.filter(loja_nome__icontains=q)
+                | HistoricoExecucao.objects.filter(projeto_nome__icontains=q)
             )
             historicos = historicos.distinct().order_by("-finalizado_em")
+
+        lojas = []
+        termo_loja = loja or q
+        if termo_loja:
+            lojas = list(
+                Loja.objects.filter(
+                    Q(codigo__icontains=termo_loja)
+                    | Q(hist__icontains=termo_loja)
+                    | Q(nome__icontains=termo_loja)
+                ).order_by("codigo")[:10]
+            )
 
         timeline = None
         if ativo:
@@ -93,4 +122,5 @@ class HistoricoBuscaView(CapabilityRequiredMixin, TemplateView):
         ctx["ativo"] = ativo
         ctx["historicos"] = historicos[:100]
         ctx["timeline"] = timeline
+        ctx["lojas"] = lojas
         return ctx

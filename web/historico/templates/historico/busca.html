@@ -27,6 +27,20 @@
     </form>
   </div>
 
+  {% if lojas %}
+  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
+    <h2 class="font-semibold text-slate-900 mb-3">Lojas</h2>
+    <div class="divide-y">
+      {% for l in lojas %}
+      <a href="{% url 'historico:loja' l.codigo %}" class="flex items-center justify-between py-2 text-sm hover:bg-slate-50 px-2 -mx-2 rounded">
+        <span><span class="font-medium">{{ l.codigo }}</span>{% if l.hist %} <span class="text-slate-400">· Hist {{ l.hist }}</span>{% endif %} — {{ l.nome }}{% if l.cidade %} <span class="text-slate-500">· {{ l.cidade }}/{{ l.uf }}</span>{% endif %}</span>
+        <span class="text-xs text-blue-600">Perfil histórico →</span>
+      </a>
+      {% endfor %}
+    </div>
+  </div>
+  {% endif %}
+
   {% if timeline is not None %}
   <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
     <h2 class="font-semibold text-slate-900 mb-3">Timeline do Ativo: {{ ativo }}</h2>
