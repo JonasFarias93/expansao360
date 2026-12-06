@@ -386,6 +386,8 @@ class ChamadoInformarContabilView(CapabilityRequiredMixin, View):
 
 
 class ChamadoInformarNFSaidaView(CapabilityRequiredMixin, View):
+    """Gate 3 (AGUARDANDO_NF → AGUARDANDO_COLETA): grava a NF junto com a transição (ADR-078)."""
+
     required_capability = "execucao.chamado.editar_referencias"
 
     @transaction.atomic
@@ -396,28 +398,24 @@ class ChamadoInformarNFSaidaView(CapabilityRequiredMixin, View):
             messages.error(request, "Chamado encerrado (finalizado ou cancelado). Não é possível alterar.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        if chamado.tipo != Chamado.Tipo.ENVIO:
-            messages.error(request, "Ação disponível apenas para chamados do tipo ENVIO.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
-
-        if not (chamado.contabilidade_numero or "").strip():
-            messages.error(request, "Informe o chamado contábil antes da NF de saída.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
-
         numero = (request.POST.get("nf_saida_numero") or "").strip()
         if not numero:
             messages.error(request, "Informe o número da NF de saída.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         chamado.nf_saida_numero = numero
-        chamado.status = Chamado.Status.AGUARDANDO_COLETA
         try:
             chamado.full_clean()
+            transicionar(
+                chamado,
+                Chamado.Status.AGUARDANDO_COLETA,
+                request.user,
+                campos=["nf_saida_numero"],
+            )
         except ValidationError as exc:
             _push_validation_error_messages(request, exc)
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        chamado.save(update_fields=["nf_saida_numero", "status"])
         messages.success(request, "NF de saída informada.")
         return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
