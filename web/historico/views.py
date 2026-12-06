@@ -9,10 +9,13 @@ from django.views.generic import TemplateView
 from iam.mixins import CapabilityRequiredMixin
 from historico.models import HistoricoExecucao, HistoricoAtivoTimeline
 
+# RF-10: o Histórico exige capability própria.
+HISTORICO_VISUALIZAR = "historico.visualizar"
+
 
 class HistoricoExecucaoDetalheView(CapabilityRequiredMixin, TemplateView):
     template_name = "historico/detalhe_execucao.html"
-    required_capability = "execucao.chamado.visualizar"
+    required_capability = HISTORICO_VISUALIZAR
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -25,7 +28,7 @@ class HistoricoExecucaoDetalheView(CapabilityRequiredMixin, TemplateView):
 
 class HistoricoLojaView(CapabilityRequiredMixin, TemplateView):
     template_name = "historico/loja.html"
-    required_capability = "execucao.chamado.visualizar"
+    required_capability = HISTORICO_VISUALIZAR
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -41,7 +44,7 @@ class HistoricoLojaView(CapabilityRequiredMixin, TemplateView):
 
 class HistoricoAtivoTimelineView(CapabilityRequiredMixin, TemplateView):
     template_name = "historico/ativo_timeline.html"
-    required_capability = "execucao.chamado.visualizar"
+    required_capability = HISTORICO_VISUALIZAR
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
@@ -56,7 +59,7 @@ class HistoricoAtivoTimelineView(CapabilityRequiredMixin, TemplateView):
 
 class HistoricoBuscaView(CapabilityRequiredMixin, TemplateView):
     template_name = "historico/busca.html"
-    required_capability = "execucao.chamado.visualizar"
+    required_capability = HISTORICO_VISUALIZAR
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
