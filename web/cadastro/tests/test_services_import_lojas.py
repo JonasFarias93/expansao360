@@ -67,7 +67,7 @@ class TestImportarLojasService(TestCase):
                 "Cidade": "SAO PAULO",
                 "UF": "sp",
                 "Logomarca": "raia",
-                "Telefone": "(11) 0000-0000",
+                "Telefone": "(11) 3171-0248",
                 "IP Banco 12": "10.0.6.1",
             }
         ]
@@ -83,12 +83,12 @@ class TestImportarLojasService(TestCase):
         self.assertEqual(Loja.objects.count(), 1)
 
         rows2 = [dict(rows[0])]
-        rows2[0]["Telefone"] = "(11) 00000000"
+        rows2[0]["Telefone"] = "(11) 31710249"
         r3 = importar_lojas(rows2)
         self.assertEqual(r3["updated"], 1)
 
         loja = Loja.objects.get(codigo="6")
-        self.assertEqual(loja.telefone, "(11) 00000000")
+        self.assertEqual(loja.telefone, "(11) 31710249")
 
 
 class TestImportLojasCommand(TestCase):
@@ -115,7 +115,7 @@ LINHA_LOJA_TESTE = {
     "Hist.": "6",
     "Nome Filial": "LOJA TESTE",
     "Logomarca": "raia",
-    "Telefone": "(11) 0000-0000",
+    "Telefone": "(11) 3171-0248",
 }
 
 
@@ -128,12 +128,12 @@ class TestImportLojasPreservaSegmentacao(TestCase):
         importar_lojas([LINHA_LOJA_TESTE])
         Loja.objects.filter(codigo="6").update(segmentacao="SEGMENTADO")
 
-        alterada = dict(LINHA_LOJA_TESTE, Telefone="(11) 1111-1111")
+        alterada = dict(LINHA_LOJA_TESTE, Telefone="(11) 3171-0250")
         resultado = importar_lojas([alterada])
 
         loja = Loja.objects.get(codigo="6")
         self.assertEqual(resultado["updated"], 1)
-        self.assertEqual(loja.telefone, "(11) 1111-1111")
+        self.assertEqual(loja.telefone, "(11) 3171-0250")
         self.assertEqual(loja.segmentacao, "SEGMENTADO")
 
     def test_quando_importar_loja_nova_entao_segmentacao_padrao(self) -> None:

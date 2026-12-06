@@ -102,3 +102,15 @@ web/redes/regras/*
 !web/redes/regras/regras-rede.example.json
 *.regras-rede.json
 regras-rede.local.json
+
+# =========================
+# Planilhas operacionais reais (lojas, chamados, IPs) — nunca commitar
+# Exceção: planilhas fictícias dos testes
+# =========================
+*.xls
+*.xlsx
+*.xlsm
+*.csv
+!web/*/tests/fixtures/*.xls
+!web/*/tests/fixtures/*.xlsx
+!web/*/tests/fixtures/*.csv
