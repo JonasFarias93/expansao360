@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from django.urls import reverse
 from django.utils import timezone
-from execucao.models import Chamado
+from execucao.models import Chamado, ExecutionSession
 from execucao.services.execution_session import create_active_session
 from chamados.tests._base import WebAuthBaseTestCase, grant_cap
 from iam.models import UserCapability
@@ -178,7 +178,7 @@ class TestChamadoFinalizarAjaxView(WebAuthBaseTestCase):
 
         sessao.refresh_from_db()
         self.assertIsNotNone(sessao.ended_at)
-        self.assertEqual(sessao.ended_reason, "FINALIZE")
+        self.assertEqual(sessao.ended_reason, ExecutionSession.EndReason.FINALIZADO)
 
     def test_quando_finalizar_com_tudo_ok_entao_registra_finalizado_em(self) -> None:
         # B2: a finalização grava a data junto com o status (mesmo save)

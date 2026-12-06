@@ -715,7 +715,7 @@ class ChamadoFinalizarView(CapabilityRequiredMixin, View):
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         sessao.ended_at = timezone.now()
-        sessao.ended_reason = "FINALIZE"
+        sessao.ended_reason = sessao.EndReason.FINALIZADO
         sessao.save(update_fields=["ended_at", "ended_reason"])
         _registrar_log_finalizacao(chamado=chamado, user=request.user)
 
