@@ -34,6 +34,8 @@ def recalcular_status(chamado: Chamado) -> Chamado.Status:
     - Idempotente
     - Nunca regride
     - Não mexe em EM_ABERTURA (contrato)
+    - Avança um gate por vez, em ordem: nenhum gate é pulado (B1). NF preenchida só
+      promove quando o Chamado já passou pelo Gate 2 (AGUARDANDO_NF).
     """
     atual = str(chamado.status)
 
@@ -41,19 +43,24 @@ def recalcular_status(chamado: Chamado) -> Chamado.Status:
         return chamado.status
 
     novo = atual
+    contabil_ok = bool((chamado.contabilidade_numero or "").strip())
+    nf_ok = bool((chamado.nf_saida_numero or "").strip())
 
-    # primeiro save após abertura => EM_EXECUCAO
-    if atual == "ABERTO":
+    # Gate 1 (regra atual): primeiro save após abertura => EM_EXECUCAO
+    if novo == "ABERTO":
         novo = _promote(novo, "EM_EXECUCAO")
 
-
-    #  NF Saída preenchida => AGUARDANDO_COLETA (maior precedência)
-    if bool((chamado.nf_saida_numero or "").strip()):
-        novo = _promote(novo, "AGUARDANDO_COLETA")
-
-    #  Itens bipados + contábil preenchido => AGUARDANDO_NF
-    contabil_ok = bool((chamado.contabilidade_numero or "").strip())
-    if contabil_ok and chamado.pode_liberar_nf():
+    # Gate 2 (regra atual): itens bipados/confirmados + contábil => AGUARDANDO_NF
+    if novo == "EM_EXECUCAO" and contabil_ok and chamado.pode_liberar_nf():
         novo = _promote(novo, "AGUARDANDO_NF")
 
+    # Gate 3 (regra atual): contábil + NF de saída => AGUARDANDO_COLETA
+    if novo == "AGUARDANDO_NF" and contabil_ok and nf_ok:
+        novo = _promote(novo, "AGUARDANDO_COLETA")
+
     return Chamado.Status(novo)
+
+
+def aceita_nf_saida(status: str) -> bool:
+    """A NF de saída só é registrada a partir de AGUARDANDO_NF (depois do Gate 2)."""
+    return _rank(str(status)) >= _rank("AGUARDANDO_NF")

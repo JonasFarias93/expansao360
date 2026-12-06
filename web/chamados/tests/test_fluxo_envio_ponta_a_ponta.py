@@ -148,7 +148,6 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
         self.assertEqual(self._status(chamado), Chamado.Status.ABERTO)
 
     # ---- Gate 2: EM_EXECUCAO → AGUARDANDO_NF
-    @pytest.mark.xfail(strict=True, reason="Fase 0.1 (B1): salvar com NF pula gates")
     def test_passo3_pular_gates_informando_nf_no_salvar_e_bloqueado(self) -> None:
         chamado = self._ate_em_execucao()
         self._salvar_execucao(chamado, nf_saida_numero="999")

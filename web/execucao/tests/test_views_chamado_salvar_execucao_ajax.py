@@ -148,9 +148,10 @@ class TestChamadoSalvarExecucaoAjaxView(WebAuthBaseTestCase):
 
         self.assertIsNone(get_active_session(chamado=chamado))
 
-    def test_quando_nf_saida_preenchida_entao_promove_aguardando_coleta_e_encerra_sessao(
+    def test_quando_nf_saida_em_execucao_sem_itens_entao_nao_pula_gates_nem_grava_nf(
         self,
     ) -> None:
+        # B1: Chamado com 0 itens não pode ir de EM_EXECUCAO para AGUARDANDO_COLETA via salvar
         chamado = Chamado.objects.create(
             loja=self.loja,
             projeto=self.projeto,
@@ -159,6 +160,7 @@ class TestChamadoSalvarExecucaoAjaxView(WebAuthBaseTestCase):
             status=Chamado.Status.EM_EXECUCAO,
             tipo=Chamado.Tipo.ENVIO,
         )
+        self.assertFalse(chamado.itens.exists())
 
         create_active_session(chamado=chamado, user=self.user)
 
@@ -170,8 +172,34 @@ class TestChamadoSalvarExecucaoAjaxView(WebAuthBaseTestCase):
         self.assertEqual(resp.status_code, 200)
 
         chamado.refresh_from_db()
-        self.assertEqual(str(chamado.status), str(Chamado.Status.AGUARDANDO_COLETA))
+        self.assertEqual(str(chamado.status), str(Chamado.Status.EM_EXECUCAO))
+        self.assertFalse(chamado.nf_saida_numero)
 
+    def test_quando_aguardando_nf_e_nf_saida_preenchida_entao_promove_aguardando_coleta(
+        self,
+    ) -> None:
+        chamado = Chamado.objects.create(
+            loja=self.loja,
+            projeto=self.projeto,
+            subprojeto=self.sub,
+            kit=self.kit,
+            status=Chamado.Status.AGUARDANDO_NF,
+            tipo=Chamado.Tipo.ENVIO,
+            contabilidade_numero="CTB-9",
+        )
+
+        create_active_session(chamado=chamado, user=self.user)
+
+        resp = self.client.post(
+            self._url(chamado.id),
+            data={"contabilidade_numero": "CTB-9", "nf_saida_numero": "12345"},
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(resp.status_code, 200)
+
+        chamado.refresh_from_db()
+        self.assertEqual(str(chamado.status), str(Chamado.Status.AGUARDANDO_COLETA))
+        self.assertEqual(chamado.nf_saida_numero, "12345")
         self.assertIsNone(get_active_session(chamado=chamado))
 
     def test_quando_item_configurado_entao_permanece_em_execucao_e_encerra_sessao(

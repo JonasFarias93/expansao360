@@ -148,12 +148,59 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
             str(recalcular_status(self.chamado)), str(Chamado.Status.AGUARDANDO_COLETA)
         )
 
-    def test_quando_nf_saida_preenchida_em_execucao_entao_promove_para_aguardando_coleta(
+    def test_quando_nf_saida_preenchida_em_execucao_sem_contabil_entao_nao_pula_gates(
         self,
     ) -> None:
+        # B1: NF preenchida não leva direto a AGUARDANDO_COLETA (pularia Gate 2 e Gate 3)
         self.chamado.status = Chamado.Status.EM_EXECUCAO
         self.chamado.nf_saida_numero = "12345"
         self.chamado.save(update_fields=["status", "nf_saida_numero"])
+
+        self.assertEqual(
+            str(recalcular_status(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
+        )
+
+    def test_quando_chamado_sem_itens_com_contabil_e_nf_entao_continua_em_execucao(
+        self,
+    ) -> None:
+        self.chamado.kit = None
+        self.chamado.status = Chamado.Status.EM_EXECUCAO
+        self.chamado.contabilidade_numero = "PED-B1"
+        self.chamado.nf_saida_numero = "12345"
+        self.chamado.save(
+            update_fields=["kit", "status", "contabilidade_numero", "nf_saida_numero"]
+        )
+        self.assertFalse(self.chamado.itens.exists())
+
+        self.assertEqual(
+            str(recalcular_status(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
+        )
+
+    def test_quando_aguardando_nf_com_contabil_e_nf_entao_promove_para_aguardando_coleta(
+        self,
+    ) -> None:
+        self.chamado.status = Chamado.Status.AGUARDANDO_NF
+        self.chamado.contabilidade_numero = "PED-002"
+        self.chamado.nf_saida_numero = "12345"
+        self.chamado.save(
+            update_fields=["status", "contabilidade_numero", "nf_saida_numero"]
+        )
+
+        self.assertEqual(
+            str(recalcular_status(self.chamado)), str(Chamado.Status.AGUARDANDO_COLETA)
+        )
+
+    def test_quando_em_execucao_passa_gate2_e_tem_nf_entao_avanca_um_gate_por_vez(
+        self,
+    ) -> None:
+        # Gates avaliados em sequência: Gate 2 (itens + contábil) e depois Gate 3 (NF)
+        self.chamado.status = Chamado.Status.EM_EXECUCAO
+        self.chamado.contabilidade_numero = "PED-003"
+        self.chamado.nf_saida_numero = "12345"
+        self.chamado.save(
+            update_fields=["status", "contabilidade_numero", "nf_saida_numero"]
+        )
+        self._deixar_itens_ok_para_nf()
 
         self.assertEqual(
             str(recalcular_status(self.chamado)), str(Chamado.Status.AGUARDANDO_COLETA)

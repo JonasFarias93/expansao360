@@ -18,7 +18,7 @@ from django.http import HttpResponseBadRequest, JsonResponse, QueryDict
 from django.views import View
 from django.views.generic import TemplateView
 
-from chamados.services.chamado_status import recalcular_status
+from chamados.services.chamado_status import aceita_nf_saida, recalcular_status
 from chamados.services.mac_ativo import (
     anotar_coleta_mac,
     item_coleta_mac,
@@ -426,17 +426,25 @@ class ChamadoSalvarExecucaoView(CapabilityRequiredMixin, View):
             if changed_fields:
                 item.save(update_fields=changed_fields)
 
+        nf_anterior = chamado.nf_saida_numero
         form = ChamadoDadosFiscaisForm(request.POST, instance=chamado)
-        if form.is_valid():
-            form.save()
-        else:
+        if not form.is_valid():
             messages.error(request, "Dados fiscais inválidos. Verifique os campos.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
+        chamado = form.save(commit=False)
         novo_status = recalcular_status(chamado)
-        if novo_status != chamado.status:
-            chamado.status = novo_status
-            chamado.save(update_fields=["status"])
+
+        # B1: a NF só é gravada depois do Gate 2; antes disso o valor enviado é descartado
+        if not aceita_nf_saida(novo_status) and (chamado.nf_saida_numero or "") != (nf_anterior or ""):
+            chamado.nf_saida_numero = nf_anterior
+            messages.warning(
+                request,
+                "NF de saída não registrada: informe o chamado contábil com todos os itens OK primeiro.",
+            )
+
+        chamado.status = novo_status
+        chamado.save(update_fields=["contabilidade_numero", "nf_saida_numero", "status"])
 
         end_session_save(chamado=chamado, actor=request.user)
 
