@@ -24,6 +24,7 @@ from chamados.services.transicoes import (
     aceita_nf_saida,
     avancar_no_salvar,
     garantir_editavel,
+    proxima_etapa,
 )
 from chamados.services.mac_ativo import (
     anotar_coleta_mac,
@@ -355,6 +356,9 @@ class ChamadoExecucaoView(CapabilityRequiredMixin, TemplateView):
         itens = list(itens_qs)
         anotar_coleta_mac(itens)  # ADR-076: campo MAC e MAC já registrado do mesmo Ativo
 
+        # Fase 2.5 (RF-06): o gate da próxima etapa diz o que falta; o template só mostra
+        destino, pendencias_proxima = proxima_etapa(chamado)
+
         evidencias = EvidenciaChamado.objects.filter(chamado=chamado).order_by("-criado_em", "-id")
         evidencia_tipos = list(EvidenciaChamado.Tipo.choices)
 
@@ -382,6 +386,9 @@ class ChamadoExecucaoView(CapabilityRequiredMixin, TemplateView):
             "can_edit": can_edit,
             "can_finalize": can_finalize,
             "can_cancelar": can_cancelar,
+            "proxima_etapa": destino,
+            "proxima_etapa_label": Chamado.Status(destino).label if destino else "",
+            "pendencias_proxima_etapa": pendencias_proxima,
         })
         return ctx
 

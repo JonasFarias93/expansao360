@@ -1,0 +1,18 @@
+{# Fase 2.5 (RF-06): pendências devolvidas pelo gate da próxima etapa. O template não decide nada. #}
+{% if proxima_etapa %}
+  <div id="pendencias-proxima-etapa"
+       class="rounded-2xl border {% if pendencias_proxima_etapa %}border-amber-200 bg-amber-50{% else %}border-emerald-200 bg-emerald-50{% endif %} p-4">
+    <div class="text-sm font-semibold text-slate-900">
+      Próxima etapa: {{ proxima_etapa_label }}
+    </div>
+    {% if pendencias_proxima_etapa %}
+      <ul class="mt-2 space-y-1 text-sm text-amber-900 list-disc list-inside">
+        {% for p in pendencias_proxima_etapa %}
+          <li data-codigo="{{ p.code }}">{{ p.message }}</li>
+        {% endfor %}
+      </ul>
+    {% else %}
+      <div class="mt-1 text-sm text-emerald-800">Sem pendências para avançar.</div>
+    {% endif %}
+  </div>
+{% endif %}

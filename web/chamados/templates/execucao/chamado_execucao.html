@@ -27,6 +27,8 @@
           {% include "execucao/components/_itens_chamado_execucao.html" with chamado=chamado itens=itens %}
 
 
+          {% include "execucao/components/_pendencias_proxima_etapa.html" %}
+
           {% include "execucao/components/_salvar_execucao_bar.html" with chamado=chamado sessao_do_usuario=can_edit_dados_fiscais %}
 
           {# Dados fiscais + evidências #}

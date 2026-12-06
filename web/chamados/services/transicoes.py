@@ -221,3 +221,22 @@ def confirmar_coleta(chamado: Chamado, usuario=None) -> None:
     chamado.coleta_confirmada_em = timezone.now()
     chamado.coleta_confirmada_por = usuario if getattr(usuario, "pk", None) else None
     chamado.save(update_fields=["coleta_confirmada", "coleta_confirmada_em", "coleta_confirmada_por"])
+
+
+# Próxima etapa do fluxo principal, para a tela mostrar o que falta (RF-06)
+_PROXIMA_ETAPA = {
+    S.ABERTO: S.EM_EXECUCAO,
+    S.EM_EXECUCAO: S.AGUARDANDO_NF,
+    S.AGUARDANDO_NF: S.AGUARDANDO_COLETA,
+    S.AGUARDANDO_COLETA: S.FINALIZADO,
+}
+
+
+def proxima_etapa(chamado: Chamado) -> tuple[str | None, gates.Pendencias]:
+    """(destino, pendências do gate). Encerrado ou em abertura: (None, [])."""
+    destino = _PROXIMA_ETAPA.get(str(chamado.status))
+    if destino is None:
+        return None, []
+    if chamado.tipo == Chamado.Tipo.RETORNO and destino == S.AGUARDANDO_NF:
+        destino = S.FINALIZADO
+    return destino, pendencias_da_transicao(chamado, destino)
