@@ -1,0 +1,73 @@
+{% extends "base.html" %}
+{% block title %}Histórico — Chamados{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+  {% include "historico/partials/_nav.html" with titulo="Chamados" %}
+
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="filtros">
+    <form method="get" class="grid grid-cols-2 md:grid-cols-6 gap-3 text-sm">
+      <input name="q" value="{{ filtros.q }}" placeholder="Protocolo, NF, contábil, loja, projeto, ativo, série…" class="col-span-2 md:col-span-3 border rounded px-3 py-2"/>
+      <input name="loja" value="{{ filtros.loja }}" placeholder="Loja (código / Java)" class="border rounded px-3 py-2"/>
+      <select name="status" class="border rounded px-3 py-2">
+        <option value="">Todos os status</option>
+        {% for valor, rotulo in status_opcoes %}<option value="{{ valor }}" {% if valor == filtros.status %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+      </select>
+      <select name="tipo" class="border rounded px-3 py-2">
+        <option value="">ENVIO e RETORNO</option>
+        {% for valor, rotulo in tipo_opcoes %}<option value="{{ valor }}" {% if valor == filtros.tipo %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+      </select>
+      <label class="block text-xs text-slate-500">Aberto de
+        <input type="date" name="de" value="{{ filtros.de|date:'Y-m-d' }}" class="mt-1 w-full border rounded px-2 py-2 text-sm text-slate-900"/>
+      </label>
+      <label class="block text-xs text-slate-500">até
+        <input type="date" name="ate" value="{{ filtros.ate|date:'Y-m-d' }}" class="mt-1 w-full border rounded px-2 py-2 text-sm text-slate-900"/>
+      </label>
+      <div class="col-span-2 md:col-span-4 flex items-end justify-end gap-2">
+        {% if filtros.ativos %}<a href="{% url 'historico:chamados' %}" class="px-4 py-2 text-slate-600 hover:underline">Limpar</a>{% endif %}
+        <button class="px-4 py-2 bg-slate-900 text-white rounded hover:bg-slate-700">Filtrar</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="lista-chamados">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold text-slate-900">Resultados</h2>
+      <span class="text-xs text-slate-500">{{ pagina.paginator.count }} chamado{{ pagina.paginator.count|pluralize }}</span>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead>
+          <tr class="text-left text-xs text-slate-500 border-b border-slate-200">
+            <th class="py-2 pr-4">Protocolo</th><th class="py-2 pr-4">Tipo</th><th class="py-2 pr-4">Loja</th><th class="py-2 pr-4">Projeto</th><th class="py-2 pr-4">Status</th><th class="py-2 pr-4">Aberto</th><th class="py-2 pr-4">NF</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          {% for c in pagina %}
+          <tr class="hover:bg-slate-50">
+            <td class="py-2 pr-4"><a href="{% url 'historico:execucao_detalhe' c.id %}" class="font-medium text-blue-700 hover:underline">{{ c.protocolo }}</a></td>
+            <td class="py-2 pr-4">{{ c.tipo }}</td>
+            <td class="py-2 pr-4"><a href="{% url 'historico:loja' c.loja.codigo %}" class="hover:underline">{{ c.loja.codigo }} — {{ c.loja.nome }}</a></td>
+            <td class="py-2 pr-4 text-slate-600">{{ c.projeto.nome|default:"Avulso" }}</td>
+            <td class="py-2 pr-4">
+              <span class="text-xs px-2 py-0.5 rounded {% if c.status == 'FINALIZADO' %}bg-emerald-50 text-emerald-700{% elif c.status == 'CANCELADO' %}bg-rose-50 text-rose-700{% else %}bg-amber-50 text-amber-700{% endif %}">{{ c.get_status_display }}</span>
+            </td>
+            <td class="py-2 pr-4 text-slate-600">{{ c.criado_em|date:"d/m/Y" }}</td>
+            <td class="py-2 pr-4 text-slate-600">{% if c.nf_saida_numero %}<a href="{% url 'historico:nf' c.nf_saida_numero %}" class="hover:underline">{{ c.nf_saida_numero }}</a>{% else %}—{% endif %}</td>
+          </tr>
+          {% empty %}
+          <tr><td colspan="7" class="py-2 text-slate-500">Nenhum chamado encontrado.</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    {% if pagina.paginator.num_pages > 1 %}
+    <div class="flex items-center justify-between mt-4 text-sm">
+      {% if pagina.has_previous %}<a href="?{{ query_sem_pagina }}&pagina={{ pagina.previous_page_number }}" class="text-blue-600 hover:underline">← Mais recentes</a>{% else %}<span></span>{% endif %}
+      <span class="text-xs text-slate-500">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+      {% if pagina.has_next %}<a href="?{{ query_sem_pagina }}&pagina={{ pagina.next_page_number }}" class="text-blue-600 hover:underline">Mais antigos →</a>{% else %}<span></span>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

@@ -18,7 +18,7 @@ def user_has_capability(user, code: str) -> bool:
     return UserCapability.objects.filter(user=user, capability__code=code).exists()
 
 
-def capability_required(code: str, *, redirect_to="execucao:historico"):
+def capability_required(code: str, *, redirect_to="execucao:fila"):
     def decorator(view_func):
         @wraps(view_func)
         def _wrapped(request, *args, **kwargs):

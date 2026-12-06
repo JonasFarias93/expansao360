@@ -3,9 +3,10 @@
 from django.conf import settings
 from django.conf.urls.static import static
 from django.contrib import admin
+from django.contrib.auth import views as auth_views
 from django.shortcuts import redirect, render
 from django.urls import include, path
-from django.contrib.auth import views as auth_views
+from django.views.generic import RedirectView
 
 
 def root_redirect(request):
@@ -18,6 +19,11 @@ urlpatterns = [
     path("logout/", auth_views.LogoutView.as_view(), name="logout"),
     path("admin/", admin.site.urls),
     path("", root_redirect),
+    # Endereço antigo do "Histórico de Chamados": unificado na Central de Histórico
+    path(
+        "execucao/historico/",
+        RedirectView.as_view(pattern_name="historico:chamados", query_string=True, permanent=True),
+    ),
     # Operation
     path("execucao/", include(("execucao.urls", "execucao"), namespace="execucao")),
     # Registry (cadastro)

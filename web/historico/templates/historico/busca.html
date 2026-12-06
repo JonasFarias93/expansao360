@@ -3,13 +3,7 @@
 {% block content %}
 <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
-  <div class="flex flex-wrap items-center justify-between gap-3">
-    <div>
-      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Central de Histórico</p>
-      <h1 class="text-2xl font-bold text-slate-900">Memória operacional</h1>
-    </div>
-    <span class="text-xs text-slate-400">Somente leitura · consolida chamados, execução e cadastro</span>
-  </div>
+  {% include "historico/partials/_nav.html" with titulo="Memória operacional" %}
 
   {# ── Busca global ─────────────────────────────────────── #}
   <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="busca">
@@ -96,7 +90,7 @@
     <a href="?tipo=loja" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><p class="font-semibold text-slate-900">Por loja</p><p class="text-xs text-slate-500 mt-1">Perfil histórico consolidado</p></a>
     <a href="?tipo=ativo" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><p class="font-semibold text-slate-900">Por ativo</p><p class="text-xs text-slate-500 mt-1">Localização e movimentações</p></a>
     <a href="?tipo=nf" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><p class="font-semibold text-slate-900">Por nota fiscal</p><p class="text-xs text-slate-500 mt-1">Documentos e vínculos</p></a>
-    <a href="?tipo=chamado" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><p class="font-semibold text-slate-900">Por chamado</p><p class="text-xs text-slate-500 mt-1">Linha do tempo operacional</p></a>
+    <a href="{% url 'historico:chamados' %}" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><p class="font-semibold text-slate-900">Chamados</p><p class="text-xs text-slate-500 mt-1">Lista com filtros e linha do tempo</p></a>
     <a href="{% url 'historico:auditoria' %}" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><p class="font-semibold text-slate-900">Auditoria</p><p class="text-xs text-slate-500 mt-1">Ações e responsáveis</p></a>
   </section>
 

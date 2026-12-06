@@ -3,8 +3,9 @@
 {% block content %}
 <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
+  {% include "historico/partials/_nav.html" %}
   <div class="flex items-center justify-between text-sm">
-    <a href="{% url 'historico:loja' chamado.loja.codigo %}" class="text-slate-500 hover:underline">← Loja {{ chamado.loja.codigo }}</a>
+    <a href="{% url 'historico:chamados' %}" class="text-slate-500 hover:underline">← Lista de chamados</a>
     <a href="{% url 'execucao:chamado_detalhe' chamado.id %}" class="text-xs text-blue-600 hover:underline">Abrir na operação →</a>
   </div>
 

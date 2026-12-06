@@ -13,7 +13,6 @@ urlpatterns = [
     # FILA / HISTÓRICO
     # ======================
     path("", execucao_views.ChamadoFilaView.as_view(), name="fila"),
-    path("historico/", chamados_views.HistoricoView.as_view(), name="historico"),
     # ======================
     # CHAMADO
     # ======================

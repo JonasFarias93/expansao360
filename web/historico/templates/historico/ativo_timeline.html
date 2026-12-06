@@ -4,10 +4,7 @@
 {% with r=rastreio loc=rastreio.localizacao %}
 <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
-  <div class="flex items-center justify-between text-sm">
-    <a href="{% url 'historico:busca' %}" class="text-slate-500 hover:underline">← Central de Histórico</a>
-    <span class="text-xs text-slate-400">Somente leitura · localização muda só com chamado finalizado</span>
-  </div>
+  {% include "historico/partials/_nav.html" %}
 
   {# ── Identificação + localização ─────────────────────────── #}
   <section class="grid md:grid-cols-3 gap-4" data-secao="identificacao">

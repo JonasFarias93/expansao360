@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from cadastro.models import Loja
+from chamados.models import Chamado
 from django.core.paginator import Paginator
 from django.http import Http404
 from django.shortcuts import get_object_or_404
@@ -21,6 +22,7 @@ from historico.services.consulta_chamado import (
     montar_consulta_chamado,
 )
 from historico.services.eventos import ROTULOS_EVENTO, TipoEvento
+from historico.services.lista_chamados import FiltrosChamados, listar_chamados
 from historico.services.perfil_loja import montar_perfil_loja
 from historico.services.rastreio_ativo import montar_rastreio_ativo
 from historico.services.visao_geral import (
@@ -32,6 +34,33 @@ from historico.services.visao_geral import (
 
 # RF-10: o Histórico exige capability própria.
 HISTORICO_VISUALIZAR = "historico.visualizar"
+
+
+class HistoricoChamadosView(CapabilityRequiredMixin, TemplateView):
+    """Lista de Chamados da Central (substitui execucao:historico). Somente leitura."""
+
+    template_name = "historico/chamados.html"
+    required_capability = HISTORICO_VISUALIZAR
+    por_pagina = 50
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        filtros = FiltrosChamados.da_query(self.request.GET)
+        pagina = Paginator(listar_chamados(filtros), self.por_pagina).get_page(
+            self.request.GET.get("pagina")
+        )
+        params = self.request.GET.copy()
+        params.pop("pagina", None)
+        ctx.update(
+            {
+                "filtros": filtros,
+                "pagina": pagina,
+                "query_sem_pagina": params.urlencode(),
+                "status_opcoes": Chamado.Status.choices,
+                "tipo_opcoes": Chamado.Tipo.choices,
+            }
+        )
+        return ctx
 
 
 class HistoricoChamadoView(CapabilityRequiredMixin, TemplateView):

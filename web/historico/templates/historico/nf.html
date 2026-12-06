@@ -3,10 +3,7 @@
 {% block content %}
 <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
-  <div class="flex items-center justify-between text-sm">
-    <a href="{% url 'historico:busca' %}" class="text-slate-500 hover:underline">← Central de Histórico</a>
-    <span class="text-xs text-slate-400">Somente leitura</span>
-  </div>
+  {% include "historico/partials/_nav.html" %}
 
   <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="nf">
     <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Consulta por nota fiscal</p>

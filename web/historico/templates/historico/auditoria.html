@@ -3,15 +3,10 @@
 {% block content %}
 <div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
-  <div class="flex items-center justify-between text-sm">
-    <a href="{% url 'historico:busca' %}" class="text-slate-500 hover:underline">← Central de Histórico</a>
-    <span class="text-xs text-slate-400">Somente leitura · registros não podem ser editados nem removidos</span>
-  </div>
+  {% include "historico/partials/_nav.html" with titulo="Auditoria — ações e responsáveis" %}
 
   <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Auditoria</p>
-    <h1 class="text-2xl font-bold text-slate-900 mt-1">Ações e responsáveis</h1>
-    <p class="text-sm text-slate-500 mt-1">Toda ação de escrita e todo acesso negado no sistema (ADR-079).</p>
+    <p class="text-sm text-slate-500">Toda ação de escrita e todo acesso negado no sistema (ADR-079). Registros não podem ser editados nem removidos.</p>
 
     <form method="get" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-sm" data-secao="filtros">
       <input name="usuario" value="{{ filtros.usuario }}" placeholder="Usuário" class="border rounded px-3 py-2"/>

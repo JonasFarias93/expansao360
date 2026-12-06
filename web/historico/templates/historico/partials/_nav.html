@@ -1,0 +1,27 @@
+{# Navegação única da Central de Histórico — incluída no topo de todas as páginas #}
+{% with pagina=request.resolver_match.url_name tipo_q=request.GET.tipo %}
+<div class="space-y-3" data-secao="nav-central">
+  <div class="flex flex-wrap items-center justify-between gap-2">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Central de Histórico</p>
+      {% if titulo %}<h1 class="text-2xl font-bold text-slate-900">{{ titulo }}</h1>{% endif %}
+    </div>
+    <span class="text-xs text-slate-400">Somente leitura</span>
+  </div>
+  <nav class="flex flex-wrap gap-1 border-b border-slate-200 text-sm" aria-label="Páginas do Histórico">
+    {% url 'historico:busca' as url_busca %}
+    <a href="{{ url_busca }}" data-aba="visao-geral"
+       class="px-3 py-2 -mb-px border-b-2 {% if pagina == 'busca' and not tipo_q %}border-slate-900 text-slate-900 font-medium{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">Visão geral</a>
+    <a href="{% url 'historico:chamados' %}" data-aba="chamados"
+       class="px-3 py-2 -mb-px border-b-2 {% if pagina == 'chamados' or pagina == 'execucao_detalhe' or pagina == 'busca' and tipo_q == 'chamado' %}border-slate-900 text-slate-900 font-medium{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">Chamados</a>
+    <a href="{{ url_busca }}?tipo=loja" data-aba="lojas"
+       class="px-3 py-2 -mb-px border-b-2 {% if pagina == 'loja' or pagina == 'busca' and tipo_q == 'loja' %}border-slate-900 text-slate-900 font-medium{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">Lojas</a>
+    <a href="{{ url_busca }}?tipo=ativo" data-aba="ativos"
+       class="px-3 py-2 -mb-px border-b-2 {% if pagina == 'ativo_timeline' or pagina == 'busca' and tipo_q == 'ativo' or pagina == 'busca' and tipo_q == 'serie' %}border-slate-900 text-slate-900 font-medium{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">Ativos</a>
+    <a href="{{ url_busca }}?tipo=nf" data-aba="notas-fiscais"
+       class="px-3 py-2 -mb-px border-b-2 {% if pagina == 'nf' or pagina == 'busca' and tipo_q == 'nf' %}border-slate-900 text-slate-900 font-medium{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">Notas fiscais</a>
+    <a href="{% url 'historico:auditoria' %}" data-aba="auditoria"
+       class="px-3 py-2 -mb-px border-b-2 {% if pagina == 'auditoria' %}border-slate-900 text-slate-900 font-medium{% else %}border-transparent text-slate-500 hover:text-slate-800{% endif %}">Auditoria</a>
+  </nav>
+</div>
+{% endwith %}
