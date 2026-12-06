@@ -60,3 +60,11 @@ class TestCancelarChamado(WebAuthBaseTestCase):
         c = self._chamado(Chamado.Status.ABERTO)
         with self.assertRaises(ValidationError):
             cancelar_chamado(c, self.user, "   ")
+    def test_cancelamento_gera_evento_com_motivo(self):
+        c = self._chamado(Chamado.Status.EM_EXECUCAO)
+        cancelar_chamado(c, self.user, "Loja fechou.")
+        ev = c.eventos_status.get()
+        self.assertEqual(
+            (ev.de_status, ev.para_status, ev.usuario, ev.observacao),
+            (Chamado.Status.EM_EXECUCAO, Chamado.Status.CANCELADO, self.user, "Loja fechou."),
+        )

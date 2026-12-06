@@ -2,24 +2,18 @@
 from __future__ import annotations
 
 from django.core.exceptions import ValidationError
-from django.utils import timezone
 
 from chamados.models import Chamado
+from chamados.services.transicoes import STATUS_CANCELAVEIS, transicionar
 
-STATUS_CANCELAVEIS = {
-    Chamado.Status.EM_ABERTURA,
-    Chamado.Status.ABERTO,
-    Chamado.Status.EM_EXECUCAO,
-    Chamado.Status.AGUARDANDO_NF,
-    Chamado.Status.AGUARDANDO_COLETA,
-}
+__all__ = ["STATUS_CANCELAVEIS", "cancelar_chamado"]
 
 
 def cancelar_chamado(chamado: Chamado, user, motivo: str) -> None:
     """
-    Cancela um chamado com motivo obrigatório.
+    Cancela um chamado com motivo obrigatório, pela máquina de estados (ADR-078).
     - Não cancela FINALIZADO nem já CANCELADO.
-    - Registra quem cancelou, quando e por quê.
+    - Registra quem cancelou, quando e por quê (no Chamado e no evento de status).
     """
     if chamado.status == Chamado.Status.FINALIZADO:
         raise ValidationError("Chamado finalizado não pode ser cancelado.")
@@ -27,22 +21,4 @@ def cancelar_chamado(chamado: Chamado, user, motivo: str) -> None:
     if chamado.status == Chamado.Status.CANCELADO:
         raise ValidationError("Chamado já está cancelado.")
 
-    if chamado.status not in STATUS_CANCELAVEIS:
-        raise ValidationError(
-            f"Chamado com status '{chamado.get_status_display()}' não pode ser cancelado."
-        )
-
-    motivo = (motivo or "").strip()
-    if not motivo:
-        raise ValidationError("Informe o motivo do cancelamento.")
-
-    chamado.status = Chamado.Status.CANCELADO
-    chamado.cancelado_em = timezone.now()
-    chamado.cancelado_por = user
-    chamado.motivo_cancelamento = motivo
-    chamado.save(update_fields=[
-        "status",
-        "cancelado_em",
-        "cancelado_por",
-        "motivo_cancelamento",
-    ])
+    transicionar(chamado, Chamado.Status.CANCELADO, user, observacao=motivo or "")
