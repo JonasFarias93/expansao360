@@ -78,3 +78,24 @@ class InstalacaoItemAdmin(admin.ModelAdmin):
         "equipamento__nome",
         "tipo",
     )
+
+
+from .models import ChamadoEventoStatus  # noqa: E402
+
+
+@admin.register(ChamadoEventoStatus)
+class ChamadoEventoStatusAdmin(admin.ModelAdmin):
+    """ADR-078: log de transições é somente leitura."""
+
+    list_display = ("chamado", "de_status", "para_status", "usuario", "criado_em")
+    list_filter = ("para_status",)
+    search_fields = ("chamado__protocolo",)
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False

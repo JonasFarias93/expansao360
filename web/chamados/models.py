@@ -598,3 +598,45 @@ class EvidenciaChamado(models.Model):
 
     def __str__(self) -> str:
         return f"{self.get_tipo_display()} - {self.chamado.protocolo}"
+
+
+# ==================
+# eventos de status do chamado (ADR-078)
+# ==================
+class ChamadoEventoStatus(models.Model):
+    """
+    Uma linha por transição de status do Chamado (quem, quando, de → para).
+    Só inserção: não se altera nem se apaga um evento (auditoria, §13).
+    Gravado apenas por `chamados.services.transicoes.transicionar`.
+    """
+
+    chamado = models.ForeignKey(
+        Chamado, on_delete=models.CASCADE, related_name="eventos_status"
+    )
+    de_status = models.CharField(max_length=20, choices=Chamado.Status.choices)
+    para_status = models.CharField(max_length=20, choices=Chamado.Status.choices)
+    usuario = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name="eventos_status_chamado",
+    )
+    criado_em = models.DateTimeField(auto_now_add=True, db_index=True)
+    observacao = models.CharField(max_length=255, blank=True, default="")
+
+    class Meta:
+        ordering = ["criado_em", "id"]
+        verbose_name = "Evento de status do Chamado"
+        verbose_name_plural = "Eventos de status do Chamado"
+
+    def save(self, *args, **kwargs):  # type: ignore[override]
+        if self.pk is not None:
+            raise ValidationError("Evento de status é imutável: não pode ser alterado.")
+        return super().save(*args, **kwargs)
+
+    def delete(self, *args, **kwargs):  # type: ignore[override]
+        raise ValidationError("Evento de status é imutável: não pode ser apagado.")
+
+    def __str__(self) -> str:
+        return f"{self.chamado_id}: {self.de_status} -> {self.para_status}"
