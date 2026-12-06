@@ -2,7 +2,9 @@ from __future__ import annotations
 
 CAP_EXECUCAO_CHAMADO_VER = "execucao.chamado_ver"
 CAP_EXECUCAO_CHAMADO_EDITAR = "execucao.chamado_editar"
-CAP_EXECUCAO_CHAMADO_FINALIZAR = "execucao.chamado_finalizar"
+# B4: mesmo código criado pelo setup_capabilities e dado aos grupos.
+# O antigo "execucao.chamado_finalizar" é migrado (iam/migrations/0003).
+CAP_EXECUCAO_CHAMADO_FINALIZAR = "execucao.chamado.finalizar"
 CAP_EXECUCAO_SESSAO_TOMAR = "execucao.sessao_tomar"
 CAP_EXECUCAO_CHAMADO_CANCELAR = "execucao.chamado.cancelar"
 

@@ -154,7 +154,6 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
         self.assertEqual(self._status(chamado), Chamado.Status.EM_EXECUCAO)
         self.assertFalse(chamado.nf_saida_numero)
 
-    @pytest.mark.xfail(strict=True, reason="Fase 0.6 (B5): tecnico sem capability de contábil")
     def test_passo3_pular_gate2_com_item_pendente_e_bloqueado(self) -> None:
         chamado = self._ate_aberto()
         resp = self.client.post(
@@ -163,7 +162,6 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
         self.assertEqual(self._status(chamado), Chamado.Status.ABERTO)
         self.assertTrue(any("itens" in m for m in self._mensagens(resp)))
 
-    @pytest.mark.xfail(strict=True, reason="Fase 0.6 (B5): tecnico sem capability de contábil")
     def test_passo3_em_execucao_vai_para_aguardando_nf(self) -> None:
         self._ate_aguardando_nf()
 
@@ -174,19 +172,16 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
         self.client.post(self._url("chamado_informar_nf_saida", chamado), {"nf_saida_numero": "123456"})
         self.assertEqual(self._status(chamado), Chamado.Status.AGUARDANDO_NF)
 
-    @pytest.mark.xfail(strict=True, reason="Fase 0.6 (B5): tecnico sem capability de contábil")
     def test_passo4_confirmar_coleta_antes_da_nf_e_bloqueado(self) -> None:
         chamado = self._ate_aguardando_nf()
         self.client.post(self._url("chamado_confirmar_coleta", chamado))
         chamado.refresh_from_db()
         self.assertIsNone(chamado.coleta_confirmada_em)
 
-    @pytest.mark.xfail(strict=True, reason="Fase 0.6 (B5): tecnico sem capability de contábil/NF")
     def test_passo4_aguardando_nf_vai_para_aguardando_coleta(self) -> None:
         self._ate_aguardando_coleta()
 
     # ---- Gate 4 / finalização
-    @pytest.mark.xfail(strict=True, reason="Fase 0.6 (B4/B5): tecnico sem capability de finalizar")
     def test_passo5_finalizar_sem_coleta_e_bloqueado_com_pendencia(self) -> None:
         chamado = self._ate_aguardando_coleta()
         self._abrir_sessao(chamado)
@@ -198,7 +193,6 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
         self.assertEqual(codigos, ["COLETA_NAO_CONFIRMADA"])
         self.assertEqual(self._status(chamado), Chamado.Status.AGUARDANDO_COLETA)
 
-    @pytest.mark.xfail(strict=True, reason="Fase 0.3/0.6 (B2/B4/B5): finalizar sem data e sem capability")
     def test_passo5_aguardando_coleta_vai_para_finalizado(self) -> None:
         chamado = self._ate_aguardando_coleta()
         self.client.post(self._url("chamado_confirmar_coleta", chamado))
@@ -215,7 +209,6 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
         self.assertIsNotNone(chamado.finalizado_em)
 
     # ---- Imutabilidade após finalizar
-    @pytest.mark.xfail(strict=True, reason="Fase 0.6 (B4/B5): tecnico não chega a FINALIZADO")
     def test_passo6_finalizado_nao_aceita_evidencia_nova(self) -> None:
         chamado = self._ate_aguardando_coleta()
         self.client.post(self._url("chamado_confirmar_coleta", chamado))
