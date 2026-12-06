@@ -23,6 +23,16 @@ def capability_required(code: str, *, redirect_to="execucao:historico"):
         @wraps(view_func)
         def _wrapped(request, *args, **kwargs):
             if not user_has_capability(request.user, code):
+                from iam.auditoria import registrar
+
+                registrar(
+                    request=request,
+                    acao=getattr(request.resolver_match, "view_name", "") or request.path,
+                    resultado="NEGADO",
+                    capability=code,
+                    detalhe={"motivo": "capability", "redirecionado": True},
+                )
+                request._auditoria_ja_registrada = True
                 messages.error(
                     request, "Você não tem permissão para executar esta ação."
                 )

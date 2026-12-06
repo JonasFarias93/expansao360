@@ -1,6 +1,6 @@
 from django.conf import settings
 from django.contrib.auth.views import redirect_to_login
-from django.core.exceptions import PermissionDenied
+from iam.auditoria import CapabilityNegada
 from iam.decorators import user_has_capability
 
 
@@ -21,5 +21,5 @@ class CapabilityRequiredMixin:
         cap = self.required_capability
         if cap:
             if not request.user.is_superuser and not user_has_capability(request.user, cap):
-                raise PermissionDenied
+                raise CapabilityNegada(cap)
         return super().dispatch(request, *args, **kwargs)

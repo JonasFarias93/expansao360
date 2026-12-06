@@ -7,6 +7,7 @@ from django.core.exceptions import PermissionDenied
 from django.db import IntegrityError, transaction
 from django.utils import timezone
 from execucao.models import Chamado, ExecutionSession, ExecutionSessionLog
+from iam.auditoria import CapabilityNegada
 from iam.decorators import user_has_capability
 from iam.execucao_capabilities import CAP_EXECUCAO_SESSAO_TOMAR
 
@@ -65,7 +66,7 @@ class NoActiveSessionToTakeError(Exception):
 def take_session(*, chamado: Chamado, actor) -> ExecutionSession:
     # enforcement IAM (autoridade)
     if not user_has_capability(actor, CAP_EXECUCAO_SESSAO_TOMAR):
-        raise PermissionDenied
+        raise CapabilityNegada(CAP_EXECUCAO_SESSAO_TOMAR)
 
     now = timezone.now()
 

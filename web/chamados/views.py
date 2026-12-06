@@ -38,6 +38,7 @@ from execucao.services.execution_session import (
     get_active_session,
     usuario_tem_sessao_ativa_no_chamado,
 )
+from iam.auditoria import marcar_negacao
 from iam.decorators import user_has_capability
 from iam.execucao_capabilities import (
     CAP_EXECUCAO_CHAMADO_EDITAR,
@@ -558,6 +559,7 @@ class ChamadoSalvarDadosFiscaisView(View):
         chamado = get_object_or_404(Chamado, pk=chamado_id)
 
         if not user_has_capability(request.user, CAP_EXECUCAO_CHAMADO_EDITAR):
+            marcar_negacao(request, CAP_EXECUCAO_CHAMADO_EDITAR)
             return HttpResponseForbidden("Permissão insuficiente.")
 
         if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):

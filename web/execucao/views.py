@@ -42,6 +42,7 @@ from execucao.services.execution_session import (
     usuario_tem_sessao_ativa_no_chamado,
 )
 from execucao.services.open_session import SessionBlockedError, open_session
+from iam.auditoria import exigir_capability
 
 from .models import (
     Chamado,
@@ -53,8 +54,7 @@ from .models import (
 @login_required
 @require_POST
 def chamado_abrir(request, chamado_id: int):
-    if not user_has_capability(request.user, CAP_EXECUCAO_CHAMADO_EDITAR):
-        raise PermissionDenied
+    exigir_capability(request.user, CAP_EXECUCAO_CHAMADO_EDITAR)
 
     chamado = get_object_or_404(Chamado, pk=chamado_id)
 
