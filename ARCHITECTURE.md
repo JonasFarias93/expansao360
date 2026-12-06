@@ -120,6 +120,7 @@ o snapshot de itens e as evidências.
 - `StatusConfiguracao` — status de configuração do item (fonte da verdade; `configurado_em/por`
   é a autoria da passagem para CONFIGURADO — ADR-077)
 - `ItemConfiguracaoLog` — log de alterações de configuração de item
+- `ChamadoEventoStatus` — log de transições de status (quem, quando, de → para); só inserção (ADR-078)
 
 **Responsabilidades:**
 
@@ -133,15 +134,22 @@ o snapshot de itens e as evidências.
   passam por `chamados/services/configuracao_item.py` (ADR-077)
 - Validação de integridade (retorno só de envio finalizado, etc.)
 
+**Máquina de estados (ADR-078):** `chamados/services/transicoes.py` é o único lugar que muda o status.
+`transicionar(chamado, destino, usuario)` trava a linha, confere a origem no banco, consulta o gate da
+transição (`chamados/services/gates.py`, cada gate devolve `list[Pendencia]`), grava o status e um
+`ChamadoEventoStatus`. `garantir_editavel` é o guard único de FINALIZADO/CANCELADO usado pelas views.
+As views só checam capability e chamam o serviço.
+
 **Gates implementados aqui:**
 
-| Gate | Transição | Regra |
-|------|-----------|-------|
-| Abertura | EM_ABERTURA → ABERTO | Rede dos itens marcados conforme as regras (ADR-071/075) |
-| Gate 1 | ABERTO → EM_EXECUCAO | Chamado tem itens + técnico com sessão ativa |
-| Gate 2 | EM_EXECUCAO → AGUARDANDO_NF | Itens validados + C.EQUIPAMENTO preenchido (MAC não bloqueia) |
-| Gate 3 | AGUARDANDO_NF → AGUARDANDO_COLETA | NF preenchida + evidência obrigatória anexada |
-| Gate 4 | AGUARDANDO_COLETA → FINALIZADO | Coleta confirmada |
+| Gate | Transição | Regra hoje (`gates.py`) | Regra do doc do fluxo (Fase 2) |
+|------|-----------|-------------------------|--------------------------------|
+| Abertura | EM_ABERTURA → ABERTO | Rede dos itens marcados conforme as regras (ADR-071/075) | = |
+| Gate 1 | ABERTO → EM_EXECUCAO | Sem pré-condição (primeiro salvar) | ≥ 1 item + sessão ativa |
+| Gate 2 | EM_EXECUCAO → AGUARDANDO_NF | Itens bipados/confirmados + contábil | + itens configurados + C.EQUIPAMENTO (MAC não bloqueia) |
+| Gate 3 | AGUARDANDO_NF → AGUARDANDO_COLETA | Contábil + Nº NF | + evidência (NF, ou DEC sem Nº NF) |
+| Gate 4 | AGUARDANDO_COLETA → FINALIZADO | `validar_finalizacao` (coleta, fiscais, itens, ≥ 1 item) | = (D1: duas ações) |
+| — | qualquer não encerrado → CANCELADO | Motivo obrigatório | = |
 
 **Consome:** `cadastro/`, `iam/`, `redes/`
 
@@ -384,6 +392,9 @@ EM_ABERTURA → ABERTO → EM_EXECUCAO → AGUARDANDO_NF → AGUARDANDO_COLETA �
 - `FINALIZADO` é terminal — nenhuma edição posterior
 - Correções geram novo chamado — o original nunca é alterado
 - O STATUS é propriedade de `chamados/` — `execucao/` registra quem avançou, não decide se pode
+- `CANCELADO` é terminal como `FINALIZADO` (motivo obrigatório; a partir de qualquer status não encerrado)
+- `EM_CONFIGURACAO` não é status do Chamado (removido — ADR-078); a configuração é do item
+- Toda transição gera `ChamadoEventoStatus` (ADR-078)
 
 ---
 

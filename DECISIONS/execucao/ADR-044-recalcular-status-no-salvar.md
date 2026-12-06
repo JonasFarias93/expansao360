@@ -1,7 +1,7 @@
 # ADR-044 — Recalcular status automaticamente no Salvar (Execução)
 
 **Data:** 2026-02-09  
-**Status:** Aceito
+**Status:** Substituído pelo ADR-078 (2026-12-05)
 
 ## Decisão
 Implementar o service `chamados.services.chamado_status.recalcular_status(chamado)`

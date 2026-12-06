@@ -1,7 +1,7 @@
 # ADR-045 — Introdução do status EM_CONFIGURACAO no workflow do Chamado
 
 **Data:** 2026-02-10  
-**Status:** Aceito
+**Status:** Substituído pelo ADR-078 (2026-12-05)
 
 ## Decisão
 Adicionar o status `EM_CONFIGURACAO` ao workflow de `Chamado.Status`.

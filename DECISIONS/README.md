@@ -68,8 +68,8 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-041 | Sessão exclusiva de execução (ExecutionSession) | 2026-02-08 | Aceito |
 | ADR-042 | Ação “Abrir” inicia/reentra sessão | 2026-02-08 | Aceito |
 | ADR-043 | Validação e normalização de Contabilidade/NF | 2026-02-09 | Aceito |
-| ADR-044 | Recalcular status automaticamente no Salvar | 2026-02-09 | Aceito |
-| ADR-045 | Introdução do status EM_CONFIGURACAO | 2026-02-10 | Aceito |
+| ADR-044 | Recalcular status automaticamente no Salvar | 2026-02-09 | Substituído (ADR-078) |
+| ADR-045 | Introdução do status EM_CONFIGURACAO | 2026-02-10 | Substituído (ADR-078) |
 | ADR-076 | Coleta de MAC de ativos com IP manual (NAC) | 2026-12-05 | Aceito |
 
 ---
@@ -143,6 +143,7 @@ que impacta arquitetura, domínio, UI, processo ou governança.
 | ADR-070 | Vínculo TipoEquipamento → item de rede por chave (com instância) | 2026-12-05 | Aceito |
 | ADR-071 | Gate de rede na abertura do Chamado | 2026-12-05 | Aceito |
 | ADR-075 | Configuração de rede calculada no setup a partir do número do item | 2026-12-05 | Aceito |
+| ADR-078 | Transições do Chamado centralizadas + log de eventos de status | 2026-12-05 | Aceito |
 | ADR-072 | Chave do item de rede escolhida das regras (dropdown) | 2026-12-05 | Aceito |
 ---
 
