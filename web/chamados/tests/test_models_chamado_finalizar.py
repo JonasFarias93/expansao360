@@ -31,7 +31,9 @@ class TestChamadoFinalizarModel(ChamadoBaseTestCase):
             subprojeto=self.sub,
             kit=self.kit,
             # gates ENVIO (as-is do projeto)
-            nf_saida_numero="NF-123",
+            status=Chamado.Status.AGUARDANDO_COLETA,
+            contabilidade_numero="CTB-1",
+            nf_saida_numero="123",
             coleta_confirmada_em=timezone.now(),
         )
 
@@ -51,7 +53,7 @@ class TestChamadoFinalizarModel(ChamadoBaseTestCase):
         )
 
     def _liberar_gates_envio(self) -> None:
-        self.chamado.nf_saida_numero = "NF-123"
+        self.chamado.nf_saida_numero = "123"
         self.chamado.coleta_confirmada_em = timezone.now()
         self.chamado.save(update_fields=["nf_saida_numero", "coleta_confirmada_em"])
 

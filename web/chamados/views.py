@@ -46,11 +46,11 @@ from iam.execucao_capabilities import (
 from iam.mixins import CapabilityRequiredMixin
 
 from chamados.services.cancelamento import cancelar_chamado
-from chamados.services.finalizacao import finalizar_chamado
 from chamados.services.transicoes import (
     ChamadoEncerrado,
     TransicaoBloqueada,
     TransicaoInvalida,
+    finalizar_chamado,
     transicionar,
 )
 from chamados.services.configuracao_rede_setup import (
@@ -711,7 +711,21 @@ class ChamadoFinalizarView(CapabilityRequiredMixin, View):
                 return JsonResponse({"ok": False, "error": "SEM_SESSAO"}, status=403)
             return HttpResponseForbidden("Sem sessão ativa no chamado.")
 
-        result = finalizar_chamado(chamado)
+        try:
+            result = finalizar_chamado(chamado, request.user)
+        except TransicaoInvalida as exc:
+            msg = " ".join(exc.messages)
+            if _is_ajax(request):
+                return JsonResponse({
+                    "ok": False,
+                    "pendencias": {
+                        "gerais": [{"code": "TRANSICAO_INVALIDA", "message": msg, "field": None}],
+                        "fiscais": [], "coleta": [], "itens": [],
+                    },
+                }, status=400)
+            messages.error(request, msg)
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+
         if not result.ok:
             if _is_ajax(request):
                 return JsonResponse({

@@ -18,7 +18,11 @@ from django.utils import timezone
 
 from chamados.models import Chamado, ChamadoEventoStatus
 from chamados.services import gates
-from chamados.services.finalizacao import Pendencia
+from chamados.services.finalizacao import (
+    Pendencia,
+    ValidacaoFinalizacao,
+    validar_finalizacao,
+)
 
 S = Chamado.Status
 
@@ -151,3 +155,16 @@ def transicionar(
         usuario=usuario if getattr(usuario, "pk", None) else None,
         observacao=observacao.strip()[:255],
     )
+
+
+def finalizar_chamado(chamado: Chamado, usuario=None) -> ValidacaoFinalizacao:
+    """
+    Finalização (D1: ação própria, depois de confirmar a coleta).
+    Devolve a validação estruturada (gerais/fiscais/coleta/itens) para a tela; sem
+    pendências, transiciona para FINALIZADO (grava finalizado_em e o evento).
+    Levanta TransicaoInvalida se a origem não permite finalizar.
+    """
+    result = validar_finalizacao(chamado)
+    if result.ok:
+        transicionar(chamado, S.FINALIZADO, usuario)
+    return result

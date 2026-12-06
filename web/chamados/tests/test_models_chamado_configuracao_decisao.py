@@ -58,7 +58,9 @@ class TestChamadoFinalizarExigeConfiguracaoQuandoItemMarcado(TestCase):
             subprojeto=self.subprojeto,
             kit=self.kit,
             tipo=Chamado.Tipo.ENVIO,
-            nf_saida_numero="NF-123",
+            status=Chamado.Status.AGUARDANDO_COLETA,
+            contabilidade_numero="CTB-1",
+            nf_saida_numero="123",
             coleta_confirmada_em=timezone.now(),
         )
         chamado.gerar_itens_de_instalacao()
@@ -75,7 +77,7 @@ class TestChamadoFinalizarExigeConfiguracaoQuandoItemMarcado(TestCase):
                 item.save(update_fields=["confirmado"])
 
     def _liberar_gates_envio(self, chamado: Chamado) -> None:
-        chamado.nf_saida_numero = "NF-123"
+        chamado.nf_saida_numero = "123"
         chamado.coleta_confirmada_em = timezone.now()
         chamado.save(update_fields=["nf_saida_numero", "coleta_confirmada_em"])
 

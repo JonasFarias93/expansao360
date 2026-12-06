@@ -282,117 +282,28 @@ class Chamado(models.Model):
     # ----------
     # finalizar
     # ----------
-    def finalizar(self) -> None:
+    def finalizar(self, usuario=None) -> None:
         """
-        Finaliza o chamado aplicando regras de validação.
-
-        ENVIO:
-        - Itens rastreáveis: exige ativo + número de série.
-        - Itens contáveis: exige confirmado=True.
-        - Configuração: EXIGIDA APENAS quando item.deve_configurar=True
-          exigindo:
-            - status_configuracao=CONFIGURADO
-            - ip preenchido
-        - NF de saída é obrigatória (nf_saida_numero)
-        - Coleta confirmada é obrigatória (coleta_confirmada_em)
-
-        RETORNO:
-        - Exige desfecho (status_retorno).
-        - NAO_RETORNADO exige motivo.
-        - RETORNADO rastreável exige ativo + número de série.
+        Finaliza o chamado pela regra única do domínio (ADR-078):
+        `transicoes.finalizar_chamado` → `validar_finalizacao` + `transicionar(FINALIZADO)`.
+        Com pendências, levanta ValidationError com uma mensagem por pendência.
         """
+        from chamados.services.transicoes import finalizar_chamado
+
         if self.status == self.Status.FINALIZADO:
             raise ValidationError("Chamado já está finalizado.")
 
-        itens = list(self.itens.all())
-        if not itens:
-            raise ValidationError("Não é possível finalizar um chamado sem itens.")
+        result = finalizar_chamado(self, usuario)
+        if result.ok:
+            return
 
-        erros: list[str] = []
-
-        # ==========================
-        # ENVIO (Matriz -> Loja)
-        # ==========================
-        if self.tipo == self.Tipo.ENVIO:
-            if not (self.nf_saida_numero or "").strip():
-                erros.append("Não é possível finalizar: informe a NF de saída.")
-
-            if self.coleta_confirmada_em is None:
-                erros.append(
-                    "Não é possível finalizar: confirme a coleta pela transportadora."
-                )
-
-            for item in itens:
-                if item.deve_configurar:
-                    if item.status_configuracao != StatusConfiguracao.CONFIGURADO:
-                        erros.append(
-                            "Não é possível finalizar: "
-                            f"'{item.equipamento_nome} {item.tipo}' ainda não foi marcado como "
-                            "CONFIGURADO."
-                        )
-                    if not item.ip:
-                        erros.append(
-                            "Não é possível finalizar: "
-                            f"'{item.equipamento_nome} {item.tipo}' exige IP (configuração)."
-                        )
-
-                if item.tem_ativo:
-                    if (
-                        not (item.ativo or "").strip()
-                        or not (item.numero_serie or "").strip()
-                    ):
-                        erros.append(
-                            "Item rastreável "
-                            f"'{item.equipamento_nome} {item.tipo}' "
-                            "exige Ativo e Número de Série."
-                        )
-                else:
-                    if not item.confirmado:
-                        erros.append(
-                            f"Item contável '{item.equipamento_nome} {item.tipo}' "
-                            "precisa ser confirmado."
-                        )
-
-        # ==========================
-        # RETORNO (Loja -> Matriz)
-        # ==========================
-        elif self.tipo == self.Tipo.RETORNO:
-            for item in itens:
-                if not item.status_retorno:
-                    erros.append(
-                        f"Defina o desfecho de retorno para '{item.equipamento_nome} {item.tipo}'."
-                    )
-                    continue
-
-                if item.status_retorno == item.StatusRetorno.NAO_RETORNADO:
-                    if not (item.motivo_nao_retorno or "").strip():
-                        erros.append(
-                            "Informe o motivo do não retorno para "
-                            f"'{item.equipamento_nome} {item.tipo}'."
-                        )
-                    continue
-
-                if item.status_retorno == item.StatusRetorno.RETORNADO:
-                    if item.tem_ativo:
-                        if (
-                            not (item.ativo or "").strip()
-                            or not (item.numero_serie or "").strip()
-                        ):
-                            erros.append(
-                                "Item rastreável retornado "
-                                f"'{item.equipamento_nome} {item.tipo}' "
-                                "exige Ativo e Número de Série."
-                            )
-
-        else:
-            erros.append(f"Tipo de chamado inválido: {self.tipo}")
-
-        if erros:
-            raise ValidationError(erros)
-
-        self.status = self.Status.FINALIZADO
-        self.finalizado_em = timezone.now()
-        self.save(update_fields=["status", "finalizado_em"])
+        itens = {i.id: i for i in self.itens.all()}
+        erros: list[str] = [p.message for p in (*result.gerais, *result.fiscais, *result.coleta)]
+        for p in result.itens:
+            item = itens.get(p.item_id)
+            rotulo = f"{item.equipamento_nome} {item.tipo}" if item else p.equipamento
+            erros.append(f"'{rotulo}': {p.message}")
+        raise ValidationError(erros)
 
     # -----------------------
     # salvar / gerar protocolo
