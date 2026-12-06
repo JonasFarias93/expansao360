@@ -4,13 +4,15 @@ from __future__ import annotations
 from cadastro.models import Loja
 from django.core.paginator import Paginator
 from django.db.models import Q
+from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.views.generic import TemplateView
 from iam.mixins import CapabilityRequiredMixin
 
-from historico.models import HistoricoAtivoTimeline, HistoricoExecucao
+from historico.models import HistoricoExecucao
 from historico.services.eventos import ROTULOS_EVENTO, TipoEvento
 from historico.services.perfil_loja import montar_perfil_loja
+from historico.services.rastreio_ativo import buscar_ativos, montar_rastreio_ativo
 
 # RF-10: o Histórico exige capability própria.
 HISTORICO_VISUALIZAR = "historico.visualizar"
@@ -63,17 +65,18 @@ class HistoricoLojaView(CapabilityRequiredMixin, TemplateView):
 
 
 class HistoricoAtivoTimelineView(CapabilityRequiredMixin, TemplateView):
+    """Rastreabilidade por ativo (RF-11). Somente leitura."""
+
     template_name = "historico/ativo_timeline.html"
     required_capability = HISTORICO_VISUALIZAR
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        ativo = kwargs["ativo"]
-        timeline = HistoricoAtivoTimeline.objects.filter(ativo=ativo).order_by(
-            "-ocorrido_em"
-        )
-        ctx["ativo"] = ativo
-        ctx["timeline"] = timeline
+        rastreio = montar_rastreio_ativo(kwargs["ativo"])
+        if rastreio is None:
+            raise Http404("Ativo não encontrado em nenhum Chamado.")
+        ctx["ativo"] = rastreio.codigo
+        ctx["rastreio"] = rastreio
         return ctx
 
 
@@ -111,16 +114,12 @@ class HistoricoBuscaView(CapabilityRequiredMixin, TemplateView):
                 ).order_by("codigo")[:10]
             )
 
-        timeline = None
-        if ativo:
-            timeline = HistoricoAtivoTimeline.objects.filter(
-                ativo__icontains=ativo
-            ).order_by("-ocorrido_em")
+        ativos = buscar_ativos(ativo) if ativo else None
 
         ctx["q"] = q
         ctx["loja"] = loja
         ctx["ativo"] = ativo
         ctx["historicos"] = historicos[:100]
-        ctx["timeline"] = timeline
+        ctx["ativos"] = ativos
         ctx["lojas"] = lojas
         return ctx

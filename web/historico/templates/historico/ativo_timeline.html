@@ -1,33 +1,161 @@
 {% extends "base.html" %}
-{% block title %}Timeline — Ativo {{ ativo }}{% endblock %}
+{% block title %}Histórico — Ativo {{ ativo }}{% endblock %}
 {% block content %}
-<div class="max-w-3xl mx-auto px-4 py-6 space-y-6">
+{% with r=rastreio loc=rastreio.localizacao %}
+<div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
-  <h1 class="text-xl font-bold text-slate-900">Ativo: {{ ativo }}</h1>
-
-  <div class="space-y-3">
-    {% for evento in timeline %}
-    <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-4 text-sm space-y-1">
-      <div class="flex items-center justify-between">
-        <span class="font-medium">{{ evento.tipo_evento }}</span>
-        <span class="text-xs text-slate-500">{{ evento.ocorrido_em|date:"d/m/Y H:i" }}</span>
-      </div>
-      <div class="text-slate-600">
-        {{ evento.loja_codigo }} — {{ evento.loja_nome }}
-      </div>
-      <div class="text-xs text-slate-500">
-        {{ evento.equipamento_nome }}
-        {% if evento.tipo_equipamento %} / {{ evento.tipo_equipamento }}{% endif %}
-        — Chamado: <a href="{% url 'historico:execucao_detalhe' evento.chamado_id %}" class="text-blue-600 hover:underline">{{ evento.protocolo }}</a>
-      </div>
-      {% if evento.numero_serie %}
-      <div class="text-xs text-slate-400">S/N: {{ evento.numero_serie }}</div>
-      {% endif %}
-    </div>
-    {% empty %}
-    <div class="text-sm text-slate-500">Nenhum evento registrado para este ativo.</div>
-    {% endfor %}
+  <div class="flex items-center justify-between text-sm">
+    <a href="{% url 'historico:busca' %}" class="text-slate-500 hover:underline">← Central de Histórico</a>
+    <span class="text-xs text-slate-400">Somente leitura · localização muda só com chamado finalizado</span>
   </div>
 
+  {# ── Identificação + localização ─────────────────────────── #}
+  <section class="grid md:grid-cols-3 gap-4" data-secao="identificacao">
+    <div class="md:col-span-2 bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Rastreabilidade do ativo</p>
+      <h1 class="text-2xl font-bold text-slate-900 mt-1">{{ r.codigo }}</h1>
+      <p class="text-sm text-slate-600 mt-1">{{ r.equipamento }} {{ r.tipo_equipamento }}</p>
+      <dl class="grid grid-cols-2 gap-3 mt-4 text-sm">
+        <div>
+          <dt class="text-xs text-slate-500">Número de série</dt>
+          <dd class="font-medium text-slate-900">{{ r.numeros_serie|join:", "|default:"—" }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-slate-500">MAC</dt>
+          <dd class="font-medium text-slate-900">{{ r.macs|join:", "|default:"—" }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-slate-500">Chamados</dt>
+          <dd class="font-medium text-slate-900" data-indicador="participacoes">{{ r.participacoes|length }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-slate-500">Lojas por onde passou</dt>
+          <dd class="font-medium text-slate-900" data-indicador="lojas">{{ r.lojas|length }}</dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="rounded-2xl border p-5 shadow-sm {% if loc.na_matriz %}bg-slate-50 border-slate-200{% else %}bg-emerald-50 border-emerald-200{% endif %}" data-secao="localizacao">
+      <p class="text-xs font-semibold uppercase tracking-wide {% if loc.na_matriz %}text-slate-500{% else %}text-emerald-700{% endif %}">Localização efetiva</p>
+      {% if loc.na_matriz %}
+        <p class="text-xl font-bold text-slate-900 mt-2" data-localizacao="MATRIZ">Matriz</p>
+        {% if loc.sem_movimentacao %}
+          <p class="text-xs text-slate-500 mt-1">Nenhuma movimentação efetiva registrada.</p>
+        {% else %}
+          <p class="text-xs text-slate-500 mt-1">Desde {{ loc.desde|date:"d/m/Y" }} · {{ loc.protocolo }}</p>
+        {% endif %}
+      {% else %}
+        <a href="{% url 'historico:loja' loc.loja_codigo %}" class="block text-xl font-bold text-emerald-900 mt-2 hover:underline" data-localizacao="{{ loc.loja_codigo }}">{{ loc.loja_codigo }} — {{ loc.loja_nome }}</a>
+        <p class="text-xs text-emerald-800 mt-1">Desde {{ loc.desde|date:"d/m/Y" }} · {{ loc.protocolo }}</p>
+      {% endif %}
+
+      {% if r.em_transito %}
+      <div class="mt-4 rounded-xl bg-amber-50 border border-amber-200 p-3" data-secao="em-transito">
+        <p class="text-xs font-semibold text-amber-800">Em trânsito</p>
+        {% for p in r.em_transito %}
+        <p class="text-xs text-amber-800 mt-1">{{ p.tipo }} · {{ p.protocolo }} · {{ p.loja_codigo }} · {{ p.status_label }}</p>
+        {% endfor %}
+      </div>
+      {% endif %}
+    </div>
+  </section>
+
+  {% if r.alertas %}
+  <section class="rounded-2xl border border-rose-200 bg-rose-50 p-4" data-secao="alertas">
+    <p class="text-sm font-semibold text-rose-800">Inconsistências nos registros</p>
+    <ul class="mt-1 list-disc list-inside text-sm text-rose-800">
+      {% for a in r.alertas %}<li>{{ a }}</li>{% endfor %}
+    </ul>
+    <p class="text-xs text-rose-700 mt-2">O Histórico só aponta; a correção é feita com novo chamado na operação.</p>
+  </section>
+  {% endif %}
+
+  {# ── Ciclos ENVIO → RETORNO ─────────────────────────────── #}
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="ciclos">
+    <h2 class="font-semibold text-slate-900 mb-3">Ciclos de movimentação</h2>
+    {% if r.ciclos %}
+    <div class="space-y-2">
+      {% for c in r.ciclos %}
+      <div class="flex flex-wrap items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm">
+        <a href="{% url 'historico:loja' c.loja_codigo %}" class="font-medium text-slate-900 hover:underline min-w-40">{{ c.loja_codigo }} — {{ c.loja_nome }}</a>
+        <span class="text-xs px-2 py-0.5 rounded bg-sky-50 text-sky-700">Envio {{ c.envio.data|date:"d/m/Y" }} · {{ c.envio.protocolo }}</span>
+        <span class="text-slate-300">→</span>
+        {% if c.retorno %}
+          <span class="text-xs px-2 py-0.5 rounded bg-violet-50 text-violet-700">Retorno {{ c.retorno.data|date:"d/m/Y" }} · {{ c.retorno.protocolo }}</span>
+        {% elif c.encerrado_sem_retorno %}
+          <span class="text-xs px-2 py-0.5 rounded bg-rose-50 text-rose-700">Saiu sem retorno registrado</span>
+        {% else %}
+          <span class="text-xs px-2 py-0.5 rounded bg-emerald-50 text-emerald-700">Na loja</span>
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <p class="text-sm text-slate-500">Nenhum ciclo efetivo — o ativo ainda não teve envio finalizado.</p>
+    {% endif %}
+  </section>
+
+  {# ── Lojas ──────────────────────────────────────────────── #}
+  {% if r.lojas %}
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="lojas">
+    <h2 class="font-semibold text-slate-900 mb-3">Histórico de lojas</h2>
+    <table class="min-w-full text-sm">
+      <thead>
+        <tr class="text-left text-xs text-slate-500 border-b border-slate-200">
+          <th class="py-2 pr-4">Loja</th><th class="py-2 pr-4">Ciclos</th><th class="py-2 pr-4">Primeira entrada</th><th class="py-2 pr-4">Última saída</th>
+        </tr>
+      </thead>
+      <tbody class="divide-y divide-slate-100">
+        {% for l in r.lojas %}
+        <tr>
+          <td class="py-2 pr-4"><a href="{% url 'historico:loja' l.loja_codigo %}" class="text-blue-700 hover:underline">{{ l.loja_codigo }} — {{ l.loja_nome }}</a></td>
+          <td class="py-2 pr-4">{{ l.ciclos }}</td>
+          <td class="py-2 pr-4 text-slate-600">{{ l.primeira_entrada|date:"d/m/Y" }}</td>
+          <td class="py-2 pr-4 text-slate-600">{% if l.ainda_esta %}<span class="text-emerald-700">ainda na loja</span>{% else %}{{ l.ultima_saida|date:"d/m/Y"|default:"—" }}{% endif %}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+  {% endif %}
+
+  {# ── Chamados (linha do tempo) ─────────────────────────── #}
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="chamados">
+    <h2 class="font-semibold text-slate-900 mb-4">Chamados do ativo</h2>
+    <ol class="relative border-l border-slate-200 ml-2 space-y-5">
+      {% for p in r.participacoes %}
+      <li class="ml-4" data-participacao="{{ p.protocolo }}">
+        <span class="absolute -left-1.5 mt-1.5 h-3 w-3 rounded-full border-2 border-white
+          {% if p.em_andamento %}bg-amber-500{% elif p.efetiva %}{% if p.tipo == 'RETORNO' %}bg-violet-500{% else %}bg-sky-500{% endif %}{% else %}bg-slate-300{% endif %}"></span>
+        <div class="flex flex-wrap items-baseline justify-between gap-2">
+          <p class="text-sm font-medium text-slate-900">
+            {{ p.tipo }} · <a href="{% url 'historico:loja' p.loja_codigo %}" class="hover:underline">{{ p.loja_codigo }} — {{ p.loja_nome }}</a>
+          </p>
+          <time class="text-xs text-slate-500">{{ p.data|date:"d/m/Y H:i" }}</time>
+        </div>
+        <p class="text-xs text-slate-600 mt-0.5">
+          {{ p.desfecho }} ·
+          <a href="{% url 'execucao:chamado_detalhe' p.chamado_id %}" class="text-blue-600 hover:underline">{{ p.protocolo }}</a>
+          <span class="text-slate-400">({{ p.status_label }})</span>
+          {% if p.origem_protocolo %} · retorno de {{ p.origem_protocolo }}{% endif %}
+          {% if p.nf_saida_numero %} · NF {{ p.nf_saida_numero }}{% endif %}
+        </p>
+        {% if p.numero_serie or p.mac %}
+        <p class="text-xs text-slate-400">{% if p.numero_serie %}S/N {{ p.numero_serie }}{% endif %}{% if p.mac %} · MAC {{ p.mac }}{% endif %}</p>
+        {% endif %}
+        {% if p.documentos %}
+        <div class="flex flex-wrap gap-1 mt-1">
+          {% for d in p.documentos %}
+          {% if d.url %}<a href="{{ d.url }}" target="_blank" rel="noopener" class="text-xs px-2 py-0.5 rounded border border-slate-200 text-slate-600 hover:bg-slate-50">{{ d.tipo_label }} · {{ d.criado_em|date:"d/m/Y" }}</a>
+          {% else %}<span class="text-xs px-2 py-0.5 rounded border border-slate-200 text-slate-500">{{ d.tipo_label }} · {{ d.criado_em|date:"d/m/Y" }}</span>{% endif %}
+          {% endfor %}
+        </div>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+  </section>
+
 </div>
+{% endwith %}
 {% endblock %}

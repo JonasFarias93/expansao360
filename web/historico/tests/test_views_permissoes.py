@@ -8,7 +8,8 @@ RF-09: nenhuma página do Histórico aceita escrita.
 
 from __future__ import annotations
 
-from cadastro.models import Loja
+from cadastro.models import Categoria, Equipamento, Loja
+from chamados.models import Chamado, InstalacaoItem
 from chamados.tests._base import grant_cap
 from django.contrib.auth import get_user_model
 from django.test import TestCase
@@ -35,6 +36,19 @@ class HistoricoPermissoesBase(TestCase):
             kit_nome="Kit",
             criado_em=timezone.now(),
             finalizado_em=timezone.now(),
+        )
+        cat = Categoria.objects.create(nome="Infra")
+        eq = Equipamento.objects.create(nome="Micro", categoria=cat, tem_ativo=True)
+        chamado = Chamado.objects.create(
+            loja=self.loja, tipo=Chamado.Tipo.ENVIO, is_avulso=True
+        )
+        InstalacaoItem.objects.create(
+            chamado=chamado,
+            equipamento=eq,
+            tipo="PDV",
+            quantidade=1,
+            tem_ativo=True,
+            ativo="ATV-1",
         )
         self.urls = [
             reverse("historico:busca"),
