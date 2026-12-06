@@ -136,8 +136,15 @@ class Chamado(models.Model):
         max_length=40, unique=True, null=True, blank=True
     )
 
+    STATUS_ENCERRADOS = frozenset({"FINALIZADO", "CANCELADO"})
+
     def __str__(self) -> str:
         return self.protocolo or f"Chamado {self.pk}"
+
+    @property
+    def encerrado(self) -> bool:
+        """FINALIZADO ou CANCELADO: o Chamado não aceita mais alterações (§10.1)."""
+        return str(self.status) in self.STATUS_ENCERRADOS
 
     def clean(self) -> None:
         super().clean()

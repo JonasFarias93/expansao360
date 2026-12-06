@@ -761,6 +761,10 @@ class ChamadoAdicionarEvidenciaView(CapabilityRequiredMixin, View):
         descricao = (request.POST.get("descricao") or "").strip()
         arquivo = request.FILES.get("arquivo")
 
+        if chamado.encerrado:
+            messages.error(request, "Chamado encerrado. Não é possível anexar evidências.")
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+
         if not arquivo:
             messages.error(request, "Selecione um arquivo para anexar.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
@@ -781,8 +785,8 @@ class EvidenciaRemoverView(CapabilityRequiredMixin, View):
     def post(self, request: HttpRequest, chamado_id: int, evidencia_id: int, *args, **kwargs) -> HttpResponse:
         chamado = get_object_or_404(Chamado, pk=chamado_id)
 
-        if chamado.finalizado_em:
-            messages.error(request, "Chamado finalizado. Não é possível remover evidências.")
+        if chamado.encerrado:
+            messages.error(request, "Chamado encerrado. Não é possível remover evidências.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         ev = get_object_or_404(EvidenciaChamado, pk=evidencia_id, chamado_id=chamado.id)

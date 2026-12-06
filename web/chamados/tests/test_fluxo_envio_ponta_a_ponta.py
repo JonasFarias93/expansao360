@@ -215,7 +215,7 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
         self.assertIsNotNone(chamado.finalizado_em)
 
     # ---- Imutabilidade após finalizar
-    @pytest.mark.xfail(strict=True, reason="Fase 0.4 (B3): upload não bloqueado após finalizar")
+    @pytest.mark.xfail(strict=True, reason="Fase 0.6 (B4/B5): tecnico não chega a FINALIZADO")
     def test_passo6_finalizado_nao_aceita_evidencia_nova(self) -> None:
         chamado = self._ate_aguardando_coleta()
         self.client.post(self._url("chamado_confirmar_coleta", chamado))
