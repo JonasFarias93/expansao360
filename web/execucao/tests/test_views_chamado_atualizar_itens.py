@@ -45,3 +45,10 @@ class TestChamadoAtualizarItensPostView(WebAuthBaseTestCase):
 
         self.assertEqual(chamado.status, Chamado.Status.EM_EXECUCAO)
         self.assertTrue(item.confirmado)
+
+        # ADR-078: a promoção passa por transicionar e registra quem promoveu
+        ev = chamado.eventos_status.get()
+        self.assertEqual(
+            (ev.de_status, ev.para_status, ev.usuario),
+            (Chamado.Status.ABERTO, Chamado.Status.EM_EXECUCAO, self.user),
+        )
