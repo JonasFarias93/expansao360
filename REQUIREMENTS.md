@@ -8,7 +8,7 @@ por comportamento observável, teste automatizado ou validação operacional.
 > Dúvidas sobre decisões técnicas: consulte `DECISIONS/`.
 >
 > Documento oficial (Project). O `REQUIREMENTS.md` do repositório é cópia deste.
-> Última sincronização com o código: 2026-12-05.
+> Última sincronização com o código: 2026-12-06.
 
 # 1. Escopo do Produto
 
@@ -47,9 +47,10 @@ O sistema opera em quatro estágios sequenciais:
   o técnico assume o chamado, preenche as informações,
   registra ativos, coleta evidências e finaliza.
 
-* **Histórico** *(planejado)* → consolidação imutável:
-  armazena o chamado finalizado como registro
-  permanente e auditável.
+* **Histórico** → consolidação e consulta:
+  reúne, sem alterar, tudo o que aconteceu com lojas,
+  ativos, notas fiscais, chamados e usuários
+  (RF-09, RF-11 a RF-14).
 
 Cada estágio alimenta o seguinte.
 Nenhum estágio altera retroativamente o anterior.
@@ -911,11 +912,38 @@ A visualização do histórico deve respeitar o modelo de IAM:
 
 ---
 
+### Perfil histórico da loja
+
+A consulta por loja apresenta, além da linha do tempo:
+
+* Identificação (código, código histórico, nome, cidade/UF, endereço)
+* Indicadores: total de chamados, projetos que atenderam a loja, período de atendimento,
+  último atendimento e intervalo desde ele (atendimento = chamado finalizado)
+* Projetos que atenderam a loja, com período e chamados de cada um — com o nome do projeto
+  **como era no encerramento** do chamado (renomear o projeto não muda o passado)
+* Equipamentos: enviados, retornados, na loja agora (pela regra do RF-11), em trânsito e
+  últimas movimentações
+
+---
+
+### Implementação atual (2026-12)
+
+Implementado na Central de Histórico (`/historico/lojas/<código>/`). Divergências a resolver:
+- **Escopo de lojas por usuário não existe** — todo usuário com `historico.visualizar` vê todas as
+  lojas (escopo é extensão futura do RF-10)
+- **Transições de status** existem a partir da trilha do ADR-078; chamados anteriores não têm as
+  datas de liberação para execução e de NF
+- Indicador de obrigatoriedade da evidência: mostrado como situação do documento fiscal do chamado
+  (NF / Declaração de Conteúdo / Pendente — RF-12)
+
+---
+
 ### Fonte
 
-* `web/chamados/models.py` — Chamado, EvidenciaChamado
+* `web/chamados/models.py` — Chamado, EvidenciaChamado, ChamadoStatusLog
 * `web/execucao/models.py` — ExecutionSession, ExecutionSessionLog
-* `web/historico/` — projeção
+* `web/historico/` — Central de Histórico
+* `docs/historico/CONTRATO_DADOS_HISTORICO.md`
 * Arquitetura — separação Registry vs Operation
 
 ---
@@ -1105,7 +1133,7 @@ O sistema deve permitir rastrear:
 * Quem executou cada ação
 * Qual capability foi usada implicitamente
 
-(Implementação via logs ou trilha de auditoria)
+Detalhado no **RF-13 — Auditoria de Ações**.
 
 ---
 
@@ -1319,10 +1347,26 @@ O sistema deve suportar:
 
 ---
 
+### Implementação atual (2026-12)
+
+Implementado na Central de Histórico (`/historico/ativos/<código>/`):
+- O "mesmo ativo" é reconhecido pelo código sem espaços e em maiúsculas (mesma regra do RF-05/ADR-076)
+- Mostra identificação, localização efetiva, trânsito, ciclos ENVIO → RETORNO, lojas por onde passou,
+  chamados com desfecho e documentos
+- Item de RETORNO marcado como **não retornado** não move o ativo: ele continua na loja
+
+Divergência a resolver:
+- "Conflitos devem ser impedidos no momento da operação": **a operação ainda não impede** — por
+  exemplo, o mesmo ativo em dois chamados abertos. O histórico **aponta** essas inconsistências
+  (dois chamados abertos, envio sem retorno anterior, retorno sem envio, mais de um nº de série)
+
+---
+
 ### Fonte
 
 `web/chamados/models.py`
 `web/execucao/models.py`
+`web/historico/services/rastreio_ativo.py`
 RF-03 — Chamado de Retorno
 RF-08 — Finalização
 RF-09 — Histórico da Loja
@@ -1333,6 +1377,145 @@ RF-09 — Histórico da Loja
 
 > **Chamado = evento.** **Histórico = projeção.**
 > **Ativo e Loja = duas formas de enxergar os mesmos eventos.**
+
+---
+
+## RF-12 — Consulta por Nota Fiscal e por Chamado
+
+O sistema deve permitir consultar um Chamado — e chegar a ele pela Nota Fiscal — reunindo em um
+só lugar tudo o que foi registrado na operação.
+
+---
+
+### Consulta por Nota Fiscal
+
+* Pesquisa pelo número da NF de saída (o mesmo número que o Chamado registra no Gate 3)
+  e pelo número do chamado contábil (Chamado NF)
+* Apresenta: número da NF, chamado relacionado, loja de destino, projeto e subprojeto,
+  data em que a NF foi registrada no chamado, itens, documentos e evidências
+* Permite navegar para o Chamado e para o perfil da loja
+
+### Consulta por Chamado
+
+Para qualquer Chamado, em qualquer status:
+
+* Identificação, tipo (ENVIO / RETORNO), loja, projeto e subprojeto (como no encerramento), status
+* Itens e ativos (com nº de série, rede, configuração e desfecho do retorno)
+* Técnicos que participaram e sessões de execução
+* Documento fiscal: **NF** prevalece; sem NF, **Declaração de Conteúdo**; sem nenhum, **Pendente** (RF-07)
+* Evidências, com data e quem anexou
+* Linha do tempo de status, com data e responsável
+* Chamado de origem (RETORNO) e retornos associados (ENVIO)
+* Ações registradas na auditoria sobre o Chamado (RF-13)
+
+Chamado finalizado é apresentado como registro imutável.
+
+---
+
+### Critérios de aceitação
+
+* Pesquisa por NF leva ao Chamado da NF; NF inexistente informa que não foi encontrada
+* Chamado sem NF, mas com Declaração de Conteúdo, é identificado como tal
+* Consulta do Chamado funciona em qualquer status
+* Vínculo ENVIO ↔ RETORNO navegável nos dois sentidos
+* Nenhuma informação pode ser alterada pela consulta
+
+### Fonte
+
+`web/historico/services/consulta_chamado.py`
+RF-06 — Gates Operacionais
+RF-07 — Evidências
+RF-08 — Finalização
+
+---
+
+## RF-13 — Auditoria de Ações
+
+O sistema deve registrar quem executou cada ação sensível, quando, sobre qual registro e com que
+resultado — inclusive as tentativas negadas.
+
+> Histórico operacional = o que aconteceu com chamados, lojas e ativos.
+> Auditoria = quem fez o quê no sistema.
+
+---
+
+### O que é registrado
+
+* **Toda tentativa negada** (sem permissão ou bloqueada por regra), em qualquer tela
+* **Toda ação de escrita** de usuário autenticado: abertura, edição de itens, mudança de prioridade,
+  execução, gates (contábil, NF, coleta), finalização, cancelamento, geração de retorno, anexo e
+  remoção de evidência, alterações de cadastro e de capabilities
+* **Ação que terminou em erro**
+
+Cada registro tem: data/hora, usuário, ação, capability exigida, entidade e registro afetados,
+resultado (Permitido / Negado / Erro) e IP.
+
+### Proteção
+
+* Registros de auditoria não podem ser editados nem removidos — nem pelo admin
+* Falha ao gravar a auditoria não impede a operação
+
+### Consulta
+
+* Página de auditoria na Central de Histórico, com filtros por usuário, resultado, ação,
+  capability, registro e período
+* A consulta do Chamado mostra as ações registradas sobre ele
+* Exige `historico.visualizar`
+
+---
+
+### Critérios de aceitação
+
+* Usuário sem capability recebe 403 e a tentativa fica registrada com a capability exigida
+* Ações de escrita ficam registradas com usuário, ação e registro afetado
+* Leituras permitidas não são registradas
+* Registros não podem ser alterados nem removidos
+
+### Fonte
+
+`web/iam/models.py` — `AuditoriaAcao`
+`web/iam/middleware.py`
+ADR-079
+
+---
+
+## RF-14 — Visão Geral e Busca Global do Histórico
+
+O sistema deve oferecer uma entrada única para a Central de Histórico, com uma busca que encontra
+qualquer registro histórico a partir de um termo.
+
+---
+
+### Busca global
+
+* Tipos: Tudo, Loja, Ativo, Número de série, Nota fiscal, Chamado
+* O sistema identifica os tipos compatíveis com o termo e apresenta os resultados agrupados
+  por categoria
+* Cada resultado abre a página histórica correspondente
+* Correspondências exatas são destacadas
+* A busca respeita as permissões de visualização
+
+### Visão geral
+
+* Indicadores: chamados (finalizados e em andamento), lojas atendidas, ativos rastreados,
+  NFs registradas, ações e negações recentes na auditoria
+* Acesso rápido às páginas da Central
+* Encerramentos recentes
+* Pesquisas recentes do usuário (sem criar cadastro paralelo)
+
+---
+
+### Critérios de aceitação
+
+* Um termo encontra lojas, chamados, ativos, números de série e NFs correspondentes
+* Restringir o tipo restringe a busca
+* O mesmo ativo não aparece repetido nos resultados
+* Usuário sem `historico.visualizar` recebe 403
+
+### Fonte
+
+`web/historico/services/busca_global.py`
+`web/historico/services/visao_geral.py`
 
 ---
 

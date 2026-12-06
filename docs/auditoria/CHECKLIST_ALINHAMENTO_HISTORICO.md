@@ -207,5 +207,5 @@ H-01 (corrigido) · H-02 (testado) · H-03 · H-06 · H-07 (parcial) · H-09 · 
 | Consultas exclusivamente de leitura | ✅ testes de 405 e de "nenhuma escrita" nos serviços |
 | Testes automatizados e homologação aprovados | ⏳ testes ✅; **homologação com dados reais pendente** (Jonas) |
 
-Pendências registradas: escopo de lojas por usuário (RF-10, futuro); IP da auditoria atrás de proxy;
+Pendências registradas: escopo de lojas por usuário (RF-10, futuro);
 signal do histórico acoplado ao `Chamado.save()` (H-10); `ended_reason="FINALIZE"` fora das choices.

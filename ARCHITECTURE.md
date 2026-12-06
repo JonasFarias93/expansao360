@@ -10,7 +10,7 @@ e onde cada regra de negócio vive.
 >
 > Documento oficial (Project). O `ARCHITECTURE.md` do repositório é cópia deste.
 
-Última revisão: 2026-12-05 (sincronizado com o código da branch `dev`)
+Última revisão: 2026-12-06 (sincronizado com o código da branch `dev` — Central de Histórico)
 
 ---
 
@@ -67,7 +67,7 @@ O princípio arquitetural central é a separação entre dois mundos:
 | `iam/`        | Existe      | Capabilities — o que cada ação exige                         |
 | `redes/`      | Existe      | Regras de rede: endereçamento, validação, configuração       |
 | `users/`      | Existe (inicial) | Perfil do usuário (`UserProfile`)                       |
-| `historico/`  | Existe (inicial) | Projeção materializada do Chamado finalizado e do ativo |
+| `historico/`  | Existe      | Central de Histórico — consultas de leitura e projeção do encerramento |
 | `dashboards/` | Não existe  | Métricas e relatórios                                        |
 
 ---
@@ -119,12 +119,18 @@ o snapshot de itens e as evidências.
 - `EvidenciaChamado` — documento PDF vinculado ao chamado
 - `StatusConfiguracao` — status de configuração do item (fonte da verdade; `configurado_em/por`
   é a autoria da passagem para CONFIGURADO — ADR-077)
+- `ChamadoStatusLog` — uma linha por transição de status, com autor e origem; somente inserção (ADR-078)
+- `Chamado.finalizado_por` e `EvidenciaChamado.criado_por` — responsável pela finalização e por cada
+  anexo (ADR-078)
 - `ItemConfiguracaoLog` — log de alterações de configuração de item
 
 **Responsabilidades:**
 
 - Dono do STATUS do Chamado
 - Dono das regras de transição de status (gates)
+- Registro de toda transição de status: `Chamado.save()` grava o `ChamadoStatusLog` quando o status
+  persistido muda; quem muda informa o autor com `definir_status(novo, usuario=..., origem=...)`.
+  Finalização por um ponto único, `registrar_finalizacao(usuario)` (data + responsável) — ADR-078
 - Geração do snapshot de itens no momento da abertura
 - Setup de rede: segmentação do Chamado, Nº do item e rede calculada pelo `redes/` (ADR-075)
 - Registro do MAC no item e verificação de conflito entre ativos (ADR-076,
@@ -208,6 +214,11 @@ se um usuário tem permissão para fazer.
 - `user_has_capability(user, capability) → bool`
 - `CapabilityRequiredMixin` — para proteger views
 - Catálogo de capabilities disponíveis
+- **Trilha de auditoria (ADR-079):** `AuditoriaAcao` (somente inserção) e `AuditoriaMiddleware`, que
+  grava NEGADO em todo 403 (com a capability que faltou ou motivo "regra"), PERMITIDO em toda escrita
+  autenticada e ERRO em escrita que terminou em exceção. `CapabilityNegada` / `exigir_capability` /
+  `marcar_negacao` informam a capability quando a negação acontece fora do mixin (view de função,
+  serviço). A entidade afetada vem do nome do parâmetro da URL — `iam/` não importa apps de cima
 
 **Princípios:**
 
@@ -236,7 +247,7 @@ se um usuário tem permissão para fazer.
 
 **Consome:** nada
 
-**É consumido por:** `users/`, `cadastro/`, `chamados/`, `execucao/`
+**É consumido por:** `users/`, `cadastro/`, `chamados/`, `execucao/`, `historico/` (leitura da auditoria)
 
 **Fonte:** `web/iam/`
 
@@ -288,27 +299,53 @@ Git** (`REDES_REGRAS_ARQUIVO` no `.env`); o repositório tem só um exemplo fict
 
 ---
 
-## 3.7 `historico/` — Histórico *(inicial)*
+## 3.7 `historico/` — Central de Histórico
 
-**Papel:** Projetar e consolidar o histórico de operações,
-com rastreabilidade por Loja e por Ativo.
+**Papel:** Memória operacional do sistema. Consulta, consolida e apresenta o que aconteceu com
+lojas, ativos, notas fiscais, chamados e usuários. **Nunca cria, altera ou corrige registros
+operacionais.**
 
-**Hoje:** projeção **materializada**, gerada por signal quando o Chamado é finalizado
-ou cancelado:
+**Páginas** (todas exigem `historico.visualizar`):
 
-- `HistoricoExecucao` — retrato do Chamado (itens, com o MAC de cada item, e evidências)
-- `HistoricoAtivoTimeline` — linha do tempo por Ativo (código, Nº de série e MAC no
-  momento do evento — cópia, não cadastro de MAC; ADR-076)
+| Página | Rota | Requisito |
+|---|---|---|
+| Visão geral + busca global | `/historico/` | RF-14 |
+| Perfil histórico da loja | `/historico/lojas/<código>/` | RF-09 |
+| Rastreabilidade do ativo | `/historico/ativos/<código>/` | RF-11 |
+| Consulta do chamado | `/historico/chamados/<id>/` | RF-12 |
+| Consulta por NF | `/historico/nf/<número>/` | RF-12 |
+| Auditoria de ações | `/historico/auditoria/` | RF-13 |
+
+**Duas formas de leitura:**
+
+1. **Consulta ao vivo** (serviços em `historico/services/`) dos registros de `chamados/`,
+   `execucao/`, `cadastro/` e da auditoria de `iam/` — é o que as páginas mostram, inclusive
+   chamados em andamento. Regras em `docs/historico/CONTRATO_DADOS_HISTORICO.md`:
+   - identidade do ativo = código sem espaços e em maiúsculas (a mesma chave do ADR-076);
+   - só Chamado FINALIZADO move o ativo (ENVIO → loja; RETORNO com item RETORNADO → Matriz);
+   - linha do tempo só com fatos que têm data registrada — nada é inventado.
+2. **Projeção materializada**, gerada por signal quando o Chamado é finalizado ou cancelado:
+   - `HistoricoExecucao` — retrato do Chamado. O **contexto do cadastro** (loja, projeto, kit) fica
+     congelado no primeiro encerramento; data e responsável são completados depois
+   - `HistoricoAtivoTimeline` — evento por ativo (código, Nº de série e MAC no momento do evento —
+     cópia, não cadastro de MAC; ADR-076)
 
 **Princípio fundamental:**
 
 > `historico/` só escreve as próprias tabelas de projeção, derivadas dos registros
-> operacionais. Nunca altera `chamados/` nem `execucao/` e não é fonte de dado novo
-> (ex.: não existe "cadastro de MAC" no histórico).
+> operacionais. Nunca altera `chamados/`, `execucao/` nem `iam/` e não é fonte de dado novo
+> (ex.: não existe "cadastro de MAC" no histórico). Inconsistências encontradas (ex.: ativo em dois
+> chamados abertos) são **apontadas**, nunca corrigidas — a correção é um novo chamado.
 
-**Consome:** `chamados/`, `execucao/` (leitura)
+**Comandos de manutenção da projeção:** `corrigir_timeline_ativos` (tipo e data dos eventos de ativo).
+
+**Consome:** `cadastro/`, `chamados/`, `execucao/`, `iam/` (leitura)
 
 **É consumido por:** `dashboards/`
+
+> Dívida registrada: o signal acopla a projeção ao `Chamado.save()` (se a projeção falhar, o save falha).
+
+**Fonte:** `web/historico/`
 
 ---
 
@@ -355,6 +392,7 @@ ou cancelado:
 
 users/ consome iam/.
 redes/ não importa nenhum outro app.
+historico/ também lê cadastro/ (identificação da loja) e iam/ (trilha de auditoria).
 ```
 
 **Regra de ouro:**
@@ -445,10 +483,11 @@ Usuário solicita ação
         ↓
 View verifica a capability do usuário
         ↓
-    NÃO TEM → HTTP 403, ação bloqueada
-    TEM     → ação executada
-        ↓
-execucao/ registra no log (quem, quando, o quê)
+    NÃO TEM → HTTP 403, ação bloqueada ──┐
+    TEM     → ação executada             │
+        ↓                                ▼
+AuditoriaMiddleware (iam/) registra: quem, quando, ação, capability,
+registro afetado e resultado (PERMITIDO / NEGADO / ERRO) — ADR-079
 ```
 
 **Onde o enforcement acontece:**
@@ -494,7 +533,8 @@ execucao/ registra no log (quem, quando, o quê)
 - Registry não conhece Operation
 - STATUS pertence ao domínio (`chamados/`)
 - Gates são definidos em `chamados/`, chamados por `execucao/`
-- Histórico é projeção — nunca fonte de dado novo
+- Histórico é projeção — nunca fonte de dado novo; consulta, consolida e apresenta
+- Toda transição de status do Chamado e toda ação sensível ficam registradas (ADR-078, ADR-079)
 - IAM é transversal — enforcement sempre no backend
 - O servidor decide; o navegador só antecipa
 - Dados de rede reais ficam fora do repositório
@@ -517,4 +557,4 @@ execucao/ registra no log (quem, quando, o quê)
 Fonte:
 - Estrutura real em `web/`
 - Testes automatizados
-- ADRs em `DECISIONS/` (especialmente ADR-058, ADR-059, ADR-064 a ADR-077)
+- ADRs em `DECISIONS/` (especialmente ADR-058, ADR-059, ADR-064 a ADR-079)
