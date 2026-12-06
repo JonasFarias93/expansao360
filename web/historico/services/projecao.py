@@ -2,10 +2,13 @@
 from __future__ import annotations
 
 from chamados.models import Chamado, InstalacaoItem
+
 from historico.models import HistoricoAtivoTimeline, HistoricoExecucao
 
 
-def gerar_historico_execucao(chamado: Chamado, finalizado_por=None) -> HistoricoExecucao:
+def gerar_historico_execucao(
+    chamado: Chamado, finalizado_por=None
+) -> HistoricoExecucao:
     """
     Gera snapshot imutável consolidado de um Chamado.
     Idempotente: atualiza se já existir.
@@ -26,7 +29,9 @@ def gerar_historico_execucao(chamado: Chamado, finalizado_por=None) -> Historico
             "deve_configurar": item.deve_configurar,
             "ip": str(item.ip) if item.ip else "",
             "status_configuracao": item.status_configuracao,
-            "configurado_em": item.configurado_em.isoformat() if item.configurado_em else None,
+            "configurado_em": item.configurado_em.isoformat()
+            if item.configurado_em
+            else None,
         }
         for item in itens
     ]
@@ -52,7 +57,9 @@ def gerar_historico_execucao(chamado: Chamado, finalizado_por=None) -> Historico
             "loja_nome": chamado.loja.nome,
             "projeto_codigo": chamado.projeto.codigo if chamado.projeto else "",
             "projeto_nome": chamado.projeto.nome if chamado.projeto else "",
-            "subprojeto_codigo": chamado.subprojeto.codigo if chamado.subprojeto else "",
+            "subprojeto_codigo": chamado.subprojeto.codigo
+            if chamado.subprojeto
+            else "",
             "subprojeto_nome": chamado.subprojeto.nome if chamado.subprojeto else "",
             "kit_nome": chamado.kit.nome if chamado.kit else "",
             "contabilidade_numero": chamado.contabilidade_numero or "",
@@ -72,19 +79,29 @@ def gerar_historico_execucao(chamado: Chamado, finalizado_por=None) -> Historico
     return historico
 
 
+def tipo_evento_do_item(chamado: Chamado, item) -> str:
+    """
+    Tipo do evento do ativo na timeline (RF-11).
+
+    - Chamado CANCELADO → CANCELADO (qualquer tipo de Chamado)
+    - ENVIO FINALIZADO → INSTALADO
+    - RETORNO FINALIZADO → RETORNADO, ou NAO_RETORNADO conforme o desfecho do item
+    """
+    Tipo = HistoricoAtivoTimeline.TipoEvento
+    if chamado.status != Chamado.Status.FINALIZADO:
+        return Tipo.CANCELADO
+    if chamado.tipo != Chamado.Tipo.RETORNO:
+        return Tipo.INSTALADO
+    if item.status_retorno == InstalacaoItem.StatusRetorno.NAO_RETORNADO:
+        return Tipo.NAO_RETORNADO
+    return Tipo.RETORNADO
+
+
 def _gerar_timeline_ativos(chamado: Chamado, itens: list) -> None:
     """
     Registra evento na timeline para cada ativo rastreável.
     Idempotente por (ativo, chamado_id).
     """
-    tipo_evento = (
-        HistoricoAtivoTimeline.TipoEvento.RETORNADO
-        if chamado.tipo == "RETORNO"
-        else HistoricoAtivoTimeline.TipoEvento.INSTALADO
-        if chamado.status == "FINALIZADO"
-        else HistoricoAtivoTimeline.TipoEvento.CANCELADO
-    )
-
     ocorrido_em = chamado.finalizado_em or chamado.cancelado_em or chamado.criado_em
 
     for item in itens:
@@ -99,7 +116,7 @@ def _gerar_timeline_ativos(chamado: Chamado, itens: list) -> None:
             defaults={
                 "numero_serie": item.numero_serie or "",
                 "mac": item.mac or "",
-                "tipo_evento": tipo_evento,
+                "tipo_evento": tipo_evento_do_item(chamado, item),
                 "loja_codigo": chamado.loja.codigo,
                 "loja_nome": chamado.loja.nome,
                 "protocolo": chamado.protocolo,

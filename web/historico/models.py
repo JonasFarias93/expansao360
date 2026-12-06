@@ -76,6 +76,7 @@ class HistoricoAtivoTimeline(models.Model):
     class TipoEvento(models.TextChoices):
         INSTALADO = "INSTALADO", "Instalado"
         RETORNADO = "RETORNADO", "Retornado"
+        NAO_RETORNADO = "NAO_RETORNADO", "Não retornado"
         CANCELADO = "CANCELADO", "Cancelado"
 
     ativo = models.CharField(max_length=80, db_index=True)
