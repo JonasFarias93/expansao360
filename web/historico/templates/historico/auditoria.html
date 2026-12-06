@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Histórico — Auditoria{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+  <div class="flex items-center justify-between text-sm">
+    <a href="{% url 'historico:busca' %}" class="text-slate-500 hover:underline">← Central de Histórico</a>
+    <span class="text-xs text-slate-400">Somente leitura · registros não podem ser editados nem removidos</span>
+  </div>
+
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Auditoria</p>
+    <h1 class="text-2xl font-bold text-slate-900 mt-1">Ações e responsáveis</h1>
+    <p class="text-sm text-slate-500 mt-1">Toda ação de escrita e todo acesso negado no sistema (ADR-079).</p>
+
+    <form method="get" class="grid grid-cols-2 md:grid-cols-4 gap-3 mt-4 text-sm" data-secao="filtros">
+      <input name="usuario" value="{{ filtros.usuario }}" placeholder="Usuário" class="border rounded px-3 py-2"/>
+      <select name="resultado" class="border rounded px-3 py-2">
+        <option value="">Todos os resultados</option>
+        {% for valor, rotulo in resultados %}<option value="{{ valor }}" {% if valor == filtros.resultado %}selected{% endif %}>{{ rotulo }}</option>{% endfor %}
+      </select>
+      <input name="acao" value="{{ filtros.acao }}" placeholder="Ação (ex: finalizar)" class="border rounded px-3 py-2"/>
+      <input name="capability" value="{{ filtros.capability }}" placeholder="Capability" class="border rounded px-3 py-2"/>
+      <select name="entidade" class="border rounded px-3 py-2">
+        <option value="">Todas as entidades</option>
+        {% for e in entidades %}<option value="{{ e }}" {% if e == filtros.entidade %}selected{% endif %}>{{ e }}</option>{% endfor %}
+      </select>
+      <input name="registro_id" value="{{ filtros.registro_id }}" placeholder="Registro (id)" class="border rounded px-3 py-2"/>
+      <input type="date" name="de" value="{{ filtros.de|date:'Y-m-d' }}" class="border rounded px-3 py-2" title="De"/>
+      <input type="date" name="ate" value="{{ filtros.ate|date:'Y-m-d' }}" class="border rounded px-3 py-2" title="Até"/>
+      <div class="col-span-2 md:col-span-4 flex justify-end gap-2">
+        <a href="{% url 'historico:auditoria' %}" class="px-4 py-2 text-slate-600 hover:underline">Limpar</a>
+        <button class="px-4 py-2 bg-slate-900 text-white rounded hover:bg-slate-700">Filtrar</button>
+      </div>
+    </form>
+  </section>
+
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="registros">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold text-slate-900">Registros</h2>
+      <span class="text-xs text-slate-500">{{ pagina.paginator.count }} registro{{ pagina.paginator.count|pluralize }}</span>
+    </div>
+    {% include "historico/partials/_auditoria_tabela.html" with registros=pagina %}
+
+    {% if pagina.paginator.num_pages > 1 %}
+    <div class="flex items-center justify-between mt-4 text-sm">
+      {% if pagina.has_previous %}<a href="?{{ query_sem_pagina }}&pagina={{ pagina.previous_page_number }}" class="text-blue-600 hover:underline">← Mais recentes</a>{% else %}<span></span>{% endif %}
+      <span class="text-xs text-slate-500">Página {{ pagina.number }} de {{ pagina.paginator.num_pages }}</span>
+      {% if pagina.has_next %}<a href="?{{ query_sem_pagina }}&pagina={{ pagina.next_page_number }}" class="text-blue-600 hover:underline">Mais antigos →</a>{% else %}<span></span>{% endif %}
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

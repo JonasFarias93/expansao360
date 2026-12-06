@@ -12,6 +12,11 @@ urlpatterns = [
         name="execucao_detalhe",  # nome mantido: já usado nos templates
     ),
     path(
+        "auditoria/",
+        views.HistoricoAuditoriaView.as_view(),
+        name="auditoria",
+    ),
+    path(
         "nf/<str:numero>/",
         views.HistoricoNFView.as_view(),
         name="nf",

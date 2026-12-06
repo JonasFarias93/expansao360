@@ -8,8 +8,15 @@ from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.views.generic import TemplateView
 from iam.mixins import CapabilityRequiredMixin
+from iam.models import AuditoriaAcao
 
 from historico.models import HistoricoExecucao
+from historico.services.auditoria import (
+    FiltrosAuditoria,
+    auditoria_do_registro,
+    consultar_auditoria,
+    entidades_auditadas,
+)
 from historico.services.consulta_chamado import (
     buscar_nf,
     chamado_da_nf,
@@ -36,6 +43,36 @@ class HistoricoChamadoView(CapabilityRequiredMixin, TemplateView):
             raise Http404("Chamado não encontrado.")
         ctx["c"] = consulta
         ctx["chamado"] = consulta.chamado
+        ctx["auditoria"] = auditoria_do_registro(
+            "chamados.Chamado", consulta.chamado.pk
+        )
+        return ctx
+
+
+class HistoricoAuditoriaView(CapabilityRequiredMixin, TemplateView):
+    """Trilha de auditoria de ações (ADR-079). Mesma capability do Histórico."""
+
+    template_name = "historico/auditoria.html"
+    required_capability = HISTORICO_VISUALIZAR
+    por_pagina = 50
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        filtros = FiltrosAuditoria.da_query(self.request.GET)
+        pagina = Paginator(consultar_auditoria(filtros), self.por_pagina).get_page(
+            self.request.GET.get("pagina")
+        )
+        params = self.request.GET.copy()
+        params.pop("pagina", None)
+        ctx.update(
+            {
+                "filtros": filtros,
+                "pagina": pagina,
+                "query_sem_pagina": params.urlencode(),
+                "resultados": AuditoriaAcao.Resultado.choices,
+                "entidades": entidades_auditadas(),
+            }
+        )
         return ctx
 
 

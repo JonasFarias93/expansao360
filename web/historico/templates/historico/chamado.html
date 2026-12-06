@@ -135,5 +135,14 @@
     </div>
   </section>
 
+  {# ── Auditoria (ADR-079) ───────────────────────────────── #}
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="auditoria">
+    <div class="flex items-center justify-between mb-3">
+      <h2 class="font-semibold text-slate-900">Auditoria do chamado</h2>
+      <a href="{% url 'historico:auditoria' %}?entidade=chamados.Chamado&registro_id={{ chamado.id }}" class="text-xs text-blue-600 hover:underline">Ver tudo →</a>
+    </div>
+    {% include "historico/partials/_auditoria_tabela.html" with registros=auditoria %}
+  </section>
+
 </div>
 {% endblock %}

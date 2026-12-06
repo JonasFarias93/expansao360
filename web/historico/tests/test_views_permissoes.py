@@ -59,6 +59,7 @@ class HistoricoPermissoesBase(TestCase):
             reverse("historico:ativo_timeline", args=["ATV-1"]),
             reverse("historico:execucao_detalhe", args=[chamado.pk]),
             reverse("historico:nf", args=["123456"]),
+            reverse("historico:auditoria"),
         ]
         self.user = get_user_model().objects.create_user(
             username="leitor", password="x"
