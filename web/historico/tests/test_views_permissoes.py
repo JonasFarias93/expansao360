@@ -5,15 +5,16 @@ H-01 / H-02 — Permissão e somente leitura das páginas do Histórico.
 RF-10: o Histórico exige `historico.visualizar`; sem ela → HTTP 403.
 RF-09: nenhuma página do Histórico aceita escrita.
 """
+
 from __future__ import annotations
 
+from cadastro.models import Loja
+from chamados.tests._base import grant_cap
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
 from django.utils import timezone
 
-from cadastro.models import Loja
-from chamados.tests._base import grant_cap
 from historico.models import HistoricoExecucao
 
 
@@ -41,7 +42,9 @@ class HistoricoPermissoesBase(TestCase):
             reverse("historico:ativo_timeline", args=["ATV-1"]),
             reverse("historico:execucao_detalhe", args=[999]),
         ]
-        self.user = get_user_model().objects.create_user(username="leitor", password="x")
+        self.user = get_user_model().objects.create_user(
+            username="leitor", password="x"
+        )
 
 
 class TestHistoricoExigeCapability(HistoricoPermissoesBase):

@@ -11,17 +11,18 @@ Consolida, sem escrever nada:
 
 Regras: docs/historico/CONTRATO_DADOS_HISTORICO.md
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime
 
-from django.db.models import Prefetch
-from django.utils import timezone
-
 from cadastro.models import Loja
 from chamados.models import Chamado, InstalacaoItem
+from django.db.models import Prefetch
+from django.utils import timezone
 from execucao.models import ExecutionSession, ExecutionSessionLog
+
 from historico.models import HistoricoExecucao
 from historico.services.eventos import (
     EventoHistorico,
@@ -93,7 +94,9 @@ class ProjetoAtendimento:
 
     @property
     def _datas_atendimento(self) -> list[datetime]:
-        return [c.finalizado_em for c in self.chamados if c.finalizado and c.finalizado_em]
+        return [
+            c.finalizado_em for c in self.chamados if c.finalizado and c.finalizado_em
+        ]
 
     @property
     def primeiro_atendimento(self) -> datetime | None:
@@ -147,7 +150,9 @@ def montar_perfil_loja(loja: Loja, *, agora: datetime | None = None) -> PerfilLo
     chamados = _carregar_chamados(loja)
     snapshots = {
         h.chamado_id: h
-        for h in HistoricoExecucao.objects.filter(chamado_id__in=[c.pk for c in chamados])
+        for h in HistoricoExecucao.objects.filter(
+            chamado_id__in=[c.pk for c in chamados]
+        )
     }
 
     resumos = [_resumir(c, snapshots.get(c.pk)) for c in chamados]
@@ -234,7 +239,9 @@ def _agrupar_projetos(resumos: list[ChamadoResumo]) -> list[ProjetoAtendimento]:
     for r in resumos:
         chave = r.projeto_codigo or PROJETO_AVULSO
         if chave not in grupos:
-            grupos[chave] = ProjetoAtendimento(codigo=r.projeto_codigo, nome=r.projeto_nome)
+            grupos[chave] = ProjetoAtendimento(
+                codigo=r.projeto_codigo, nome=r.projeto_nome
+            )
         grupos[chave].chamados.append(r)
 
     def ordem(p: ProjetoAtendimento):
@@ -335,14 +342,11 @@ def _ativos_na_loja(loja: Loja, enviados: list[MovimentoAtivo]) -> list[Moviment
     if not codigos:
         return []
 
-    itens = (
-        InstalacaoItem.objects.filter(
-            ativo__in=codigos,
-            tem_ativo=True,
-            chamado__status=Chamado.Status.FINALIZADO,
-        )
-        .select_related("chamado", "chamado__loja")
-    )
+    itens = InstalacaoItem.objects.filter(
+        ativo__in=codigos,
+        tem_ativo=True,
+        chamado__status=Chamado.Status.FINALIZADO,
+    ).select_related("chamado", "chamado__loja")
 
     ultimo: dict[str, tuple[tuple, str, int]] = {}
     for item in itens:
@@ -373,7 +377,11 @@ def _ativos_na_loja(loja: Loja, enviados: list[MovimentoAtivo]) -> list[Moviment
 def _eventos(loja: Loja, chamados: list[Chamado]) -> list[EventoHistorico]:
     eventos: list[EventoHistorico] = []
     for c in chamados:
-        base = {"chamado_id": c.pk, "protocolo": c.protocolo, "loja_codigo": loja.codigo}
+        base = {
+            "chamado_id": c.pk,
+            "protocolo": c.protocolo,
+            "loja_codigo": loja.codigo,
+        }
 
         eventos.append(
             EventoHistorico(
@@ -382,7 +390,9 @@ def _eventos(loja: Loja, chamados: list[Chamado]) -> list[EventoHistorico]:
                 ocorrido_em=c.criado_em,
                 titulo=f"Chamado de {c.get_tipo_display().split(' ')[0]} aberto",
                 descricao=(
-                    f"Retorno de {c.chamado_origem.protocolo}" if c.chamado_origem else ""
+                    f"Retorno de {c.chamado_origem.protocolo}"
+                    if c.chamado_origem
+                    else ""
                 ),
                 **base,
             )
@@ -406,7 +416,9 @@ def _eventos(loja: Loja, chamados: list[Chamado]) -> list[EventoHistorico]:
                         tipo=TipoEvento.EXECUCAO_ENCERRADA,
                         ocorrido_em=s.ended_at,
                         titulo="Sessão de execução encerrada",
-                        descricao=s.get_ended_reason_display() if s.ended_reason else "",
+                        descricao=s.get_ended_reason_display()
+                        if s.ended_reason
+                        else "",
                         usuario=nome_usuario(s.usuario),
                         **base,
                     )
@@ -453,14 +465,20 @@ def _eventos(loja: Loja, chamados: list[Chamado]) -> list[EventoHistorico]:
 
         if c.status == Chamado.Status.FINALIZADO and c.finalizado_em:
             retorno = c.tipo == Chamado.Tipo.RETORNO
-            tipo = TipoEvento.RETORNO_FINALIZADO if retorno else TipoEvento.CHAMADO_FINALIZADO
+            tipo = (
+                TipoEvento.RETORNO_FINALIZADO
+                if retorno
+                else TipoEvento.CHAMADO_FINALIZADO
+            )
             eventos.append(
                 EventoHistorico(
                     id=f"{tipo.value}:chamado:{c.pk}",
                     tipo=tipo,
                     ocorrido_em=c.finalizado_em,
                     titulo=(
-                        "Retorno de equipamentos finalizado" if retorno else "Chamado finalizado"
+                        "Retorno de equipamentos finalizado"
+                        if retorno
+                        else "Chamado finalizado"
                     ),
                     descricao=f"NF {c.nf_saida_numero}" if c.nf_saida_numero else "",
                     **base,

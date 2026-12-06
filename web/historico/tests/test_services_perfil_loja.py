@@ -4,20 +4,21 @@ Fase 3 — Perfil histórico da loja (RF-09), serviço de leitura.
 
 Regras: docs/historico/CONTRATO_DADOS_HISTORICO.md
 """
+
 from __future__ import annotations
 
 from datetime import timedelta
 
+from cadastro.models import Categoria, Equipamento, Kit, Loja, Projeto, Subprojeto
+from chamados.models import Chamado, EvidenciaChamado, InstalacaoItem
 from django.contrib.auth import get_user_model
 from django.core.files.uploadedfile import SimpleUploadedFile
 from django.db import connection
 from django.test import TestCase
 from django.test.utils import CaptureQueriesContext
 from django.utils import timezone
-
-from cadastro.models import Categoria, Equipamento, Kit, Loja, Projeto, Subprojeto
-from chamados.models import Chamado, EvidenciaChamado, InstalacaoItem
 from execucao.models import ExecutionSession
+
 from historico.services.eventos import TipoEvento
 from historico.services.perfil_loja import montar_perfil_loja
 
@@ -29,13 +30,19 @@ NAO_RETORNADO = InstalacaoItem.StatusRetorno.NAO_RETORNADO
 class PerfilLojaBase(TestCase):
     def setUp(self) -> None:
         self.agora = timezone.now()
-        self.loja = Loja.objects.create(codigo="L1", nome="Loja 1", cidade="Recife", uf="PE")
+        self.loja = Loja.objects.create(
+            codigo="L1", nome="Loja 1", cidade="Recife", uf="PE"
+        )
         self.outra = Loja.objects.create(codigo="L2", nome="Loja 2")
         self.projeto = Projeto.objects.create(codigo="P1", nome="Projeto 1")
-        self.sub = Subprojeto.objects.create(projeto=self.projeto, codigo="S1", nome="Sub 1")
+        self.sub = Subprojeto.objects.create(
+            projeto=self.projeto, codigo="S1", nome="Sub 1"
+        )
         self.kit = Kit.objects.create(nome="Kit PDV")
         cat = Categoria.objects.create(nome="Infra")
-        self.micro = Equipamento.objects.create(nome="Micro", categoria=cat, tem_ativo=True)
+        self.micro = Equipamento.objects.create(
+            nome="Micro", categoria=cat, tem_ativo=True
+        )
         self.user = get_user_model().objects.create_user(
             username="tec", password="x", first_name="Ana", last_name="Lima"
         )
@@ -110,7 +117,9 @@ class TestPerfilLojaChamadosEIndicadores(PerfilLojaBase):
 
         perfil = montar_perfil_loja(self.loja, agora=self.agora)
 
-        self.assertEqual({c.id for c in perfil.chamados}, {aberto.pk, fin.pk, cancelado.pk})
+        self.assertEqual(
+            {c.id for c in perfil.chamados}, {aberto.pk, fin.pk, cancelado.pk}
+        )
         ind = perfil.indicadores
         self.assertEqual(
             (ind.total_chamados, ind.finalizados, ind.em_andamento, ind.cancelados),
@@ -162,7 +171,9 @@ class TestPerfilLojaChamadosEIndicadores(PerfilLojaBase):
         perfil = montar_perfil_loja(self.loja, agora=self.agora)
 
         self.assertEqual(perfil.indicadores.total_chamados, 1)
-        self.assertEqual(perfil.loja.nome, "Loja Nova")  # identificação é o cadastro atual
+        self.assertEqual(
+            perfil.loja.nome, "Loja Nova"
+        )  # identificação é o cadastro atual
 
 
 class TestPerfilLojaEquipamentos(PerfilLojaBase):
@@ -202,7 +213,9 @@ class TestPerfilLojaEquipamentos(PerfilLojaBase):
 
         self.assertEqual(self.codigos(eq.retornados), {"A1"})
         self.assertEqual(eq.na_loja, [])
-        self.assertEqual([m.direcao for m in eq.ultimas_movimentacoes], ["RETORNO", "ENVIO"])
+        self.assertEqual(
+            [m.direcao for m in eq.ultimas_movimentacoes], ["RETORNO", "ENVIO"]
+        )
 
     def test_retorno_nao_retornado_mantem_ativo_na_loja(self) -> None:
         envio = self.chamado(status=F, dias_atras=10, ativos=("A1",))
@@ -268,7 +281,9 @@ class TestPerfilLojaLinhaDoTempo(PerfilLojaBase):
         EvidenciaChamado.objects.create(
             chamado=c,
             tipo=EvidenciaChamado.Tipo.NF_SAIDA,
-            arquivo=SimpleUploadedFile("nf.pdf", b"%PDF-1.4", content_type="application/pdf"),
+            arquivo=SimpleUploadedFile(
+                "nf.pdf", b"%PDF-1.4", content_type="application/pdf"
+            ),
         )
         Chamado.objects.filter(pk=c.pk).update(
             coleta_confirmada_em=self.agora - timedelta(minutes=10),
