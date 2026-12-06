@@ -18,6 +18,7 @@ from django.http import HttpResponseBadRequest, JsonResponse, QueryDict
 from django.views import View
 from django.views.generic import TemplateView
 
+from chamados.services.gates import gate_confirmar_coleta
 from chamados.services.transicoes import (
     ChamadoEncerrado,
     aceita_nf_saida,
@@ -324,13 +325,8 @@ class ChamadoExecucaoView(CapabilityRequiredMixin, TemplateView):
         can_finalizar = user_has_capability(self.request.user, CAP_EXECUCAO_CHAMADO_FINALIZAR) and sessao_ativa
         can_execute_actions = bool(can_confirmar_coleta or can_finalizar)
 
-        pode_confirmar_coleta = (
-            can_confirmar_coleta
-            and is_envio
-            and chamado.status != Chamado.Status.FINALIZADO
-            and not gate_coleta_ok
-            and gate_nf_ok
-        )
+        # D1/Fase 2.4: a regra vem do domínio (AGUARDANDO_COLETA, ainda não confirmada)
+        pode_confirmar_coleta = bool(can_confirmar_coleta and not gate_confirmar_coleta(chamado))
         # Ativo com permissão + sessão + chamado em aberto; pendências são checadas no clique
         # (validar_finalizacao). Antes era sempre False e o JS reabilitava o botão.
         pode_finalizar = bool(

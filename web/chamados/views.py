@@ -50,6 +50,7 @@ from chamados.services.transicoes import (
     ChamadoEncerrado,
     TransicaoBloqueada,
     TransicaoInvalida,
+    confirmar_coleta,
     finalizar_chamado,
     garantir_editavel,
     transicionar,
@@ -443,6 +444,8 @@ class ChamadoInformarNFSaidaView(CapabilityRequiredMixin, View):
 
 
 class ChamadoConfirmarColetaView(CapabilityRequiredMixin, View):
+    """D1: confirmar a coleta é ação própria (a finalização vem depois)."""
+
     required_capability = "execucao.chamado.confirmar_coleta"
 
     @transaction.atomic
@@ -455,29 +458,16 @@ class ChamadoConfirmarColetaView(CapabilityRequiredMixin, View):
         if (bloqueio := _bloqueio_se_encerrado(request, chamado)) is not None:
             return bloqueio
 
-        if chamado.tipo != Chamado.Tipo.ENVIO:
-            messages.error(request, "Ação disponível apenas para chamados do tipo ENVIO.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
-
-        if not (chamado.nf_saida_numero or "").strip():
-            messages.error(request, "Informe a NF de saída antes de confirmar a coleta.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
-
-        if chamado.coleta_confirmada_em is not None:
-            messages.info(request, "Coleta já confirmada.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
-
-        chamado.coleta_confirmada = True
-        chamado.coleta_confirmada_em = timezone.now()
-        chamado.coleta_confirmada_por = request.user if request.user.is_authenticated else None
-
         try:
-            chamado.full_clean()
-        except ValidationError as exc:
-            _push_validation_error_messages(request, exc)
+            confirmar_coleta(chamado, request.user)
+        except TransicaoBloqueada as exc:
+            for p in exc.pendencias:
+                if p.code == "COLETA_JA_CONFIRMADA":
+                    messages.info(request, p.message)
+                else:
+                    messages.error(request, p.message)
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        chamado.save(update_fields=["coleta_confirmada", "coleta_confirmada_em", "coleta_confirmada_por"])
         messages.success(request, "Coleta confirmada.")
         return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 

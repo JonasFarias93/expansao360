@@ -186,6 +186,27 @@ def gate_3(chamado: Chamado) -> Pendencias:
     return pend
 
 
+# ------------------------------------------------------------------ coleta (D1)
+def gate_confirmar_coleta(chamado: Chamado) -> Pendencias:
+    """
+    Confirmar a coleta (D1: ação própria, não finaliza): só ENVIO em AGUARDANDO_COLETA,
+    ou seja, depois do Gate 3 (NF ou DEC já validadas) — não depende do Nº da NF.
+    """
+    pend = _so_envio(chamado)
+    if pend:
+        return pend
+    if chamado.status != Chamado.Status.AGUARDANDO_COLETA:
+        return [
+            Pendencia(
+                code="COLETA_FORA_DE_ETAPA",
+                message="A coleta só pode ser confirmada com o Chamado em Aguardando coleta.",
+            )
+        ]
+    if chamado.coleta_confirmada_em is not None:
+        return [Pendencia(code="COLETA_JA_CONFIRMADA", message="Coleta já confirmada.")]
+    return []
+
+
 # ------------------------------------------------------------------ gate 4 / finalização
 def gate_finalizacao(chamado: Chamado) -> Pendencias:
     """AGUARDANDO_COLETA → FINALIZADO (D1: confirmar coleta e finalizar são duas ações)."""

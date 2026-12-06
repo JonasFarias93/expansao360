@@ -240,7 +240,6 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
 
 
     # ---- D2: com DEC (sem NF) o fluxo segue sem Nº de NF
-    @pytest.mark.xfail(strict=True, reason="Fase 2.4: confirmar coleta ainda exige Nº de NF")
     def test_fluxo_com_dec_sem_numero_de_nf(self) -> None:
         chamado = self._ate_aguardando_nf()
         self._anexar(chamado, EvidenciaChamado.Tipo.CARTA_CONTEUDO)

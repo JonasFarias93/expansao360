@@ -207,3 +207,17 @@ def avancar_no_salvar(chamado: Chamado, usuario=None) -> list[ChamadoEventoStatu
         except TransicaoBloqueada:
             break
     return eventos
+
+
+@transaction.atomic
+def confirmar_coleta(chamado: Chamado, usuario=None) -> None:
+    """D1: registra quem/quando confirmou a coleta; a finalização é outra ação."""
+    Chamado.objects.select_for_update().filter(pk=chamado.pk).exists()
+    garantir_editavel(chamado)
+    pendencias = gates.gate_confirmar_coleta(chamado)
+    if pendencias:
+        raise TransicaoBloqueada(pendencias)
+    chamado.coleta_confirmada = True
+    chamado.coleta_confirmada_em = timezone.now()
+    chamado.coleta_confirmada_por = usuario if getattr(usuario, "pk", None) else None
+    chamado.save(update_fields=["coleta_confirmada", "coleta_confirmada_em", "coleta_confirmada_por"])
