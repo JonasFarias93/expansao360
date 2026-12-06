@@ -120,3 +120,18 @@ Período de atendimento = primeiro e último `finalizado_em`.
 
 A página do ativo não usa mais `HistoricoAtivoTimeline` (projeção); consulta os itens de Chamado ao vivo,
 como o perfil da loja. A tabela continua sendo gerada e corrigida pelos comandos já existentes.
+
+## 7. Consulta por Chamado e por NF (V3)
+
+`historico/services/consulta_chamado.py`; linha do tempo comum em `historico/services/linha_do_tempo.py`.
+
+| Informação | Fonte / regra |
+|---|---|
+| Página do Chamado | `/historico/chamados/<id>/` — qualquer status (antes só encerrados, via projeção) |
+| Projeto/subprojeto/kit | Snapshot do encerramento quando existe; senão o cadastro atual |
+| Documento fiscal (RF-07) | NF prevalece (número ou PDF de NF); sem NF e com Carta de Conteúdo → DEC; senão Pendente |
+| Datas fiscais | Contábil informado = transição para AGUARDANDO_NF; NF informada = transição para AGUARDANDO_COLETA (ADR-078) |
+| Sessões | `ExecutionSession` — técnico, início, fim, duração, motivo de saída |
+| Relacionados | `chamado_origem` (RETORNO → ENVIO) e `retornos` (ENVIO → RETORNOs) |
+| NF | `/historico/nf/<número>/` — número normalizado como no domínio (sem espaços, só dígitos); único por Chamado |
+| Busca | NF de saída (contém) ou chamado contábil (contém) |

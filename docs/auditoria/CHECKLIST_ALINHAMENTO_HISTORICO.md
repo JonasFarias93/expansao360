@@ -186,3 +186,4 @@ H-01 (corrigido) · H-02 (testado) · H-03 · H-06 · H-07 (parcial) · H-09 · 
 | H-13 | Trilha de auditoria; **acessos negados são registrados**; página exige `historico.visualizar` | ADR-079 aceito — lista final de ações na V4 |
 | — | Trabalho sempre na branch `dev` | regra de processo |
 | V2 | Rastreabilidade por ativo: busca por código/série, localização, trânsito, ciclos, lojas, documentos, inconsistências | ✅ entregue |
+| V3 | Consulta por Chamado (qualquer status) e por NF; Declaração de Conteúdo; vínculo ENVIO↔RETORNO | ✅ entregue |
