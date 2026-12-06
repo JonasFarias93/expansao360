@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from django.utils import timezone
 from execucao.models import NF_SAIDA_ONLY_DIGITS_ERROR, Chamado, InstalacaoItem
@@ -31,10 +31,15 @@ class ValidacaoFinalizacao:
     fiscais: list[Pendencia]
     coleta: list[Pendencia]
     itens: list[PendenciaItem]
+    gerais: list[Pendencia] = field(default_factory=list)  # ex.: Chamado sem itens
 
     @property
     def ok(self) -> bool:
-        return not (self.fiscais or self.coleta or self.itens)
+        return not (self.gerais or self.fiscais or self.coleta or self.itens)
+
+    @property
+    def pendencias(self) -> list[Pendencia | PendenciaItem]:
+        return [*self.gerais, *self.fiscais, *self.coleta, *self.itens]
 
 
 # =========================
@@ -117,8 +122,18 @@ def validar_finalizacao(chamado: Chamado) -> ValidacaoFinalizacao:
     # - rastreáveis: se tiver campos (ativo/serial), valida o que existir
     #   (sem “inventar” regra; valida apenas se o item expõe o campo)
     # -------------
+    gerais: list[Pendencia] = []
     eh_retorno = getattr(chamado, "tipo", None) == Chamado.Tipo.RETORNO
-    for item in _iter_itens(chamado):
+    lista_itens = list(_iter_itens(chamado))
+    if not lista_itens:
+        # mesma regra de Chamado.finalizar() (ADR-078 unifica as duas)
+        gerais.append(
+            Pendencia(
+                code="CHAMADO_SEM_ITENS",
+                message="Não é possível finalizar um chamado sem itens.",
+            )
+        )
+    for item in lista_itens:
         if eh_retorno:
             itens.extend(_validar_item_retorno(item))
         else:
@@ -128,6 +143,7 @@ def validar_finalizacao(chamado: Chamado) -> ValidacaoFinalizacao:
         fiscais=fiscais,
         coleta=coleta,
         itens=itens,
+        gerais=gerais,
     )
 
 
@@ -183,6 +199,10 @@ def _iter_itens(chamado: Chamado) -> Iterable[object]:
 
 
 def _label_equipamento(item: object) -> str:
+    # ADR-064: o nome vem do snapshot do item, não do Equipamento atual
+    snapshot = getattr(item, "equipamento_nome", "")
+    if snapshot:
+        return str(snapshot)
     eq = getattr(item, "equipamento", None)
     if eq is None:
         return "—"
@@ -252,6 +272,11 @@ def _validar_item_envio(item) -> list[PendenciaItem]:
                 "Item exige configuração, mas não está configurado.",
                 "status_configuracao",
             )
+        )
+    if no_escopo_config and not getattr(item, "ip", None):
+        # mesma regra de Chamado.finalizar() (ADR-078 unifica as duas)
+        pend.append(
+            _pendencia(item, "ITEM_SEM_IP", "Item configurável exige IP.", "ip")
         )
 
     if getattr(item, "tem_ativo", False):

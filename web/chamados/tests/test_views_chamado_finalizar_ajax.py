@@ -2,7 +2,8 @@ from __future__ import annotations
 
 from django.urls import reverse
 from django.utils import timezone
-from execucao.models import Chamado, ExecutionSession
+from cadastro.models import Equipamento
+from execucao.models import Chamado, ExecutionSession, InstalacaoItem
 from execucao.services.execution_session import create_active_session
 from chamados.tests._base import WebAuthBaseTestCase, grant_cap
 from iam.models import UserCapability
@@ -21,7 +22,7 @@ class TestChamadoFinalizarAjaxView(WebAuthBaseTestCase):
         nf_saida_numero: str = "999",
         coleta_confirmada_em=None,
     ) -> Chamado:
-        return Chamado.objects.create(
+        chamado = Chamado.objects.create(
             loja=self.loja,
             projeto=self.projeto,
             subprojeto=self.sub,
@@ -32,6 +33,17 @@ class TestChamadoFinalizarAjaxView(WebAuthBaseTestCase):
             nf_saida_numero=nf_saida_numero,
             coleta_confirmada_em=coleta_confirmada_em,
         )
+        # finalização exige ≥ 1 item (ADR-078): um item contável já conferido
+        eq, _ = Equipamento.objects.get_or_create(
+            codigo="CABO", defaults={"nome": "Cabo", "categoria": self.categoria, "tem_ativo": False}
+        )
+        InstalacaoItem.objects.create(
+            chamado=chamado, equipamento=eq, tipo="Rede", quantidade=1, tem_ativo=False,
+            confirmado=True,
+            status_retorno=InstalacaoItem.StatusRetorno.NAO_RETORNADO if tipo == Chamado.Tipo.RETORNO else None,
+            motivo_nao_retorno="n/a" if tipo == Chamado.Tipo.RETORNO else "",
+        )
+        return chamado
 
     def _grant_finalizar(self) -> None:
         # compat (há variações antigas/novas no projeto)

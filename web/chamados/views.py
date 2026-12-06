@@ -712,6 +712,7 @@ class ChamadoFinalizarView(CapabilityRequiredMixin, View):
                 return JsonResponse({
                     "ok": False,
                     "pendencias": {
+                        "gerais": [p.__dict__ for p in result.gerais],
                         "fiscais": [p.__dict__ for p in result.fiscais],
                         "coleta": [p.__dict__ for p in result.coleta],
                         "itens": [p.__dict__ for p in result.itens],
@@ -719,6 +720,8 @@ class ChamadoFinalizarView(CapabilityRequiredMixin, View):
                 }, status=400)
 
             messages.error(request, "Não é possível finalizar. Existem pendências:")
+            for p in result.gerais:
+                messages.error(request, p.message)
             for p in result.fiscais:
                 messages.error(request, f"Fiscal: {p.message}")
             for p in result.coleta:

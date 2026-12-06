@@ -1,0 +1,125 @@
+"""
+Gates do fluxo do Chamado (ADR-078).
+
+Cada gate responde "o Chamado pode passar para a próxima etapa?" devolvendo a lista de
+pendências (vazia = liberado). Os gates não mudam estado: quem muda é
+`chamados.services.transicoes.transicionar`, que consulta o gate da transição.
+
+Por ora cada gate reproduz a regra que já existia no código (sem regra nova); as regras
+do doc do fluxo entram na Fase 2.
+"""
+
+from __future__ import annotations
+
+from chamados.models import Chamado
+from chamados.services.finalizacao import (
+    Pendencia,
+    PendenciaItem,
+    validar_finalizacao,
+)
+from chamados.services.validacao_rede_abertura import validar_rede_abertura
+
+Pendencias = list[Pendencia | PendenciaItem]
+
+MSG_ITENS_PENDENTES = (
+    "Só é possível informar o contábil após todos os itens estarem OK (bipados/confirmados)."
+)
+
+
+def _so_envio(chamado: Chamado) -> Pendencias:
+    if chamado.tipo != Chamado.Tipo.ENVIO:
+        return [
+            Pendencia(
+                code="TIPO_NAO_ENVIO",
+                message="Ação disponível apenas para chamados do tipo ENVIO.",
+                field="tipo",
+            )
+        ]
+    return []
+
+
+def _preenchido(valor) -> bool:
+    return bool((valor or "").strip())
+
+
+# ------------------------------------------------------------------ abertura
+def gate_abertura(chamado: Chamado) -> Pendencias:
+    """EM_ABERTURA → ABERTO: rede dos itens configuráveis conforme as regras (ADR-071)."""
+    gate = validar_rede_abertura(chamado)
+    return [
+        Pendencia(code=b.motivo, message=b.mensagem, field=b.campo or None)
+        for b in gate.bloqueios
+    ]
+
+
+# ------------------------------------------------------------------ gate 1
+def gate_1(chamado: Chamado) -> Pendencias:
+    """ABERTO → EM_EXECUCAO: hoje acontece no primeiro salvar, sem pré-condição."""
+    return []
+
+
+# ------------------------------------------------------------------ gate 2
+def gate_2(chamado: Chamado) -> Pendencias:
+    """EM_EXECUCAO → AGUARDANDO_NF: itens bipados/confirmados + chamado contábil."""
+    pend = _so_envio(chamado)
+    if pend:
+        return pend
+    if not chamado.pode_liberar_nf():
+        pend.append(Pendencia(code="ITENS_PENDENTES", message=MSG_ITENS_PENDENTES))
+    if not _preenchido(chamado.contabilidade_numero):
+        pend.append(
+            Pendencia(
+                code="FISCAL_FALTA_CONTABIL",
+                message="Informe o número do chamado contábil.",
+                field="contabilidade_numero",
+            )
+        )
+    return pend
+
+
+# ------------------------------------------------------------------ gate 3
+def gate_3(chamado: Chamado) -> Pendencias:
+    """AGUARDANDO_NF → AGUARDANDO_COLETA: chamado contábil + NF de saída."""
+    pend = _so_envio(chamado)
+    if pend:
+        return pend
+    if not _preenchido(chamado.contabilidade_numero):
+        pend.append(
+            Pendencia(
+                code="FISCAL_FALTA_CONTABIL",
+                message="Informe o chamado contábil antes da NF de saída.",
+                field="contabilidade_numero",
+            )
+        )
+    if not _preenchido(chamado.nf_saida_numero):
+        pend.append(
+            Pendencia(
+                code="FISCAL_FALTA_NF_SAIDA",
+                message="Informe o número da NF de saída.",
+                field="nf_saida_numero",
+            )
+        )
+    return pend
+
+
+# ------------------------------------------------------------------ gate 4 / finalização
+def gate_finalizacao(chamado: Chamado) -> Pendencias:
+    """AGUARDANDO_COLETA → FINALIZADO (D1: confirmar coleta e finalizar são duas ações)."""
+    return validar_finalizacao(chamado).pendencias
+
+
+# gate_4 é o nome do doc do fluxo para a mesma regra
+gate_4 = gate_finalizacao
+
+
+# ------------------------------------------------------------------ cancelamento
+def gate_cancelamento(chamado: Chamado, motivo: str = "") -> Pendencias:
+    if not (motivo or "").strip():
+        return [
+            Pendencia(
+                code="CANCELAMENTO_SEM_MOTIVO",
+                message="Informe o motivo do cancelamento.",
+                field="motivo",
+            )
+        ]
+    return []
