@@ -90,13 +90,19 @@ class TestPerfilLojaView(PerfilLojaViewBase):
 
 class TestBuscaLevaAoPerfilDaLoja(PerfilLojaViewBase):
     def test_busca_por_codigo_lista_loja_mesmo_sem_historico(self) -> None:
-        resp = self.client.get(reverse("historico:busca"), {"loja": "L1"})
+        resp = self.client.get(
+            reverse("historico:busca"), {"loja": "L1"}
+        )  # parâmetro legado
 
         self.assertEqual(resp.status_code, 200)
-        self.assertIn(self.loja, resp.context["lojas"])
+        grupo = resp.context["busca"].grupos[0]
+        self.assertEqual((grupo.tipo, grupo.resultados[0].url), ("loja", self.url))
         self.assertContains(resp, self.url)
 
     def test_busca_por_nome_lista_loja(self) -> None:
-        resp = self.client.get(reverse("historico:busca"), {"q": "Loja 2"})
+        resp = self.client.get(
+            reverse("historico:busca"), {"q": "Loja 2", "tipo": "loja"}
+        )
 
-        self.assertEqual(list(resp.context["lojas"]), [self.outra])
+        titulos = [r.titulo for r in resp.context["busca"].grupos[0].resultados]
+        self.assertEqual(titulos, ["L2 — Loja 2"])

@@ -1,118 +1,123 @@
 {% extends "base.html" %}
 {% block title %}Histórico & Auditoria{% endblock %}
 {% block content %}
-<div class="max-w-5xl mx-auto px-4 py-6 space-y-6">
+<div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
 
-  <div class="flex items-center justify-between">
-    <h1 class="text-xl font-bold text-slate-900">Histórico & Auditoria</h1>
-    <a href="{% url 'historico:auditoria' %}" class="text-sm px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50">Auditoria de ações →</a>
+  <div class="flex flex-wrap items-center justify-between gap-3">
+    <div>
+      <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Central de Histórico</p>
+      <h1 class="text-2xl font-bold text-slate-900">Memória operacional</h1>
+    </div>
+    <span class="text-xs text-slate-400">Somente leitura · consolida chamados, execução e cadastro</span>
   </div>
 
-  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-    <form method="get" class="grid grid-cols-1 md:grid-cols-4 gap-3">
-      <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Protocolo / Loja / Projeto</label>
-        <input name="q" value="{{ q }}" placeholder="Busca livre..." class="w-full border rounded px-3 py-2 text-sm"/>
+  {# ── Busca global ─────────────────────────────────────── #}
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="busca">
+    <form method="get" action="{% url 'historico:busca' %}" class="space-y-3">
+      <div class="flex gap-2">
+        <input name="q" value="{{ q }}" autofocus
+               placeholder="Loja, ativo, nº de série, NF ou chamado…"
+               class="flex-1 border border-slate-300 rounded-xl px-4 py-3 text-base"/>
+        <button class="px-5 py-3 bg-slate-900 text-white rounded-xl hover:bg-slate-700">Buscar</button>
       </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Código da Loja</label>
-        <input name="loja" value="{{ loja }}" placeholder="ex: 001" class="w-full border rounded px-3 py-2 text-sm"/>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">Ativo ou nº de série</label>
-        <input name="ativo" value="{{ ativo }}" placeholder="ex: ATV-001 ou SN123" class="w-full border rounded px-3 py-2 text-sm"/>
-      </div>
-      <div>
-        <label class="block text-xs font-semibold text-slate-500 uppercase mb-1">NF ou chamado contábil</label>
-        <input name="nf" value="{{ nf }}" placeholder="ex: 88120" class="w-full border rounded px-3 py-2 text-sm"/>
-      </div>
-      <div class="md:col-span-4 flex justify-end">
-        <button type="submit" class="px-4 py-2 bg-slate-900 text-white text-sm rounded hover:bg-slate-700">
-          Buscar
-        </button>
+      <div class="flex flex-wrap gap-2 text-sm" role="radiogroup" aria-label="Tipo de pesquisa">
+        {% for valor, rotulo in tipos %}
+        <label class="cursor-pointer">
+          <input type="radio" name="tipo" value="{{ valor }}" class="peer sr-only" {% if valor == tipo %}checked{% endif %}/>
+          <span class="inline-block px-3 py-1.5 rounded-full border border-slate-200 text-slate-600 peer-checked:bg-slate-900 peer-checked:text-white peer-checked:border-slate-900">{{ rotulo }}</span>
+        </label>
+        {% endfor %}
       </div>
     </form>
-  </div>
 
-  {% if lojas %}
-  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-    <h2 class="font-semibold text-slate-900 mb-3">Lojas</h2>
-    <div class="divide-y">
-      {% for l in lojas %}
-      <a href="{% url 'historico:loja' l.codigo %}" class="flex items-center justify-between py-2 text-sm hover:bg-slate-50 px-2 -mx-2 rounded">
-        <span><span class="font-medium">{{ l.codigo }}</span>{% if l.hist %} <span class="text-slate-400">· Hist {{ l.hist }}</span>{% endif %} — {{ l.nome }}{% if l.cidade %} <span class="text-slate-500">· {{ l.cidade }}/{{ l.uf }}</span>{% endif %}</span>
-        <span class="text-xs text-blue-600">Perfil histórico →</span>
-      </a>
+    {% if recentes %}
+    <div class="mt-4 flex flex-wrap items-center gap-2 text-xs" data-secao="recentes">
+      <span class="text-slate-500">Pesquisas recentes:</span>
+      {% for r in recentes %}
+      <a href="?q={{ r.termo|urlencode }}&tipo={{ r.tipo }}" class="px-2 py-1 rounded bg-slate-100 text-slate-700 hover:bg-slate-200">{{ r.termo }}{% if r.tipo != 'tudo' %} <span class="text-slate-400">· {{ r.rotulo }}</span>{% endif %}</a>
       {% endfor %}
     </div>
-  </div>
-  {% endif %}
+    {% endif %}
+  </section>
 
-  {% if notas is not None %}
-  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-    <h2 class="font-semibold text-slate-900 mb-3">Notas fiscais — "{{ nf }}"</h2>
-    <div class="divide-y">
-      {% for n in notas %}
-      <a href="{% if n.nf_numero %}{% url 'historico:nf' n.nf_numero %}{% else %}{% url 'historico:execucao_detalhe' n.chamado_id %}{% endif %}" class="flex items-center justify-between py-2 text-sm hover:bg-slate-50 px-2 -mx-2 rounded">
-        <span>
-          <span class="font-medium">{% if n.nf_numero %}NF {{ n.nf_numero }}{% else %}Sem NF{% endif %}</span>
-          {% if n.contabil_numero %}<span class="text-slate-400"> · contábil {{ n.contabil_numero }}</span>{% endif %}
-          <span class="block text-xs text-slate-400">{{ n.protocolo }} · {{ n.tipo }} · {{ n.loja }} · {{ n.status_label }}</span>
-        </span>
-        <span class="text-xs text-blue-600">Consultar →</span>
-      </a>
-      {% empty %}
-      <p class="text-sm text-slate-500">Nenhuma NF ou chamado contábil com esse número.</p>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-  {% if ativos is not None %}
-  <div class="bg-white rounded-xl border border-slate-200 shadow-sm p-5">
-    <h2 class="font-semibold text-slate-900 mb-3">Ativos — "{{ ativo }}"</h2>
-    <div class="divide-y">
-      {% for a in ativos %}
-      <a href="{% url 'historico:ativo_timeline' a.codigo %}" class="flex items-center justify-between py-2 text-sm hover:bg-slate-50 px-2 -mx-2 rounded">
-        <span>
-          <span class="font-medium">{{ a.codigo }}</span>
-          {% if a.numero_serie %}<span class="text-slate-400"> · S/N {{ a.numero_serie }}</span>{% endif %}
-          <span class="text-slate-500"> — {{ a.equipamento }}</span>
-          <span class="block text-xs text-slate-400">Último chamado: {{ a.ultimo_protocolo }} · {{ a.ultima_loja }}</span>
-        </span>
-        <span class="text-xs text-blue-600">Rastreio →</span>
-      </a>
-      {% empty %}
-      <p class="text-sm text-slate-500">Nenhum ativo com esse código ou número de série.</p>
-      {% endfor %}
-    </div>
-  </div>
-  {% endif %}
-
-  <div class="bg-white rounded-xl border border-slate-200 shadow-sm divide-y">
-    {% for h in historicos %}
-    <div class="p-4 flex items-center justify-between hover:bg-slate-50">
-      <div class="space-y-1">
-        <div class="font-medium text-sm">{{ h.protocolo }}</div>
-        <div class="text-xs text-slate-500">
-          {{ h.loja_codigo }} — {{ h.loja_nome }}
-          · {{ h.projeto_nome }}
-          · {{ h.tipo }}
-        </div>
-        {% if h.finalizado_em %}
-        <div class="text-xs text-slate-400">{{ h.finalizado_em|date:"d/m/Y H:i" }}</div>
-        {% endif %}
-      </div>
-      <div class="flex items-center gap-3">
-        <span class="text-xs px-2 py-0.5 rounded bg-slate-100 text-slate-700">{{ h.status_final }}</span>
-        <a href="{% url 'historico:execucao_detalhe' h.chamado_id %}" class="text-xs text-blue-600 hover:underline">Ver →</a>
-        <a href="{% url 'historico:loja' h.loja_codigo %}" class="text-xs text-slate-500 hover:underline">Loja →</a>
+  {% if busca %}
+  {# ── Resultados agrupados ─────────────────────────────── #}
+  <section class="space-y-4" data-secao="resultados">
+    <p class="text-sm text-slate-600">{{ busca.total }} resultado{{ busca.total|pluralize }} para <span class="font-medium">"{{ busca.termo }}"</span></p>
+    {% for g in busca.grupos %}
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-grupo="{{ g.tipo }}">
+      <h2 class="font-semibold text-slate-900 mb-2">{{ g.rotulo }} <span class="text-xs text-slate-400 font-normal">{{ g.resultados|length }}</span></h2>
+      <div class="divide-y divide-slate-100">
+        {% for r in g.resultados %}
+        <a href="{{ r.url }}" class="flex items-center justify-between gap-3 py-2 px-2 -mx-2 rounded hover:bg-slate-50">
+          <span class="text-sm">
+            <span class="font-medium text-slate-900">{{ r.titulo }}</span>
+            {% if r.exato %}<span class="ml-1 text-xs px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700">exato</span>{% endif %}
+            {% if r.subtitulo %}<span class="block text-xs text-slate-500">{{ r.subtitulo }}</span>{% endif %}
+          </span>
+          <span class="text-xs text-blue-600 whitespace-nowrap">Abrir →</span>
+        </a>
+        {% endfor %}
       </div>
     </div>
     {% empty %}
-    <div class="p-4 text-sm text-slate-500">Nenhum histórico encontrado.</div>
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 text-sm text-slate-500">
+      Nada encontrado. Tente outro termo ou o tipo "Tudo".
+    </div>
     {% endfor %}
-  </div>
+  </section>
+
+  {% else %}
+  {# ── Visão geral ──────────────────────────────────────── #}
+  <section class="grid grid-cols-2 md:grid-cols-4 gap-3" data-secao="indicadores">
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <p class="text-xs text-slate-500">Chamados</p>
+      <p class="text-2xl font-bold text-slate-900" data-indicador="chamados">{{ indicadores.chamados }}</p>
+      <p class="text-xs text-slate-500 mt-1">{{ indicadores.finalizados }} finalizados · {{ indicadores.em_andamento }} em andamento</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <p class="text-xs text-slate-500">Lojas atendidas</p>
+      <p class="text-2xl font-bold text-slate-900" data-indicador="lojas_atendidas">{{ indicadores.lojas_atendidas }}</p>
+    </div>
+    <div class="bg-white rounded-xl border border-slate-200 p-4">
+      <p class="text-xs text-slate-500">Ativos rastreados</p>
+      <p class="text-2xl font-bold text-slate-900" data-indicador="ativos_rastreados">{{ indicadores.ativos_rastreados }}</p>
+      <p class="text-xs text-slate-500 mt-1">{{ indicadores.notas_fiscais }} NFs registradas</p>
+    </div>
+    <a href="{% url 'historico:auditoria' %}" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50">
+      <p class="text-xs text-slate-500">Ações nos últimos 7 dias</p>
+      <p class="text-2xl font-bold text-slate-900" data-indicador="acoes_7d">{{ indicadores.acoes_7d }}</p>
+      <p class="text-xs {% if indicadores.negadas_7d %}text-rose-600{% else %}text-slate-500{% endif %} mt-1">{{ indicadores.negadas_7d }} negada{{ indicadores.negadas_7d|pluralize }}</p>
+    </a>
+  </section>
+
+  {# ── Acesso rápido ─────────────────────────────────────── #}
+  <section class="grid grid-cols-2 md:grid-cols-5 gap-3 text-sm" data-secao="acesso-rapido">
+    <a href="?tipo=loja" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><p class="font-semibold text-slate-900">Por loja</p><p class="text-xs text-slate-500 mt-1">Perfil histórico consolidado</p></a>
+    <a href="?tipo=ativo" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><p class="font-semibold text-slate-900">Por ativo</p><p class="text-xs text-slate-500 mt-1">Localização e movimentações</p></a>
+    <a href="?tipo=nf" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><p class="font-semibold text-slate-900">Por nota fiscal</p><p class="text-xs text-slate-500 mt-1">Documentos e vínculos</p></a>
+    <a href="?tipo=chamado" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><p class="font-semibold text-slate-900">Por chamado</p><p class="text-xs text-slate-500 mt-1">Linha do tempo operacional</p></a>
+    <a href="{% url 'historico:auditoria' %}" class="bg-white rounded-xl border border-slate-200 p-4 hover:bg-slate-50"><p class="font-semibold text-slate-900">Auditoria</p><p class="text-xs text-slate-500 mt-1">Ações e responsáveis</p></a>
+  </section>
+
+  {# ── Encerramentos recentes ───────────────────────────── #}
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="encerramentos">
+    <h2 class="font-semibold text-slate-900 mb-3">Encerramentos recentes</h2>
+    <div class="divide-y divide-slate-100">
+      {% for c in encerramentos %}
+      <a href="{% url 'historico:execucao_detalhe' c.id %}" class="flex items-center justify-between gap-3 py-2 px-2 -mx-2 rounded hover:bg-slate-50 text-sm">
+        <span>
+          <span class="font-medium text-slate-900">{{ c.protocolo }}</span>
+          <span class="text-slate-500"> · {{ c.tipo }} · {{ c.loja.codigo }} — {{ c.loja.nome }}</span>
+        </span>
+        <span class="text-xs whitespace-nowrap {% if c.status == 'CANCELADO' %}text-rose-600{% else %}text-emerald-700{% endif %}">{{ c.get_status_display }} · {{ c.encerramento|date:"d/m/Y" }}</span>
+      </a>
+      {% empty %}
+      <p class="text-sm text-slate-500">Nenhum chamado encerrado.</p>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
 
 </div>
 {% endblock %}

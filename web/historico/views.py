@@ -3,28 +3,32 @@ from __future__ import annotations
 
 from cadastro.models import Loja
 from django.core.paginator import Paginator
-from django.db.models import Q
 from django.http import Http404
 from django.shortcuts import get_object_or_404
 from django.views.generic import TemplateView
 from iam.mixins import CapabilityRequiredMixin
 from iam.models import AuditoriaAcao
 
-from historico.models import HistoricoExecucao
 from historico.services.auditoria import (
     FiltrosAuditoria,
     auditoria_do_registro,
     consultar_auditoria,
     entidades_auditadas,
 )
+from historico.services.busca_global import TipoBusca, buscar
 from historico.services.consulta_chamado import (
-    buscar_nf,
     chamado_da_nf,
     montar_consulta_chamado,
 )
 from historico.services.eventos import ROTULOS_EVENTO, TipoEvento
 from historico.services.perfil_loja import montar_perfil_loja
-from historico.services.rastreio_ativo import buscar_ativos, montar_rastreio_ativo
+from historico.services.rastreio_ativo import montar_rastreio_ativo
+from historico.services.visao_geral import (
+    encerramentos_recentes,
+    indicadores,
+    pesquisas_recentes,
+    registrar_pesquisa,
+)
 
 # RF-10: o Histórico exige capability própria.
 HISTORICO_VISUALIZAR = "historico.visualizar"
@@ -143,49 +147,42 @@ class HistoricoAtivoTimelineView(CapabilityRequiredMixin, TemplateView):
 
 
 class HistoricoBuscaView(CapabilityRequiredMixin, TemplateView):
+    """Visão geral da Central + busca global (Plano Fases 6.2 e 7). Somente leitura."""
+
     template_name = "historico/busca.html"
     required_capability = HISTORICO_VISUALIZAR
 
+    # links antigos (?loja=, ?ativo=, ?nf=) continuam funcionando
+    PARAMETROS_LEGADOS = (
+        ("loja", TipoBusca.LOJA),
+        ("ativo", TipoBusca.TUDO),  # o campo antigo aceitava código ou nº de série
+        ("nf", TipoBusca.NF),
+    )
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
+        get = self.request.GET
+        termo = (get.get("q") or "").strip()
+        tipo = (get.get("tipo") or TipoBusca.TUDO).strip()
+        if not termo:
+            for parametro, tipo_legado in self.PARAMETROS_LEGADOS:
+                if (get.get(parametro) or "").strip():
+                    termo, tipo = get[parametro].strip(), tipo_legado
+                    break
 
-        q = (self.request.GET.get("q") or "").strip()
-        loja = (self.request.GET.get("loja") or "").strip()
-        ativo = (self.request.GET.get("ativo") or "").strip()
+        busca = buscar(termo, tipo) if termo else None
+        if busca is not None:
+            registrar_pesquisa(self.request.session, busca.termo, busca.tipo)
 
-        historicos = HistoricoExecucao.objects.order_by("-finalizado_em", "-criado_em")
-
-        if loja:
-            historicos = historicos.filter(loja_codigo__icontains=loja)
-        if q:
-            historicos = (
-                historicos.filter(protocolo__icontains=q)
-                | HistoricoExecucao.objects.filter(loja_nome__icontains=q)
-                | HistoricoExecucao.objects.filter(projeto_nome__icontains=q)
-            )
-            historicos = historicos.distinct().order_by("-finalizado_em")
-
-        lojas = []
-        termo_loja = loja or q
-        if termo_loja:
-            lojas = list(
-                Loja.objects.filter(
-                    Q(codigo__icontains=termo_loja)
-                    | Q(hist__icontains=termo_loja)
-                    | Q(nome__icontains=termo_loja)
-                ).order_by("codigo")[:10]
-            )
-
-        ativos = buscar_ativos(ativo) if ativo else None
-        nf = (self.request.GET.get("nf") or "").strip()
-        notas = buscar_nf(nf) if nf else None
-
-        ctx["q"] = q
-        ctx["loja"] = loja
-        ctx["ativo"] = ativo
-        ctx["historicos"] = historicos[:100]
-        ctx["ativos"] = ativos
-        ctx["nf"] = nf
-        ctx["notas"] = notas
-        ctx["lojas"] = lojas
+        ctx.update(
+            {
+                "q": termo,
+                "tipo": busca.tipo if busca else TipoBusca.TUDO,
+                "tipos": TipoBusca.OPCOES,
+                "busca": busca,
+                "recentes": pesquisas_recentes(self.request.session),
+                "indicadores": indicadores() if busca is None else None,
+                "encerramentos": encerramentos_recentes() if busca is None else [],
+            }
+        )
         return ctx

@@ -127,16 +127,25 @@ class ResultadoBuscaAtivo:
 # busca
 # =========================
 def buscar_ativos(
-    termo: str, *, limite: int = LIMITE_BUSCA
+    termo: str, *, limite: int = LIMITE_BUSCA, por: str = "ambos"
 ) -> list[ResultadoBuscaAtivo]:
-    """Ativos cujo código ou nº de série contém o termo. Um resultado por ativo."""
+    """
+    Ativos cujo código e/ou nº de série contém o termo. Um resultado por ativo.
+    `por`: "codigo", "serie" ou "ambos".
+    """
     termo = (termo or "").strip()
     if not termo:
         return []
 
+    filtro = Q()
+    if por in ("codigo", "ambos"):
+        filtro |= Q(_chave__contains=termo.upper())
+    if por in ("serie", "ambos"):
+        filtro |= Q(numero_serie__icontains=termo)
+
     itens = (
         itens_rastreaveis()
-        .filter(Q(_chave__contains=termo.upper()) | Q(numero_serie__icontains=termo))
+        .filter(filtro)
         .select_related("chamado", "chamado__loja")
         .order_by("-chamado__criado_em", "-chamado_id")
     )
