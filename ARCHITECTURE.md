@@ -92,8 +92,14 @@ para todas as operações. É a memória institucional do sistema.
 - Entidades vinculadas a chamados existentes não podem ser excluídas
 - A categoria de um Equipamento com vínculos não muda (ADR-065)
 
-**Consome:** `redes/` — só tipos/categorias, para listar as chaves de item de rede (ADR-072).
-`Equipamento` não depende de `redes/`.
+**Consome:** `redes/` — para listar as chaves de item de rede (ADR-072) e, no import de lojas,
+para conferir a rede de cada loja (bandeira + Cód. Histórico → rede; IP Banco 12 = .12 da rede).
+`Equipamento` e `Loja` não dependem de `redes/`: a conferência é só do comando de importação.
+
+**Importação de lojas:** `manage.py import_lojas <planilha> [--dry-run] [--relatorio avisos.csv]`
+— lê a planilha corporativa de filiais (.xls, .xlsx ou CSV), idempotente por Filial, preserva a
+segmentação, limpa marcadores (IP 0.0.0.0, telefone 00000000) com aviso e nunca bloqueia por
+divergência de rede (só relata). Guia: `docs/cadastro/IMPORT_LOJAS.md`.
 
 **É consumido por:** `chamados/`
 
