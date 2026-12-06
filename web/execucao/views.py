@@ -58,6 +58,10 @@ def chamado_abrir(request, chamado_id: int):
 
     chamado = get_object_or_404(Chamado, pk=chamado_id)
 
+    if chamado.encerrado:
+        messages.error(request, "Chamado encerrado (finalizado ou cancelado). Não há execução a iniciar.")
+        return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+
     try:
         open_session(chamado=chamado, user=request.user)
     except SessionBlockedError:
@@ -390,6 +394,13 @@ class ChamadoSalvarExecucaoView(CapabilityRequiredMixin, View):
 
         if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
             raise PermissionDenied
+
+        if chamado.encerrado:
+            msg = "Chamado encerrado (finalizado ou cancelado). Não é possível salvar."
+            if request.headers.get("x-requested-with") == "XMLHttpRequest":
+                return JsonResponse({"ok": False, "erros": [msg]}, status=400)
+            messages.error(request, msg)
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         # ADR-076: Ativo/Série/MAC passam pelo serviço de chamados; se algum falhar
         # (MAC inválido ou de outro ativo), nada é gravado e a sessão continua.

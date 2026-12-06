@@ -347,8 +347,8 @@ class ChamadoInformarContabilView(CapabilityRequiredMixin, View):
         chamado = get_object_or_404(Chamado, pk=chamado_id)
         chamado.gerar_itens_de_instalacao()
 
-        if chamado.status == Chamado.Status.FINALIZADO:
-            messages.error(request, "Chamado finalizado. Não é possível alterar.")
+        if chamado.encerrado:
+            messages.error(request, "Chamado encerrado (finalizado ou cancelado). Não é possível alterar.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         if chamado.tipo != Chamado.Tipo.ENVIO:
@@ -384,8 +384,8 @@ class ChamadoInformarNFSaidaView(CapabilityRequiredMixin, View):
     def post(self, request: HttpRequest, chamado_id: int, *args, **kwargs) -> HttpResponse:
         chamado = get_object_or_404(Chamado, pk=chamado_id)
 
-        if chamado.status == Chamado.Status.FINALIZADO:
-            messages.error(request, "Chamado finalizado. Não é possível alterar.")
+        if chamado.encerrado:
+            messages.error(request, "Chamado encerrado (finalizado ou cancelado). Não é possível alterar.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         if chamado.tipo != Chamado.Tipo.ENVIO:
@@ -424,8 +424,8 @@ class ChamadoConfirmarColetaView(CapabilityRequiredMixin, View):
             pk=chamado_id,
         )
 
-        if chamado.status == Chamado.Status.FINALIZADO:
-            messages.error(request, "Chamado finalizado. Não é possível alterar.")
+        if chamado.encerrado:
+            messages.error(request, "Chamado encerrado (finalizado ou cancelado). Não é possível alterar.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         if chamado.tipo != Chamado.Tipo.ENVIO:
@@ -465,8 +465,8 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
     def post(self, request: HttpRequest, chamado_id: int, *args, **kwargs) -> HttpResponse:
         chamado = get_object_or_404(Chamado, pk=chamado_id)
 
-        if chamado.status == Chamado.Status.FINALIZADO:
-            messages.warning(request, "Chamado já está finalizado. Não é possível editar itens.")
+        if chamado.encerrado:
+            messages.warning(request, "Chamado encerrado (finalizado ou cancelado). Não é possível editar itens.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         chamado.gerar_itens_de_instalacao()
@@ -553,6 +553,10 @@ class ChamadoSalvarDadosFiscaisView(View):
         if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
             return HttpResponseForbidden("Sessão ativa é obrigatória para editar este chamado.")
 
+        if chamado.encerrado:
+            messages.error(request, "Chamado encerrado. Não é possível alterar dados fiscais.")
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+
         form = ChamadoDadosFiscaisForm(request.POST, instance=chamado)
         if not form.is_valid():
             for errs in form.errors.values():
@@ -576,8 +580,8 @@ class ItemSetStatusConfiguracaoView(CapabilityRequiredMixin, View):
     def post(self, request: HttpRequest, chamado_id: int, item_id: int, *args, **kwargs) -> HttpResponse:
         chamado = get_object_or_404(Chamado, pk=chamado_id)
 
-        if chamado.finalizado_em:
-            messages.error(request, "Chamado finalizado. Não é possível alterar status.")
+        if chamado.encerrado:
+            messages.error(request, "Chamado encerrado. Não é possível alterar status.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         item = get_object_or_404(InstalacaoItem, pk=item_id, chamado=chamado)
@@ -618,6 +622,11 @@ class ItemMarcarConfiguradoView(CapabilityRequiredMixin, View):
         if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
             return JsonResponse({"ok": False, "error": "SESSAO_INATIVA"}, status=403)
 
+        if chamado.encerrado:
+            return JsonResponse(
+                {"ok": False, "erro": "Chamado encerrado. Não é possível configurar."}, status=400
+            )
+
         if item.configurado:
             return JsonResponse({
                 "ok": True,
@@ -653,9 +662,9 @@ class ItemDesfazerConfiguracaoView(CapabilityRequiredMixin, View):
 
         if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
             return JsonResponse({"ok": False, "error": "SESSAO_INATIVA"}, status=403)
-        if chamado.finalizado_em:
+        if chamado.encerrado:
             return JsonResponse(
-                {"ok": False, "erro": "Chamado finalizado. Não é possível desfazer."}, status=400
+                {"ok": False, "erro": "Chamado encerrado. Não é possível desfazer."}, status=400
             )
 
         try:
@@ -683,6 +692,12 @@ class ChamadoFinalizarView(CapabilityRequiredMixin, View):
 
         if chamado.status == Chamado.Status.FINALIZADO:
             messages.info(request, "Chamado já está finalizado.")
+            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+
+        if chamado.status == Chamado.Status.CANCELADO:
+            if _is_ajax(request):
+                return JsonResponse({"ok": False, "error": "CHAMADO_CANCELADO"}, status=400)
+            messages.error(request, "Chamado cancelado não pode ser finalizado.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         sessao = get_active_session(chamado=chamado)
