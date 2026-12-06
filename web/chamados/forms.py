@@ -213,6 +213,14 @@ class ChamadoAvulsoCreateForm(forms.Form):
         choices=Chamado.Prioridade.choices,
         label="Prioridade",
     )
+    # Fase 2.2: o Gate 2 exige o ticket externo (C.EQUIPAMENTO) também no avulso
+    ticket_externo_sistema = forms.CharField(
+        required=True, max_length=50, label="Sistema do ticket externo",
+        help_text="Ex.: ServiceNow, Jira, GLPI…",
+    )
+    ticket_externo_id = forms.CharField(
+        required=True, max_length=50, label="Número do ticket externo",
+    )
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)

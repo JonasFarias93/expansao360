@@ -41,6 +41,22 @@ def _preenchido(valor) -> bool:
     return bool((valor or "").strip())
 
 
+def _itens_sem_configuracao(chamado: Chamado) -> list[PendenciaItem]:
+    pend: list[PendenciaItem] = []
+    for item in chamado.itens.filter(deve_configurar=True, equipamento_configuravel=True).order_by("id"):
+        if not item.configurado:
+            pend.append(
+                PendenciaItem(
+                    item_id=item.id,
+                    equipamento=item.equipamento_nome,
+                    code="ITEM_NAO_CONFIGURADO",
+                    message=f"'{item.equipamento_nome} {item.tipo}' exige configuração e ainda não está configurado.",
+                    field="status_configuracao",
+                )
+            )
+    return pend
+
+
 # ------------------------------------------------------------------ abertura
 def gate_abertura(chamado: Chamado) -> Pendencias:
     """EM_ABERTURA → ABERTO: rede dos itens configuráveis conforme as regras (ADR-071)."""
@@ -70,12 +86,28 @@ def gate_1(chamado: Chamado) -> Pendencias:
 
 # ------------------------------------------------------------------ gate 2
 def gate_2(chamado: Chamado) -> Pendencias:
-    """EM_EXECUCAO → AGUARDANDO_NF: itens bipados/confirmados + chamado contábil."""
+    """
+    EM_EXECUCAO → AGUARDANDO_NF (§6.1):
+    - itens rastreáveis bipados (Ativo + série) e contáveis confirmados;
+    - itens que exigem configuração (marcados e de equipamento configurável) CONFIGURADOS;
+    - ticket externo (C.EQUIPAMENTO) preenchido;
+    - chamado contábil ("Chamado NF", D3) informado.
+    O MAC não bloqueia (ADR-076).
+    """
     pend = _so_envio(chamado)
     if pend:
         return pend
     if not chamado.pode_liberar_nf():
         pend.append(Pendencia(code="ITENS_PENDENTES", message=MSG_ITENS_PENDENTES))
+    pend.extend(_itens_sem_configuracao(chamado))
+    if not (_preenchido(chamado.ticket_externo_sistema) and _preenchido(chamado.ticket_externo_id)):
+        pend.append(
+            Pendencia(
+                code="TICKET_EXTERNO_AUSENTE",
+                message="Informe o ticket externo (C.EQUIPAMENTO: sistema e número).",
+                field="ticket_externo_id",
+            )
+        )
     if not _preenchido(chamado.contabilidade_numero):
         pend.append(
             Pendencia(

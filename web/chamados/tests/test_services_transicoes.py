@@ -34,7 +34,7 @@ class TestTransicionar(ChamadoBaseTestCase):
     def _chamado(self, status: str, **extra) -> Chamado:
         c = Chamado.objects.create(
             loja=self.loja, projeto=self.projeto, subprojeto=self.sub, kit=self.kit,
-            status=status, **extra,
+            status=status, ticket_externo_sistema="GLPI", ticket_externo_id=f"T-{status}", **extra,
         )
         c.gerar_itens_de_instalacao()
         return c

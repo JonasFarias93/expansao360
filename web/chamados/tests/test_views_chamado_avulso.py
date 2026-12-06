@@ -26,6 +26,8 @@ class TestChamadoCreateAvulsoView(WebAuthBaseTestCase):
         resp = self.client.post(self._url(), {
             "loja": self.loja.pk,
             "prioridade": Chamado.Prioridade.PADRAO,
+            "ticket_externo_sistema": "GLPI",
+            "ticket_externo_id": "AV-1",
         })
         self.assertEqual(Chamado.objects.filter(is_avulso=True).count(), 1)
         chamado = Chamado.objects.get(is_avulso=True)
@@ -37,5 +39,19 @@ class TestChamadoCreateAvulsoView(WebAuthBaseTestCase):
         resp = self.client.post(self._url(), {
             "prioridade": Chamado.Prioridade.PADRAO,
         })
+        self.assertEqual(resp.status_code, 200)
+        self.assertEqual(Chamado.objects.filter(is_avulso=True).count(), 0)
+    def test_post_grava_ticket_externo(self):
+        # Fase 2.2: o Gate 2 exige o ticket (C.EQUIPAMENTO); o avulso precisa informá-lo
+        self.client.post(self._url(), {
+            "loja": self.loja.pk,
+            "ticket_externo_sistema": " GLPI ",
+            "ticket_externo_id": " AV-2 ",
+        })
+        chamado = Chamado.objects.get(is_avulso=True)
+        self.assertEqual((chamado.ticket_externo_sistema, chamado.ticket_externo_id), ("GLPI", "AV-2"))
+
+    def test_post_sem_ticket_retorna_form_com_erro(self):
+        resp = self.client.post(self._url(), {"loja": self.loja.pk})
         self.assertEqual(resp.status_code, 200)
         self.assertEqual(Chamado.objects.filter(is_avulso=True).count(), 0)

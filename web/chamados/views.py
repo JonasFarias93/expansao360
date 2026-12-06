@@ -112,7 +112,14 @@ class ChamadoCreateAvulsoView(CapabilityRequiredMixin, View):
             status=Chamado.Status.EM_ABERTURA,
             tipo=Chamado.Tipo.ENVIO,
             prioridade=prioridade,
+            ticket_externo_sistema=form.cleaned_data["ticket_externo_sistema"].strip(),
+            ticket_externo_id=form.cleaned_data["ticket_externo_id"].strip(),
         )
+        try:
+            chamado.full_clean()  # ticket externo único por sistema
+        except ValidationError as exc:
+            _push_validation_error_messages(request, exc)
+            return render(request, self.template_name, {"form": form})
         chamado.save()
         messages.success(request, f"Chamado avulso {chamado.protocolo} criado.")
         return redirect("execucao:chamado_setup_avulso", chamado_id=chamado.id)

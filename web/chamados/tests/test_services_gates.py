@@ -33,6 +33,8 @@ class GatesBase(ChamadoBaseTestCase):
             subprojeto=self.sub,
             kit=self.kit,
             status=Chamado.Status.EM_EXECUCAO,
+            ticket_externo_sistema="GLPI",
+            ticket_externo_id="T-1",
         )
         self.chamado.gerar_itens_de_instalacao()
 
@@ -75,6 +77,41 @@ class TestGate2(GatesBase):
     def test_itens_ok_com_contabil_libera(self) -> None:
         self._itens_ok()
         self.chamado.contabilidade_numero = "CTB"
+        self.assertEqual(gates.gate_2(self.chamado), [])
+
+    def test_item_que_exige_configuracao_e_nao_esta_configurado_bloqueia(self) -> None:
+        # Fase 2.2 (§6.1)
+        self._itens_ok()
+        self.chamado.contabilidade_numero = "CTB"
+        item = self.chamado.itens.filter(tem_ativo=True).get()
+        item.deve_configurar = True
+        item.equipamento_configuravel = True
+        item.save()
+        pend = gates.gate_2(self.chamado)
+        self.assertEqual(_codigos(pend), {"ITEM_NAO_CONFIGURADO"})
+        self.assertEqual(pend[0].item_id, item.id)
+
+        item.status_configuracao = StatusConfiguracao.CONFIGURADO
+        item.save()
+        self.assertEqual(gates.gate_2(self.chamado), [])
+
+    def test_item_marcado_mas_equipamento_nao_configuravel_nao_bloqueia(self) -> None:
+        self._itens_ok()
+        self.chamado.contabilidade_numero = "CTB"
+        self.chamado.itens.filter(tem_ativo=True).update(deve_configurar=True, equipamento_configuravel=False)
+        self.assertEqual(gates.gate_2(self.chamado), [])
+
+    def test_sem_ticket_externo_bloqueia(self) -> None:
+        # Fase 2.2: C.EQUIPAMENTO (ticket externo) preenchido
+        self._itens_ok()
+        self.chamado.contabilidade_numero = "CTB"
+        self.chamado.ticket_externo_id = " "
+        self.assertEqual(_codigos(gates.gate_2(self.chamado)), {"TICKET_EXTERNO_AUSENTE"})
+
+    def test_mac_vazio_nao_bloqueia(self) -> None:
+        self._itens_ok()
+        self.chamado.contabilidade_numero = "CTB"
+        self.chamado.itens.filter(tem_ativo=True).update(mac="")
         self.assertEqual(gates.gate_2(self.chamado), [])
 
     def test_retorno_nao_passa(self) -> None:

@@ -62,6 +62,8 @@ class TestAvancarNoSalvar(ChamadoBaseTestCase):
             subprojeto=self.sub,
             kit=self.kit,
             status=Chamado.Status.ABERTO,
+            ticket_externo_sistema="GLPI",
+            ticket_externo_id="T-1",
         )
 
     def _ensure_itens_gerados(self) -> None:

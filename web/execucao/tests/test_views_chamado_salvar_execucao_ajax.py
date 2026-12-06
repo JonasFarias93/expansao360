@@ -131,6 +131,8 @@ class TestChamadoSalvarExecucaoAjaxView(WebAuthBaseTestCase):
             kit=kit,
             status=Chamado.Status.EM_EXECUCAO,
             tipo=Chamado.Tipo.ENVIO,
+            ticket_externo_sistema="GLPI",
+            ticket_externo_id="T-NF",
         )
 
         create_active_session(chamado=chamado, user=self.user)
