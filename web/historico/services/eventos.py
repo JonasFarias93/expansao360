@@ -15,6 +15,7 @@ from enum import Enum
 
 class TipoEvento(str, Enum):
     CHAMADO_ABERTO = "CHAMADO_ABERTO"
+    STATUS_ALTERADO = "STATUS_ALTERADO"
     EXECUCAO_INICIADA = "EXECUCAO_INICIADA"
     EXECUCAO_ENCERRADA = "EXECUCAO_ENCERRADA"
     SESSAO_TRANSFERIDA = "SESSAO_TRANSFERIDA"
@@ -60,6 +61,7 @@ def nome_usuario(user) -> str:
 
 ROTULOS_EVENTO: dict[TipoEvento, str] = {
     TipoEvento.CHAMADO_ABERTO: "Abertura de chamado",
+    TipoEvento.STATUS_ALTERADO: "Mudança de status",
     TipoEvento.EXECUCAO_INICIADA: "Início de execução",
     TipoEvento.EXECUCAO_ENCERRADA: "Fim de sessão",
     TipoEvento.SESSAO_TRANSFERIDA: "Sessão transferida",

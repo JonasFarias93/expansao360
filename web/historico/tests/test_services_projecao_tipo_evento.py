@@ -98,3 +98,17 @@ class TestCorrigirTimelineAtivos(PerfilLojaBase):
         out = StringIO()
         call_command("corrigir_timeline_ativos", "--aplicar", stdout=out)
         self.assertIn("0 evento(s) corrigido(s)", out.getvalue())
+
+
+class TestCorrigirDataDoEvento(PerfilLojaBase):
+    def test_data_do_evento_passa_a_ser_a_finalizacao(self) -> None:
+        c = self.chamado(status=F, dias_atras=10, ativos=("A1",))
+        evento = HistoricoAtivoTimeline.objects.get(chamado_id=c.pk)
+        HistoricoAtivoTimeline.objects.filter(pk=evento.pk).update(
+            ocorrido_em=c.criado_em
+        )
+
+        call_command("corrigir_timeline_ativos", "--aplicar", stdout=StringIO())
+
+        evento.refresh_from_db()
+        self.assertEqual(evento.ocorrido_em, c.finalizado_em)

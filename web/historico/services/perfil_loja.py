@@ -18,7 +18,7 @@ from dataclasses import dataclass, field
 from datetime import datetime
 
 from cadastro.models import Loja
-from chamados.models import Chamado, InstalacaoItem
+from chamados.models import Chamado, ChamadoStatusLog, EvidenciaChamado, InstalacaoItem
 from django.db.models import Prefetch
 from django.utils import timezone
 from execucao.models import ExecutionSession, ExecutionSessionLog
@@ -36,6 +36,20 @@ PROJETO_AVULSO = "Avulso"
 ULTIMAS_MOVIMENTACOES = 10
 
 _STATUS_ENCERRADOS = (Chamado.Status.FINALIZADO, Chamado.Status.CANCELADO)
+
+# ADR-078: transições com evento próprio já aparecem como abertura, finalização e cancelamento
+_TRANSICOES_COM_EVENTO_PROPRIO = (
+    Chamado.Status.EM_ABERTURA,
+    Chamado.Status.FINALIZADO,
+    Chamado.Status.CANCELADO,
+)
+_TITULO_TRANSICAO = {
+    Chamado.Status.ABERTO: "Liberado para execução (entrou na fila)",
+    Chamado.Status.EM_CONFIGURACAO: "Em configuração",
+    Chamado.Status.EM_EXECUCAO: "Execução em andamento",
+    Chamado.Status.AGUARDANDO_NF: "Liberação de NF (chamado contábil informado)",
+    Chamado.Status.AGUARDANDO_COLETA: "NF de saída informada — aguardando coleta",
+}
 
 
 # =========================
@@ -180,10 +194,18 @@ def _carregar_chamados(loja: Loja) -> list[Chamado]:
             "chamado_origem",
             "coleta_confirmada_por",
             "cancelado_por",
+            "finalizado_por",
         )
         .prefetch_related(
             "itens",
-            "evidencias",
+            Prefetch(
+                "evidencias",
+                queryset=EvidenciaChamado.objects.select_related("criado_por"),
+            ),
+            Prefetch(
+                "status_logs",
+                queryset=ChamadoStatusLog.objects.select_related("usuario"),
+            ),
             Prefetch(
                 "execution_sessions",
                 queryset=ExecutionSession.objects.select_related("usuario"),
@@ -374,6 +396,13 @@ def _ativos_na_loja(loja: Loja, enviados: list[MovimentoAtivo]) -> list[Moviment
 # =========================
 # linha do tempo
 # =========================
+def _autor_da_abertura(chamado: Chamado) -> str:
+    for log in chamado.status_logs.all():
+        if not log.de_status:
+            return nome_usuario(log.usuario)
+    return ""
+
+
 def _eventos(loja: Loja, chamados: list[Chamado]) -> list[EventoHistorico]:
     eventos: list[EventoHistorico] = []
     for c in chamados:
@@ -389,6 +418,7 @@ def _eventos(loja: Loja, chamados: list[Chamado]) -> list[EventoHistorico]:
                 tipo=TipoEvento.CHAMADO_ABERTO,
                 ocorrido_em=c.criado_em,
                 titulo=f"Chamado de {c.get_tipo_display().split(' ')[0]} aberto",
+                usuario=_autor_da_abertura(c),
                 descricao=(
                     f"Retorno de {c.chamado_origem.protocolo}"
                     if c.chamado_origem
@@ -397,6 +427,26 @@ def _eventos(loja: Loja, chamados: list[Chamado]) -> list[EventoHistorico]:
                 **base,
             )
         )
+
+        for log in c.status_logs.all():
+            if log.para_status in _TRANSICOES_COM_EVENTO_PROPRIO:
+                continue
+            para = Chamado.Status(log.para_status)
+            eventos.append(
+                EventoHistorico(
+                    id=f"{TipoEvento.STATUS_ALTERADO.value}:statuslog:{log.pk}",
+                    tipo=TipoEvento.STATUS_ALTERADO,
+                    ocorrido_em=log.ocorrido_em,
+                    titulo=_TITULO_TRANSICAO.get(para, f"Status: {para.label}"),
+                    descricao=(
+                        f"{log.de_status_label} → {para.label}"
+                        if log.de_status
+                        else para.label
+                    ),
+                    usuario=nome_usuario(log.usuario),
+                    **base,
+                )
+            )
 
         for s in c.execution_sessions.all():
             eventos.append(
@@ -447,6 +497,7 @@ def _eventos(loja: Loja, chamados: list[Chamado]) -> list[EventoHistorico]:
                     ocorrido_em=ev.criado_em,
                     titulo=f"Evidência anexada: {ev.get_tipo_display()}",
                     descricao=ev.descricao,
+                    usuario=nome_usuario(ev.criado_por),
                     **base,
                 )
             )
@@ -481,6 +532,7 @@ def _eventos(loja: Loja, chamados: list[Chamado]) -> list[EventoHistorico]:
                         else "Chamado finalizado"
                     ),
                     descricao=f"NF {c.nf_saida_numero}" if c.nf_saida_numero else "",
+                    usuario=nome_usuario(c.finalizado_por),
                     **base,
                 )
             )

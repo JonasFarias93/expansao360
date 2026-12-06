@@ -366,3 +366,43 @@ class TestPerfilLojaSomenteLeitura(PerfilLojaBase):
             montar_perfil_loja(self.loja, agora=self.agora)
 
         self.assertEqual(len(poucos.captured_queries), len(muitos.captured_queries))
+
+
+class TestPerfilLojaTrilhaDeStatus(PerfilLojaBase):
+    """ADR-078: transições e autores aparecem na linha do tempo."""
+
+    def test_liberacoes_aparecem_com_responsavel(self) -> None:
+        c = self.chamado(status=Chamado.Status.EM_ABERTURA)
+        for novo in (
+            Chamado.Status.ABERTO,
+            Chamado.Status.AGUARDANDO_NF,
+            Chamado.Status.AGUARDANDO_COLETA,
+        ):
+            c.definir_status(novo, usuario=self.user, origem="teste")
+            c.save(update_fields=["status"])
+        c.registrar_finalizacao(self.user)
+
+        eventos = montar_perfil_loja(self.loja, agora=self.agora).eventos
+
+        status = [e for e in eventos if e.tipo == TipoEvento.STATUS_ALTERADO]
+        self.assertEqual(len(status), 3)  # abertura e finalização têm evento próprio
+        self.assertTrue(all(e.usuario == "Ana Lima" for e in status))
+        self.assertIn("Liberação de NF", " ".join(e.titulo for e in status))
+        fim = next(e for e in eventos if e.tipo == TipoEvento.CHAMADO_FINALIZADO)
+        self.assertEqual(fim.usuario, "Ana Lima")
+
+    def test_evidencia_mostra_quem_anexou(self) -> None:
+        c = self.chamado()
+        EvidenciaChamado.objects.create(
+            chamado=c,
+            tipo=EvidenciaChamado.Tipo.NF_SAIDA,
+            arquivo=SimpleUploadedFile(
+                "nf.pdf", b"%PDF-1.4", content_type="application/pdf"
+            ),
+            criado_por=self.user,
+        )
+
+        eventos = montar_perfil_loja(self.loja, agora=self.agora).eventos
+
+        ev = next(e for e in eventos if e.tipo == TipoEvento.EVIDENCIA_ANEXADA)
+        self.assertEqual(ev.usuario, "Ana Lima")

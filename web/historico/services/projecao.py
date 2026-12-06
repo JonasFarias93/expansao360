@@ -11,7 +11,8 @@ def gerar_historico_execucao(
 ) -> HistoricoExecucao:
     """
     Gera snapshot imutável consolidado de um Chamado.
-    Idempotente: atualiza se já existir.
+    Idempotente: atualiza os dados da operação se já existir; o contexto do cadastro
+    (loja, projeto, kit) fica o do primeiro encerramento.
     """
     itens = list(chamado.itens.all())
 
@@ -47,31 +48,41 @@ def gerar_historico_execucao(
         for ev in evidencias
     ]
 
-    historico, _ = HistoricoExecucao.objects.update_or_create(
-        chamado_id=chamado.pk,
-        defaults={
-            "protocolo": chamado.protocolo,
-            "tipo": chamado.tipo,
-            "status_final": chamado.status,
-            "loja_codigo": chamado.loja.codigo,
-            "loja_nome": chamado.loja.nome,
-            "projeto_codigo": chamado.projeto.codigo if chamado.projeto else "",
-            "projeto_nome": chamado.projeto.nome if chamado.projeto else "",
-            "subprojeto_codigo": chamado.subprojeto.codigo
-            if chamado.subprojeto
-            else "",
-            "subprojeto_nome": chamado.subprojeto.nome if chamado.subprojeto else "",
-            "kit_nome": chamado.kit.nome if chamado.kit else "",
-            "contabilidade_numero": chamado.contabilidade_numero or "",
-            "nf_saida_numero": chamado.nf_saida_numero or "",
-            "criado_em": chamado.criado_em,
-            "finalizado_em": chamado.finalizado_em,
-            "cancelado_em": chamado.cancelado_em,
-            "finalizado_por": finalizado_por,
-            "itens_snapshot": itens_snapshot,
-            "evidencias_snapshot": evidencias_snapshot,
-        },
-    )
+    # Dados da operação: sempre refletem o Chamado (itens e evidências não mudam após o encerramento).
+    dados_operacao = {
+        "protocolo": chamado.protocolo,
+        "tipo": chamado.tipo,
+        "status_final": chamado.status,
+        "contabilidade_numero": chamado.contabilidade_numero or "",
+        "nf_saida_numero": chamado.nf_saida_numero or "",
+        "criado_em": chamado.criado_em,
+        "finalizado_em": chamado.finalizado_em,
+        "cancelado_em": chamado.cancelado_em,
+        "finalizado_por": finalizado_por or chamado.finalizado_por,
+        "itens_snapshot": itens_snapshot,
+        "evidencias_snapshot": evidencias_snapshot,
+    }
+    # Contexto do Registry: congelado no primeiro encerramento (H-09) — renomear loja ou
+    # projeto no cadastro não reescreve o passado.
+    contexto_registry = {
+        "loja_codigo": chamado.loja.codigo,
+        "loja_nome": chamado.loja.nome,
+        "projeto_codigo": chamado.projeto.codigo if chamado.projeto else "",
+        "projeto_nome": chamado.projeto.nome if chamado.projeto else "",
+        "subprojeto_codigo": chamado.subprojeto.codigo if chamado.subprojeto else "",
+        "subprojeto_nome": chamado.subprojeto.nome if chamado.subprojeto else "",
+        "kit_nome": chamado.kit.nome if chamado.kit else "",
+    }
+
+    historico = HistoricoExecucao.objects.filter(chamado_id=chamado.pk).first()
+    if historico is None:
+        historico = HistoricoExecucao.objects.create(
+            chamado_id=chamado.pk, **dados_operacao, **contexto_registry
+        )
+    else:
+        for campo, valor in dados_operacao.items():
+            setattr(historico, campo, valor)
+        historico.save(update_fields=list(dados_operacao))
 
     # gera timeline de ativos rastreáveis
     _gerar_timeline_ativos(chamado, itens)
@@ -97,12 +108,16 @@ def tipo_evento_do_item(chamado: Chamado, item) -> str:
     return Tipo.RETORNADO
 
 
+def ocorrido_em_do_chamado(chamado: Chamado):
+    return chamado.finalizado_em or chamado.cancelado_em or chamado.criado_em
+
+
 def _gerar_timeline_ativos(chamado: Chamado, itens: list) -> None:
     """
     Registra evento na timeline para cada ativo rastreável.
     Idempotente por (ativo, chamado_id).
     """
-    ocorrido_em = chamado.finalizado_em or chamado.cancelado_em or chamado.criado_em
+    ocorrido_em = ocorrido_em_do_chamado(chamado)
 
     for item in itens:
         if not item.tem_ativo:

@@ -147,6 +147,16 @@ class TestFinalizacaoPelaTela(Adr078Base):
             (S.FINALIZADO, self.user, "finalizar"),
         )
 
+    def test_projecao_do_historico_recebe_quem_finalizou(self) -> None:
+        from historico.models import HistoricoExecucao
+
+        c = self.mk(status=S.AGUARDANDO_COLETA)
+        c.registrar_finalizacao(self.user)
+
+        self.assertEqual(
+            HistoricoExecucao.objects.get(chamado_id=c.pk).finalizado_por, self.user
+        )
+
 
 class TestEvidenciaCriadoPor(Adr078Base):
     def test_upload_grava_quem_anexou(self) -> None:
