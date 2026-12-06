@@ -22,8 +22,8 @@ sistema) são coisas diferentes.
    alterar prioridade, executar, gates, finalizar, gerar retorno, cadastro). A lista final é fechada na V4.
 4. **Proteção**: sem update/delete pela aplicação (`save` só cria; `delete` bloqueado); admin somente
    leitura; sem capability que permita editar.
-5. A tela de consulta fica na Central de Histórico (página Auditoria), exigindo `historico.visualizar`.
-   [CONFIRMAR] se a página de auditoria deve exigir capability própria (ex.: `auditoria.visualizar`).
+5. A tela de consulta fica na Central de Histórico (página Auditoria) e exige a mesma capability do
+   Histórico, `historico.visualizar` (decisão do Jonas, 2026-12-06) — sem capability própria.
 
 ## Consequências
 
