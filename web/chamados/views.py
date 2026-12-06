@@ -51,6 +51,7 @@ from chamados.services.transicoes import (
     TransicaoBloqueada,
     TransicaoInvalida,
     finalizar_chamado,
+    garantir_editavel,
     transicionar,
 )
 from chamados.services.configuracao_rede_setup import (
@@ -140,6 +141,22 @@ def _push_validation_error_messages(request: HttpRequest, exc: ValidationError) 
 
 def _is_ajax(request: HttpRequest) -> bool:
     return request.headers.get("X-Requested-With") == "XMLHttpRequest"
+
+
+def _bloqueio_se_encerrado(request: HttpRequest, chamado: Chamado, *, json: bool = False):
+    """
+    Guard único das views de escrita (ADR-078, 1.7): delega a `garantir_editavel`.
+    Devolve a resposta de bloqueio, ou None quando o Chamado aceita alteração.
+    """
+    try:
+        garantir_editavel(chamado)
+    except ChamadoEncerrado as exc:
+        msg = " ".join(exc.messages)
+        if json or _is_ajax(request):
+            return JsonResponse({"ok": False, "erro": msg, "erros": [msg]}, status=400)
+        messages.error(request, msg)
+        return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+    return None
 
 
 def _registrar_log_finalizacao(*, chamado: Chamado, user) -> None:
@@ -359,9 +376,8 @@ class ChamadoInformarContabilView(CapabilityRequiredMixin, View):
         chamado = get_object_or_404(Chamado, pk=chamado_id)
         chamado.gerar_itens_de_instalacao()
 
-        if chamado.encerrado:
-            messages.error(request, "Chamado encerrado (finalizado ou cancelado). Não é possível alterar.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+        if (bloqueio := _bloqueio_se_encerrado(request, chamado)) is not None:
+            return bloqueio
 
         numero = (request.POST.get("contabilidade_numero") or "").strip()
         if not numero:
@@ -394,9 +410,8 @@ class ChamadoInformarNFSaidaView(CapabilityRequiredMixin, View):
     def post(self, request: HttpRequest, chamado_id: int, *args, **kwargs) -> HttpResponse:
         chamado = get_object_or_404(Chamado, pk=chamado_id)
 
-        if chamado.encerrado:
-            messages.error(request, "Chamado encerrado (finalizado ou cancelado). Não é possível alterar.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+        if (bloqueio := _bloqueio_se_encerrado(request, chamado)) is not None:
+            return bloqueio
 
         numero = (request.POST.get("nf_saida_numero") or "").strip()
         if not numero:
@@ -430,9 +445,8 @@ class ChamadoConfirmarColetaView(CapabilityRequiredMixin, View):
             pk=chamado_id,
         )
 
-        if chamado.encerrado:
-            messages.error(request, "Chamado encerrado (finalizado ou cancelado). Não é possível alterar.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+        if (bloqueio := _bloqueio_se_encerrado(request, chamado)) is not None:
+            return bloqueio
 
         if chamado.tipo != Chamado.Tipo.ENVIO:
             messages.error(request, "Ação disponível apenas para chamados do tipo ENVIO.")
@@ -471,9 +485,8 @@ class ChamadoAtualizarItensView(CapabilityRequiredMixin, View):
     def post(self, request: HttpRequest, chamado_id: int, *args, **kwargs) -> HttpResponse:
         chamado = get_object_or_404(Chamado, pk=chamado_id)
 
-        if chamado.encerrado:
-            messages.warning(request, "Chamado encerrado (finalizado ou cancelado). Não é possível editar itens.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+        if (bloqueio := _bloqueio_se_encerrado(request, chamado)) is not None:
+            return bloqueio
 
         chamado.gerar_itens_de_instalacao()
         itens = list(chamado.itens.select_related("equipamento").all())
@@ -558,9 +571,8 @@ class ChamadoSalvarDadosFiscaisView(View):
         if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
             return HttpResponseForbidden("Sessão ativa é obrigatória para editar este chamado.")
 
-        if chamado.encerrado:
-            messages.error(request, "Chamado encerrado. Não é possível alterar dados fiscais.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+        if (bloqueio := _bloqueio_se_encerrado(request, chamado)) is not None:
+            return bloqueio
 
         form = ChamadoDadosFiscaisForm(request.POST, instance=chamado)
         if not form.is_valid():
@@ -585,9 +597,8 @@ class ItemSetStatusConfiguracaoView(CapabilityRequiredMixin, View):
     def post(self, request: HttpRequest, chamado_id: int, item_id: int, *args, **kwargs) -> HttpResponse:
         chamado = get_object_or_404(Chamado, pk=chamado_id)
 
-        if chamado.encerrado:
-            messages.error(request, "Chamado encerrado. Não é possível alterar status.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+        if (bloqueio := _bloqueio_se_encerrado(request, chamado)) is not None:
+            return bloqueio
 
         item = get_object_or_404(InstalacaoItem, pk=item_id, chamado=chamado)
         status = (request.POST.get("status") or "").strip()
@@ -627,10 +638,8 @@ class ItemMarcarConfiguradoView(CapabilityRequiredMixin, View):
         if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
             return JsonResponse({"ok": False, "error": "SESSAO_INATIVA"}, status=403)
 
-        if chamado.encerrado:
-            return JsonResponse(
-                {"ok": False, "erro": "Chamado encerrado. Não é possível configurar."}, status=400
-            )
+        if (bloqueio := _bloqueio_se_encerrado(request, chamado, json=True)) is not None:
+            return bloqueio
 
         if item.configurado:
             return JsonResponse({
@@ -667,10 +676,8 @@ class ItemDesfazerConfiguracaoView(CapabilityRequiredMixin, View):
 
         if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
             return JsonResponse({"ok": False, "error": "SESSAO_INATIVA"}, status=403)
-        if chamado.encerrado:
-            return JsonResponse(
-                {"ok": False, "erro": "Chamado encerrado. Não é possível desfazer."}, status=400
-            )
+        if (bloqueio := _bloqueio_se_encerrado(request, chamado, json=True)) is not None:
+            return bloqueio
 
         try:
             desfazer_configuracao(item, request.user, request.POST.get("motivo") or "")
@@ -699,11 +706,8 @@ class ChamadoFinalizarView(CapabilityRequiredMixin, View):
             messages.info(request, "Chamado já está finalizado.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        if chamado.status == Chamado.Status.CANCELADO:
-            if _is_ajax(request):
-                return JsonResponse({"ok": False, "error": "CHAMADO_CANCELADO"}, status=400)
-            messages.error(request, "Chamado cancelado não pode ser finalizado.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+        if (bloqueio := _bloqueio_se_encerrado(request, chamado)) is not None:
+            return bloqueio
 
         sessao = get_active_session(chamado=chamado)
         if sessao is None:
@@ -798,9 +802,8 @@ class ChamadoAdicionarEvidenciaView(CapabilityRequiredMixin, View):
         descricao = (request.POST.get("descricao") or "").strip()
         arquivo = request.FILES.get("arquivo")
 
-        if chamado.encerrado:
-            messages.error(request, "Chamado encerrado. Não é possível anexar evidências.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+        if (bloqueio := _bloqueio_se_encerrado(request, chamado)) is not None:
+            return bloqueio
 
         if not arquivo:
             messages.error(request, "Selecione um arquivo para anexar.")
@@ -822,9 +825,8 @@ class EvidenciaRemoverView(CapabilityRequiredMixin, View):
     def post(self, request: HttpRequest, chamado_id: int, evidencia_id: int, *args, **kwargs) -> HttpResponse:
         chamado = get_object_or_404(Chamado, pk=chamado_id)
 
-        if chamado.encerrado:
-            messages.error(request, "Chamado encerrado. Não é possível remover evidências.")
-            return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
+        if (bloqueio := _bloqueio_se_encerrado(request, chamado)) is not None:
+            return bloqueio
 
         ev = get_object_or_404(EvidenciaChamado, pk=evidencia_id, chamado_id=chamado.id)
         ev.delete()

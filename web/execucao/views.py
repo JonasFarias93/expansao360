@@ -18,7 +18,12 @@ from django.http import HttpResponseBadRequest, JsonResponse, QueryDict
 from django.views import View
 from django.views.generic import TemplateView
 
-from chamados.services.transicoes import aceita_nf_saida, avancar_no_salvar
+from chamados.services.transicoes import (
+    ChamadoEncerrado,
+    aceita_nf_saida,
+    avancar_no_salvar,
+    garantir_editavel,
+)
 from chamados.services.mac_ativo import (
     anotar_coleta_mac,
     item_coleta_mac,
@@ -58,8 +63,10 @@ def chamado_abrir(request, chamado_id: int):
 
     chamado = get_object_or_404(Chamado, pk=chamado_id)
 
-    if chamado.encerrado:
-        messages.error(request, "Chamado encerrado (finalizado ou cancelado). Não há execução a iniciar.")
+    try:
+        garantir_editavel(chamado)  # ADR-078: guard único
+    except ChamadoEncerrado as exc:
+        messages.error(request, " ".join(exc.messages))
         return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
     try:
@@ -395,8 +402,10 @@ class ChamadoSalvarExecucaoView(CapabilityRequiredMixin, View):
         if not usuario_tem_sessao_ativa_no_chamado(user=request.user, chamado=chamado):
             raise PermissionDenied
 
-        if chamado.encerrado:
-            msg = "Chamado encerrado (finalizado ou cancelado). Não é possível salvar."
+        try:
+            garantir_editavel(chamado)  # ADR-078: guard único
+        except ChamadoEncerrado as exc:
+            msg = " ".join(exc.messages)
             if request.headers.get("x-requested-with") == "XMLHttpRequest":
                 return JsonResponse({"ok": False, "erros": [msg]}, status=400)
             messages.error(request, msg)
