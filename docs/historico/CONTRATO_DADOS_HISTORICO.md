@@ -19,10 +19,11 @@ Diagnóstico de origem: `docs/auditoria/CHECKLIST_ALINHAMENTO_HISTORICO.md`.
 | Projeto/subprojeto de Chamado em andamento | `chamados.Chamado.projeto` (FK) | Contexto atual |
 | Itens e ativos | `chamados.InstalacaoItem` | `ativo`, `numero_serie`, `status_retorno` |
 | Sessões dos técnicos | `execucao.ExecutionSession`, `execucao.ExecutionSessionLog` | |
-| Evidências | `chamados.EvidenciaChamado` | Sem usuário que anexou (H-07) |
+| Evidências | `chamados.EvidenciaChamado` | `criado_por` desde o ADR-078 |
+| Transições de status | `chamados.ChamadoStatusLog` | Desde o ADR-078; Chamados anteriores não têm |
 | NF | `Chamado.nf_saida_numero`, `Chamado.contabilidade_numero` | Sem data própria |
 | Coleta | `Chamado.coleta_confirmada_em/_por` | |
-| Finalização | `Chamado.finalizado_em` | Sem responsável (H-04) |
+| Finalização | `Chamado.finalizado_em`, `Chamado.finalizado_por` | Responsável desde o ADR-078 |
 | Cancelamento | `Chamado.cancelado_em/_por/motivo_cancelamento` | |
 | Timeline do ativo (projeção) | `historico.HistoricoAtivoTimeline` | Não usada para localização até corrigir H-08 |
 
@@ -51,7 +52,8 @@ Tipos disponíveis na V1 (só eventos com data real registrada):
 
 | Tipo | Origem | Data |
 |---|---|---|
-| `CHAMADO_ABERTO` | `Chamado` | `criado_em` |
+| `CHAMADO_ABERTO` | `Chamado` (+ autor no `ChamadoStatusLog` inicial) | `criado_em` |
+| `STATUS_ALTERADO` | `ChamadoStatusLog` (exceto abertura, finalização e cancelamento) | `ocorrido_em` |
 | `EXECUCAO_INICIADA` | `ExecutionSession` | `started_at` |
 | `EXECUCAO_ENCERRADA` | `ExecutionSession` | `ended_at` (+ `ended_reason`) |
 | `SESSAO_TRANSFERIDA` | `ExecutionSessionLog` | `created_at` |
@@ -61,8 +63,8 @@ Tipos disponíveis na V1 (só eventos com data real registrada):
 | `RETORNO_FINALIZADO` | `Chamado` (RETORNO) | `finalizado_em` |
 | `CHAMADO_CANCELADO` | `Chamado` | `cancelado_em` |
 
-Não existem na V1 (sem data no domínio — H-05): liberação para execução, liberação de NF.
-O Histórico **não inventa** datas para eles.
+Liberação para execução e liberação de NF vêm do `ChamadoStatusLog` (ADR-078) e só existem para
+transições feitas depois da implantação. O Histórico **não inventa** datas para Chamados anteriores.
 
 Ordenação: `ocorrido_em` DESC; empate resolvido pelo `id`.
 

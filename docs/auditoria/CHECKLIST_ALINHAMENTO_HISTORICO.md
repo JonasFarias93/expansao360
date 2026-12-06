@@ -180,6 +180,8 @@ H-01 (corrigido) · H-02 (testado) · H-03 · H-06 · H-07 (parcial) · H-09 · 
 |---|---|---|
 | H-01 | Usuários atuais já têm `historico.visualizar` | ✅ corrigido (`7787151`) |
 | H-08 | Corrigir sem ADR | ✅ corrigido (`e11669a`); rodar `manage.py corrigir_timeline_ativos --aplicar` em produção |
-| H-04, H-05, H-07 | `Chamado.finalizado_por`, `ChamadoStatusLog`, `EvidenciaChamado.criado_por` | ADR-078 aceito — a implementar |
-| H-13 | Trilha de auditoria; **acessos negados são registrados** | ADR-079 aceito — lista final de ações na V4 |
+| H-04, H-05, H-07 | `Chamado.finalizado_por`, `ChamadoStatusLog`, `EvidenciaChamado.criado_por` | ✅ ADR-078 implementado |
+| H-14 | **Bug achado no ADR-078:** a tela de finalização não gravava `finalizado_em` | ✅ corrigido; legado: `manage.py preencher_finalizacao_legada --aplicar` |
+| H-09 | Projeção reescrevia loja/projeto ao salvar de novo | ✅ contexto do cadastro congelado no primeiro encerramento |
+| H-13 | Trilha de auditoria; **acessos negados são registrados**; página exige `historico.visualizar` | ADR-079 aceito — lista final de ações na V4 |
 | — | Trabalho sempre na branch `dev` | regra de processo |
