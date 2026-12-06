@@ -179,3 +179,35 @@ class TestChamadoFinalizarAjaxView(WebAuthBaseTestCase):
         sessao.refresh_from_db()
         self.assertIsNotNone(sessao.ended_at)
         self.assertEqual(sessao.ended_reason, "FINALIZE")
+
+    def test_quando_finalizar_com_tudo_ok_entao_registra_finalizado_em(self) -> None:
+        # B2: a finalização grava a data junto com o status (mesmo save)
+        chamado = self._mk_chamado(coleta_confirmada_em=timezone.now())
+        create_active_session(chamado=chamado, user=self.user)
+        self._grant_finalizar()
+
+        antes = timezone.now()
+        resp = self.client.post(
+            self._url(chamado.id),
+            HTTP_X_REQUESTED_WITH="XMLHttpRequest",
+        )
+        self.assertEqual(resp.status_code, 200)
+
+        chamado.refresh_from_db()
+        self.assertEqual(chamado.status, Chamado.Status.FINALIZADO)
+        self.assertIsNotNone(chamado.finalizado_em)
+        self.assertGreaterEqual(chamado.finalizado_em, antes)
+
+    def test_quando_finalizar_entao_historico_recebe_a_data_de_finalizacao(self) -> None:
+        from historico.models import HistoricoExecucao
+
+        chamado = self._mk_chamado(coleta_confirmada_em=timezone.now())
+        create_active_session(chamado=chamado, user=self.user)
+        self._grant_finalizar()
+
+        self.client.post(self._url(chamado.id), HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+
+        chamado.refresh_from_db()
+        hist = HistoricoExecucao.objects.get(chamado_id=chamado.id)
+        self.assertIsNotNone(hist.finalizado_em)
+        self.assertEqual(hist.finalizado_em, chamado.finalizado_em)

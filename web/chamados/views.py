@@ -46,7 +46,7 @@ from iam.execucao_capabilities import (
 from iam.mixins import CapabilityRequiredMixin
 
 from chamados.services.cancelamento import cancelar_chamado
-from chamados.services.finalizacao import validar_finalizacao
+from chamados.services.finalizacao import finalizar_chamado
 from chamados.services.configuracao_rede_setup import (
     CAMPOS_REDE_ITEM,
     aplicar_rede_no_item,
@@ -691,7 +691,7 @@ class ChamadoFinalizarView(CapabilityRequiredMixin, View):
                 return JsonResponse({"ok": False, "error": "SEM_SESSAO"}, status=403)
             return HttpResponseForbidden("Sem sessão ativa no chamado.")
 
-        result = validar_finalizacao(chamado)
+        result = finalizar_chamado(chamado)
         if not result.ok:
             if _is_ajax(request):
                 return JsonResponse({
@@ -714,11 +714,9 @@ class ChamadoFinalizarView(CapabilityRequiredMixin, View):
                 messages.error(request, f"... e mais {len(result.itens) - 20} pendência(s) de itens.")
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
-        chamado.status = Chamado.Status.FINALIZADO
         sessao.ended_at = timezone.now()
         sessao.ended_reason = "FINALIZE"
         sessao.save(update_fields=["ended_at", "ended_reason"])
-        chamado.save(update_fields=["status"])
         _registrar_log_finalizacao(chamado=chamado, user=request.user)
 
         hhmm = timezone.localtime().strftime("%H:%M")

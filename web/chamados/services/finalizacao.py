@@ -3,6 +3,7 @@ from __future__ import annotations
 from collections.abc import Iterable
 from dataclasses import dataclass
 
+from django.utils import timezone
 from execucao.models import NF_SAIDA_ONLY_DIGITS_ERROR, Chamado, InstalacaoItem
 
 
@@ -128,6 +129,23 @@ def validar_finalizacao(chamado: Chamado) -> ValidacaoFinalizacao:
         coleta=coleta,
         itens=itens,
     )
+
+
+def finalizar_chamado(chamado: Chamado) -> ValidacaoFinalizacao:
+    """
+    Regra de domínio da finalização: valida e, sem pendências, grava status FINALIZADO
+    e `finalizado_em` no MESMO save (o signal do histórico já recebe a data).
+    Com pendências, não muda nada e devolve o resultado da validação.
+    O chamador trava a linha (select_for_update) e cuida de sessão e permissão.
+    """
+    result = validar_finalizacao(chamado)
+    if not result.ok:
+        return result
+
+    chamado.status = Chamado.Status.FINALIZADO
+    chamado.finalizado_em = timezone.now()
+    chamado.save(update_fields=["status", "finalizado_em"])
+    return result
 
 
 # =========================
