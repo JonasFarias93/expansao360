@@ -40,7 +40,10 @@ class HistoricoPermissoesBase(TestCase):
         cat = Categoria.objects.create(nome="Infra")
         eq = Equipamento.objects.create(nome="Micro", categoria=cat, tem_ativo=True)
         chamado = Chamado.objects.create(
-            loja=self.loja, tipo=Chamado.Tipo.ENVIO, is_avulso=True
+            loja=self.loja,
+            tipo=Chamado.Tipo.ENVIO,
+            is_avulso=True,
+            nf_saida_numero="123456",
         )
         InstalacaoItem.objects.create(
             chamado=chamado,
@@ -54,7 +57,8 @@ class HistoricoPermissoesBase(TestCase):
             reverse("historico:busca"),
             reverse("historico:loja", args=["L1"]),
             reverse("historico:ativo_timeline", args=["ATV-1"]),
-            reverse("historico:execucao_detalhe", args=[999]),
+            reverse("historico:execucao_detalhe", args=[chamado.pk]),
+            reverse("historico:nf", args=["123456"]),
         ]
         self.user = get_user_model().objects.create_user(
             username="leitor", password="x"

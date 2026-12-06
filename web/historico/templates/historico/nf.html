@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% block title %}Histórico — NF {{ c.fiscal.nf_numero }}{% endblock %}
+{% block content %}
+<div class="max-w-6xl mx-auto px-4 py-6 space-y-6">
+
+  <div class="flex items-center justify-between text-sm">
+    <a href="{% url 'historico:busca' %}" class="text-slate-500 hover:underline">← Central de Histórico</a>
+    <span class="text-xs text-slate-400">Somente leitura</span>
+  </div>
+
+  <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5" data-secao="nf">
+    <p class="text-xs font-semibold uppercase tracking-wide text-slate-500">Consulta por nota fiscal</p>
+    <h1 class="text-2xl font-bold text-slate-900 mt-1">NF {{ c.fiscal.nf_numero }}</h1>
+
+    <dl class="grid grid-cols-2 md:grid-cols-4 gap-4 mt-5 text-sm">
+      <div>
+        <dt class="text-xs text-slate-500">Chamado</dt>
+        <dd><a href="{% url 'historico:execucao_detalhe' chamado.id %}" class="font-medium text-blue-700 hover:underline">{{ chamado.protocolo }}</a></dd>
+        <dd class="text-xs text-slate-500">{{ chamado.get_tipo_display }} · {{ chamado.get_status_display }}</dd>
+      </div>
+      <div>
+        <dt class="text-xs text-slate-500">Loja de destino</dt>
+        <dd><a href="{% url 'historico:loja' chamado.loja.codigo %}" class="font-medium text-blue-700 hover:underline">{{ chamado.loja.codigo }} — {{ chamado.loja.nome }}</a></dd>
+        {% if chamado.loja.cidade %}<dd class="text-xs text-slate-500">{{ chamado.loja.cidade }}/{{ chamado.loja.uf }}</dd>{% endif %}
+      </div>
+      <div>
+        <dt class="text-xs text-slate-500">Projeto / Subprojeto</dt>
+        <dd class="font-medium text-slate-900">{{ c.projeto_nome|default:"—" }}</dd>
+        {% if c.subprojeto_nome %}<dd class="text-xs text-slate-500">{{ c.subprojeto_nome }}</dd>{% endif %}
+      </div>
+      <div>
+        <dt class="text-xs text-slate-500">Registro da NF</dt>
+        {% if c.fiscal.nf_informada_em %}
+        <dd class="font-medium text-slate-900">{{ c.fiscal.nf_informada_em|date:"d/m/Y H:i" }}</dd>
+        <dd class="text-xs text-slate-500">quando a NF foi informada no chamado</dd>
+        {% else %}
+        <dd class="text-slate-500">—</dd>
+        <dd class="text-xs text-slate-400">anterior à trilha de status (ADR-078)</dd>
+        {% endif %}
+      </div>
+    </dl>
+  </section>
+
+  {% include "historico/partials/_chamado_documentos_itens.html" %}
+
+</div>
+{% endblock %}

@@ -10,6 +10,11 @@ from django.views.generic import TemplateView
 from iam.mixins import CapabilityRequiredMixin
 
 from historico.models import HistoricoExecucao
+from historico.services.consulta_chamado import (
+    buscar_nf,
+    chamado_da_nf,
+    montar_consulta_chamado,
+)
 from historico.services.eventos import ROTULOS_EVENTO, TipoEvento
 from historico.services.perfil_loja import montar_perfil_loja
 from historico.services.rastreio_ativo import buscar_ativos, montar_rastreio_ativo
@@ -18,16 +23,36 @@ from historico.services.rastreio_ativo import buscar_ativos, montar_rastreio_ati
 HISTORICO_VISUALIZAR = "historico.visualizar"
 
 
-class HistoricoExecucaoDetalheView(CapabilityRequiredMixin, TemplateView):
-    template_name = "historico/detalhe_execucao.html"
+class HistoricoChamadoView(CapabilityRequiredMixin, TemplateView):
+    """Consulta completa do Chamado (Plano Fase 5.2). Somente leitura."""
+
+    template_name = "historico/chamado.html"
     required_capability = HISTORICO_VISUALIZAR
 
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
-        historico = get_object_or_404(
-            HistoricoExecucao, chamado_id=kwargs["chamado_id"]
-        )
-        ctx["historico"] = historico
+        consulta = montar_consulta_chamado(kwargs["chamado_id"])
+        if consulta is None:
+            raise Http404("Chamado não encontrado.")
+        ctx["c"] = consulta
+        ctx["chamado"] = consulta.chamado
+        return ctx
+
+
+class HistoricoNFView(CapabilityRequiredMixin, TemplateView):
+    """Consulta por número de NF de saída (Plano Fase 5.1). Somente leitura."""
+
+    template_name = "historico/nf.html"
+    required_capability = HISTORICO_VISUALIZAR
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        chamado = chamado_da_nf(kwargs["numero"])
+        if chamado is None:
+            raise Http404("NF não encontrada.")
+        consulta = montar_consulta_chamado(chamado.pk)
+        ctx["c"] = consulta
+        ctx["chamado"] = consulta.chamado
         return ctx
 
 
@@ -115,11 +140,15 @@ class HistoricoBuscaView(CapabilityRequiredMixin, TemplateView):
             )
 
         ativos = buscar_ativos(ativo) if ativo else None
+        nf = (self.request.GET.get("nf") or "").strip()
+        notas = buscar_nf(nf) if nf else None
 
         ctx["q"] = q
         ctx["loja"] = loja
         ctx["ativo"] = ativo
         ctx["historicos"] = historicos[:100]
         ctx["ativos"] = ativos
+        ctx["nf"] = nf
+        ctx["notas"] = notas
         ctx["lojas"] = lojas
         return ctx

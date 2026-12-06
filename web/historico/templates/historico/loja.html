@@ -201,13 +201,9 @@
             </td>
             <td class="py-2 pr-4 text-slate-600">{{ c.criado_em|date:"d/m/Y" }}</td>
             <td class="py-2 pr-4 text-slate-600">{{ c.finalizado_em|date:"d/m/Y"|default:"—" }}</td>
-            <td class="py-2 pr-4 text-slate-600">{{ c.nf_saida_numero|default:"—" }}</td>
+            <td class="py-2 pr-4 text-slate-600">{% if c.nf_saida_numero %}<a href="{% url 'historico:nf' c.nf_saida_numero %}" class="hover:underline">{{ c.nf_saida_numero }}</a>{% else %}—{% endif %}</td>
             <td class="py-2 text-right whitespace-nowrap">
-              {% if c.contexto_do_encerramento %}
-              <a href="{% url 'historico:execucao_detalhe' c.id %}" class="text-xs text-blue-600 hover:underline">Registro →</a>
-              {% else %}
-              <a href="{% url 'execucao:chamado_detalhe' c.id %}" class="text-xs text-blue-600 hover:underline">Abrir →</a>
-              {% endif %}
+              <a href="{% url 'historico:execucao_detalhe' c.id %}" class="text-xs text-blue-600 hover:underline">Consultar →</a>
             </td>
           </tr>
           {% empty %}

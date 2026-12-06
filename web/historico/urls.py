@@ -1,5 +1,6 @@
 # web/historico/urls.py
 from django.urls import path
+
 from historico import views
 
 app_name = "historico"
@@ -7,8 +8,13 @@ app_name = "historico"
 urlpatterns = [
     path(
         "chamados/<int:chamado_id>/",
-        views.HistoricoExecucaoDetalheView.as_view(),
-        name="execucao_detalhe",
+        views.HistoricoChamadoView.as_view(),
+        name="execucao_detalhe",  # nome mantido: já usado nos templates
+    ),
+    path(
+        "nf/<str:numero>/",
+        views.HistoricoNFView.as_view(),
+        name="nf",
     ),
     path(
         "lojas/<str:loja_codigo>/",
@@ -21,8 +27,8 @@ urlpatterns = [
         name="ativo_timeline",
     ),
     path(
-    "",
-    views.HistoricoBuscaView.as_view(),
-    name="busca",
-),
+        "",
+        views.HistoricoBuscaView.as_view(),
+        name="busca",
+    ),
 ]

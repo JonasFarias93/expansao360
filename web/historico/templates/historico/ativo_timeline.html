@@ -135,10 +135,10 @@
         </div>
         <p class="text-xs text-slate-600 mt-0.5">
           {{ p.desfecho }} ·
-          <a href="{% url 'execucao:chamado_detalhe' p.chamado_id %}" class="text-blue-600 hover:underline">{{ p.protocolo }}</a>
+          <a href="{% url 'historico:execucao_detalhe' p.chamado_id %}" class="text-blue-600 hover:underline">{{ p.protocolo }}</a>
           <span class="text-slate-400">({{ p.status_label }})</span>
           {% if p.origem_protocolo %} · retorno de {{ p.origem_protocolo }}{% endif %}
-          {% if p.nf_saida_numero %} · NF {{ p.nf_saida_numero }}{% endif %}
+          {% if p.nf_saida_numero %} · <a href="{% url 'historico:nf' p.nf_saida_numero %}" class="hover:underline">NF {{ p.nf_saida_numero }}</a>{% endif %}
         </p>
         {% if p.numero_serie or p.mac %}
         <p class="text-xs text-slate-400">{% if p.numero_serie %}S/N {{ p.numero_serie }}{% endif %}{% if p.mac %} · MAC {{ p.mac }}{% endif %}</p>
