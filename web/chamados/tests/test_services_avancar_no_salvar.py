@@ -5,10 +5,16 @@ from django.utils import timezone
 from execucao.models import Chamado
 from execucao.tests._base import ChamadoBaseTestCase
 
-from chamados.services.chamado_status import recalcular_status
+from chamados.services.transicoes import avancar_no_salvar
 
 
-class TestRecalcularStatusService(ChamadoBaseTestCase):
+def _status_apos_salvar(chamado: Chamado) -> str:
+    """ADR-078: avancar_no_salvar substitui recalcular_status (ADR-044)."""
+    avancar_no_salvar(chamado)
+    return Chamado.objects.get(pk=chamado.pk).status
+
+
+class TestAvancarNoSalvar(ChamadoBaseTestCase):
     def setUp(self) -> None:
         super().setUp()
 
@@ -89,7 +95,7 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
         self.chamado.save(update_fields=["status"])
 
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.EM_ABERTURA)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.EM_ABERTURA)
         )
 
     def test_quando_status_aberto_entao_promove_para_em_execucao(self) -> None:
@@ -97,7 +103,7 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
         self.chamado.save(update_fields=["status"])
 
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
         )
 
     def test_quando_item_configurado_e_status_em_execucao_entao_permanece_em_execucao(
@@ -109,7 +115,7 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
         self._marcar_um_item_configurado()
 
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
         )
 
     def test_quando_item_configurado_e_status_aberto_entao_promove_para_em_execucao(
@@ -121,7 +127,7 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
         self._marcar_um_item_configurado()
 
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
         )
 
     def test_quando_aguardando_nf_entao_nao_regride_mesmo_com_item_configurado(
@@ -133,7 +139,7 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
         self._marcar_um_item_configurado()
 
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.AGUARDANDO_NF)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.AGUARDANDO_NF)
         )
 
     def test_quando_aguardando_coleta_entao_nao_regride_mesmo_com_item_configurado(
@@ -145,7 +151,7 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
         self._marcar_um_item_configurado()
 
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.AGUARDANDO_COLETA)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.AGUARDANDO_COLETA)
         )
 
     def test_quando_nf_saida_preenchida_em_execucao_sem_contabil_entao_nao_pula_gates(
@@ -157,7 +163,7 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
         self.chamado.save(update_fields=["status", "nf_saida_numero"])
 
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
         )
 
     def test_quando_chamado_sem_itens_com_contabil_e_nf_entao_continua_em_execucao(
@@ -173,7 +179,7 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
         self.assertFalse(self.chamado.itens.exists())
 
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.EM_EXECUCAO)
         )
 
     def test_quando_aguardando_nf_com_contabil_e_nf_entao_promove_para_aguardando_coleta(
@@ -187,7 +193,7 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
         )
 
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.AGUARDANDO_COLETA)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.AGUARDANDO_COLETA)
         )
 
     def test_quando_em_execucao_passa_gate2_e_tem_nf_entao_avanca_um_gate_por_vez(
@@ -203,7 +209,7 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
         self._deixar_itens_ok_para_nf()
 
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.AGUARDANDO_COLETA)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.AGUARDANDO_COLETA)
         )
 
     def test_quando_envio_com_contabil_e_gate_nf_ok_entao_promove_para_aguardando_nf_e_eh_idempotente(
@@ -218,13 +224,13 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
 
         self.assertTrue(self.chamado.pode_liberar_nf())
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.AGUARDANDO_NF)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.AGUARDANDO_NF)
         )
 
         # idempotência: rodar de novo mantendo as condições não muda
         self.assertTrue(self.chamado.pode_liberar_nf())
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.AGUARDANDO_NF)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.AGUARDANDO_NF)
         )
 
     def test_quando_perde_condicao_depois_de_aguardando_nf_entao_nao_regride(
@@ -235,17 +241,17 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
         self.chamado.save(update_fields=["status", "contabilidade_numero"])
 
         self.assertEqual(
-            str(recalcular_status(self.chamado)), str(Chamado.Status.AGUARDANDO_NF)
+            str(_status_apos_salvar(self.chamado)), str(Chamado.Status.AGUARDANDO_NF)
         )
 
     def test_quando_roda_duas_vezes_com_mesmo_estado_entao_e_idempotente(self) -> None:
         self.chamado.status = Chamado.Status.ABERTO
         self.chamado.save(update_fields=["status"])
-        s1 = str(recalcular_status(self.chamado))
+        s1 = str(_status_apos_salvar(self.chamado))
 
         self.chamado.status = s1
         self.chamado.save(update_fields=["status"])
-        s2 = str(recalcular_status(self.chamado))
+        s2 = str(_status_apos_salvar(self.chamado))
 
         self.assertEqual(s1, s2)
     def test_configurar_item_nao_remove_chamado_da_fila(self) -> None:
@@ -267,5 +273,22 @@ class TestRecalcularStatusService(ChamadoBaseTestCase):
 
         self._marcar_um_item_configurado()
 
-        novo = recalcular_status(self.chamado)
+        novo = _status_apos_salvar(self.chamado)
         self.assertIn(novo, STATUS_FILA)
+
+    def test_cada_gate_vencido_gera_um_evento(self) -> None:
+        self.chamado.status = Chamado.Status.EM_EXECUCAO
+        self.chamado.contabilidade_numero = "PED-EV"
+        self.chamado.nf_saida_numero = "777"
+        self.chamado.save(update_fields=["status", "contabilidade_numero", "nf_saida_numero"])
+        self._deixar_itens_ok_para_nf()
+
+        eventos = avancar_no_salvar(self.chamado)
+
+        self.assertEqual(
+            [(e.de_status, e.para_status) for e in eventos],
+            [
+                (Chamado.Status.EM_EXECUCAO, Chamado.Status.AGUARDANDO_NF),
+                (Chamado.Status.AGUARDANDO_NF, Chamado.Status.AGUARDANDO_COLETA),
+            ],
+        )

@@ -168,3 +168,41 @@ def finalizar_chamado(chamado: Chamado, usuario=None) -> ValidacaoFinalizacao:
     if result.ok:
         transicionar(chamado, S.FINALIZADO, usuario)
     return result
+
+
+def aceita_nf_saida(status: str) -> bool:
+    """A NF de saída só é registrada a partir de AGUARDANDO_NF (depois do Gate 2)."""
+    return str(status) in {S.AGUARDANDO_NF, S.AGUARDANDO_COLETA, S.FINALIZADO}
+
+
+def avancar_no_salvar(chamado: Chamado, usuario=None) -> list[ChamadoEventoStatus]:
+    """
+    "Salvar execução" (ADR-078, substitui recalcular_status/ADR-044).
+
+    Tenta as transições do fluxo ENVIO em ordem, cada uma pelo seu gate, e para no
+    primeiro bloqueio — nenhum gate é pulado:
+      ABERTO → EM_EXECUCAO (sempre, no primeiro salvar)
+      EM_EXECUCAO → AGUARDANDO_NF (se o contábil foi informado)
+      AGUARDANDO_NF → AGUARDANDO_COLETA (se a NF foi informada)
+    Contábil/NF em memória entram no gate e são gravados com a transição.
+    EM_ABERTURA, encerrados e status posteriores não mudam. Devolve os eventos gravados.
+    """
+    eventos: list[ChamadoEventoStatus] = []
+    if chamado.encerrado or chamado.status == S.EM_ABERTURA:
+        return eventos
+
+    passos = (
+        (S.ABERTO, S.EM_EXECUCAO, True, ()),
+        (S.EM_EXECUCAO, S.AGUARDANDO_NF, bool((chamado.contabilidade_numero or "").strip()),
+         ("contabilidade_numero",)),
+        (S.AGUARDANDO_NF, S.AGUARDANDO_COLETA, bool((chamado.nf_saida_numero or "").strip()),
+         ("contabilidade_numero", "nf_saida_numero")),
+    )
+    for origem, destino, informado, campos in passos:
+        if chamado.status != origem or not informado:
+            continue
+        try:
+            eventos.append(transicionar(chamado, destino, usuario, campos=campos))
+        except TransicaoBloqueada:
+            break
+    return eventos

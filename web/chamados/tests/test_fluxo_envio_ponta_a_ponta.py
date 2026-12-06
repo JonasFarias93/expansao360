@@ -219,3 +219,23 @@ class TestFluxoEnvioPontaAPonta(FluxoEnvioBase):
         antes = chamado.evidencias.count()
         self._anexar(chamado)
         self.assertEqual(chamado.evidencias.count(), antes)
+
+    # ---- Auditoria: toda transição gera evento (ADR-078)
+    def test_passo7_cada_transicao_registra_evento_com_o_tecnico(self) -> None:
+        chamado = self._ate_aguardando_coleta()
+        self.client.post(self._url("chamado_confirmar_coleta", chamado))
+        self._abrir_sessao(chamado)
+        self.client.post(self._url("chamado_finalizar", chamado), HTTP_X_REQUESTED_WITH="XMLHttpRequest")
+
+        S = Chamado.Status
+        eventos = list(chamado.eventos_status.values_list("de_status", "para_status", "usuario"))
+        self.assertEqual(
+            eventos,
+            [
+                (S.EM_ABERTURA, S.ABERTO, self.tecnico.id),
+                (S.ABERTO, S.EM_EXECUCAO, self.tecnico.id),
+                (S.EM_EXECUCAO, S.AGUARDANDO_NF, self.tecnico.id),
+                (S.AGUARDANDO_NF, S.AGUARDANDO_COLETA, self.tecnico.id),
+                (S.AGUARDANDO_COLETA, S.FINALIZADO, self.tecnico.id),
+            ],
+        )

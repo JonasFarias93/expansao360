@@ -18,7 +18,7 @@ from django.http import HttpResponseBadRequest, JsonResponse, QueryDict
 from django.views import View
 from django.views.generic import TemplateView
 
-from chamados.services.chamado_status import aceita_nf_saida, recalcular_status
+from chamados.services.transicoes import aceita_nf_saida, avancar_no_salvar
 from chamados.services.mac_ativo import (
     anotar_coleta_mac,
     item_coleta_mac,
@@ -444,18 +444,18 @@ class ChamadoSalvarExecucaoView(CapabilityRequiredMixin, View):
             return redirect("execucao:chamado_detalhe", chamado_id=chamado.id)
 
         chamado = form.save(commit=False)
-        novo_status = recalcular_status(chamado)
+        # ADR-078: cada avanço passa pelo gate da transição (um por vez, com evento)
+        avancar_no_salvar(chamado, request.user)
 
         # B1: a NF só é gravada depois do Gate 2; antes disso o valor enviado é descartado
-        if not aceita_nf_saida(novo_status) and (chamado.nf_saida_numero or "") != (nf_anterior or ""):
+        if not aceita_nf_saida(chamado.status) and (chamado.nf_saida_numero or "") != (nf_anterior or ""):
             chamado.nf_saida_numero = nf_anterior
             messages.warning(
                 request,
                 "NF de saída não registrada: informe o chamado contábil com todos os itens OK primeiro.",
             )
 
-        chamado.status = novo_status
-        chamado.save(update_fields=["contabilidade_numero", "nf_saida_numero", "status"])
+        chamado.save(update_fields=["contabilidade_numero", "nf_saida_numero"])
 
         end_session_save(chamado=chamado, actor=request.user)
 
