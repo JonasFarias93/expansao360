@@ -1,0 +1,99 @@
+# Contrato de Dados — Central de Histórico
+
+Fase 1 do **Plano de Implantação — Central de Histórico**.
+Define de onde vem cada informação mostrada no Histórico e o formato comum dos eventos.
+
+> Histórico consulta, consolida e apresenta. Nunca cria, altera ou corrige registros operacionais.
+
+Diagnóstico de origem: `docs/auditoria/CHECKLIST_ALINHAMENTO_HISTORICO.md`.
+
+---
+
+## 1. Fontes
+
+| Informação | Fonte | Observação |
+|---|---|---|
+| Identificação da loja | `cadastro.Loja` | Dado atual do Registry (código, hist, nome, endereço) |
+| Chamados da loja | `chamados.Chamado` | Consulta ao vivo — inclui em andamento |
+| Projeto/subprojeto de Chamado encerrado | `historico.HistoricoExecucao.projeto_*` | Snapshot do encerramento — preserva o passado |
+| Projeto/subprojeto de Chamado em andamento | `chamados.Chamado.projeto` (FK) | Contexto atual |
+| Itens e ativos | `chamados.InstalacaoItem` | `ativo`, `numero_serie`, `status_retorno` |
+| Sessões dos técnicos | `execucao.ExecutionSession`, `execucao.ExecutionSessionLog` | |
+| Evidências | `chamados.EvidenciaChamado` | Sem usuário que anexou (H-07) |
+| NF | `Chamado.nf_saida_numero`, `Chamado.contabilidade_numero` | Sem data própria |
+| Coleta | `Chamado.coleta_confirmada_em/_por` | |
+| Finalização | `Chamado.finalizado_em` | Sem responsável (H-04) |
+| Cancelamento | `Chamado.cancelado_em/_por/motivo_cancelamento` | |
+| Timeline do ativo (projeção) | `historico.HistoricoAtivoTimeline` | Não usada para localização até corrigir H-08 |
+
+Regra de dependência: `historico/` importa de `cadastro/`, `chamados/` e `execucao/`. Nenhum deles
+importa de `historico/` (exceto o signal já registrado como dívida, H-10).
+
+---
+
+## 2. Contrato do evento histórico
+
+`historico.services.eventos.EventoHistorico` (dataclass imutável):
+
+| Campo | Tipo | Obrigatório |
+|---|---|---|
+| `id` | `str` — `"<tipo>:<origem>:<pk>"`, estável entre consultas | sim |
+| `tipo` | `TipoEvento` | sim |
+| `ocorrido_em` | `datetime` | sim |
+| `titulo` | `str` | sim |
+| `descricao` | `str` | não |
+| `chamado_id` / `protocolo` | `int` / `str` | quando aplicável |
+| `loja_codigo` | `str` | quando aplicável |
+| `ativo` | `str` | quando aplicável |
+| `usuario` | `str` (nome exibível) | quando registrado |
+
+Tipos disponíveis na V1 (só eventos com data real registrada):
+
+| Tipo | Origem | Data |
+|---|---|---|
+| `CHAMADO_ABERTO` | `Chamado` | `criado_em` |
+| `EXECUCAO_INICIADA` | `ExecutionSession` | `started_at` |
+| `EXECUCAO_ENCERRADA` | `ExecutionSession` | `ended_at` (+ `ended_reason`) |
+| `SESSAO_TRANSFERIDA` | `ExecutionSessionLog` | `created_at` |
+| `EVIDENCIA_ANEXADA` | `EvidenciaChamado` | `criado_em` |
+| `COLETA_CONFIRMADA` | `Chamado` | `coleta_confirmada_em` |
+| `CHAMADO_FINALIZADO` | `Chamado` (ENVIO) | `finalizado_em` |
+| `RETORNO_FINALIZADO` | `Chamado` (RETORNO) | `finalizado_em` |
+| `CHAMADO_CANCELADO` | `Chamado` | `cancelado_em` |
+
+Não existem na V1 (sem data no domínio — H-05): liberação para execução, liberação de NF.
+O Histórico **não inventa** datas para eles.
+
+Ordenação: `ocorrido_em` DESC; empate resolvido pelo `id`.
+
+---
+
+## 3. Localização efetiva do ativo
+
+Regra (RF-11): só Chamado **FINALIZADO** move o ativo.
+
+Movimentação efetiva de um ativo = item com `ativo` preenchido em Chamado FINALIZADO:
+
+- ENVIO → ativo passa a estar **na loja do Chamado**
+- RETORNO com `status_retorno=RETORNADO` → ativo volta para a **Matriz**
+- RETORNO com `status_retorno=NAO_RETORNADO` → **não move** (continua na loja)
+
+Localização atual = última movimentação efetiva por `finalizado_em` (empate: maior `chamado_id`),
+considerando **todas** as lojas.
+
+Em trânsito = item com `ativo` em Chamado não FINALIZADO e não CANCELADO.
+
+---
+
+## 4. Preservação do contexto de projeto
+
+- Chamado encerrado com `HistoricoExecucao` → projeto/subprojeto do snapshot.
+- Demais → FK atual (`Chamado.projeto`).
+- Chamado sem projeto (`is_avulso`) → "Avulso".
+- Agrupamento por projeto usa o **código** do projeto (estável); o nome exibido é o mais recente
+  entre os Chamados do grupo.
+
+## 5. Atendimento
+
+"Atendimento" = Chamado **FINALIZADO** da loja.
+Período de atendimento = primeiro e último `finalizado_em`.
